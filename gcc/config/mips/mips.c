@@ -1,5 +1,5 @@
 /* Subroutines for insn-output.c for MIPS
-   Copyright (C) 1989, 90, 91, 93-98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1989, 90, 91, 93-97, 1998 Free Software Foundation, Inc.
    Contributed by A. Lichnewsky, lich@inria.inria.fr.
    Changes by Michael Meissner, meissner@osf.org.
    64 bit r4000 support by Ian Lance Taylor, ian@cygnus.com, and
@@ -106,8 +106,6 @@ static rtx add_constant				PROTO ((struct constant **,
 static void dump_constants			PROTO ((struct constant *,
 							rtx));
 static rtx mips_find_symbol			PROTO ((rtx));
-static void abort_with_insn			PROTO ((rtx, const char *))
-  ATTRIBUTE_NORETURN;
 
 
 /* Global variables for machine-dependent things.  */
@@ -150,7 +148,7 @@ struct extern_list
 } *extern_head = 0;
 
 /* Name of the file containing the current function.  */
-const char *current_function_file = "";
+char *current_function_file = "";
 
 /* Warning given that Mips ECOFF can't support changing files
    within a function.  */
@@ -208,9 +206,9 @@ int mips_abi;
 #endif
 
 /* Strings to hold which cpu and instruction set architecture to use.  */
-const char *mips_cpu_string;	/* for -mcpu=<xxx> */
-const char *mips_isa_string;	/* for -mips{1,2,3,4} */
-const char *mips_abi_string;	/* for -mabi={32,n32,64,eabi} */
+char *mips_cpu_string;		/* for -mcpu=<xxx> */
+char *mips_isa_string;		/* for -mips{1,2,3,4} */
+char *mips_abi_string;		/* for -mabi={32,n32,64,eabi} */
 
 /* Whether we are generating mips16 code.  This is a synonym for
    TARGET_MIPS16, and exists for use as an attribute.  */
@@ -219,12 +217,12 @@ int mips16;
 /* This variable is set by -mno-mips16.  We only care whether
    -mno-mips16 appears or not, and using a string in this fashion is
    just a way to avoid using up another bit in target_flags.  */
-const char *mips_no_mips16_string;
+char *mips_no_mips16_string;
 
 /* This is only used to determine if an type size setting option was 
    explicitly specified (-mlong64, -mint64, -mlong32).  The specs
    set this option if such an option is used. */
-const char *mips_explicit_type_size_string;
+char *mips_explicit_type_size_string;
 
 /* Whether we are generating mips16 hard float code.  In mips16 mode
    we always set TARGET_SOFT_FLOAT; this variable is nonzero if
@@ -235,7 +233,7 @@ int mips16_hard_float;
 /* This variable is set by -mentry.  We only care whether -mentry
    appears or not, and using a string in this fashion is just a way to
    avoid using up another bit in target_flags.  */
-const char *mips_entry_string;
+char *mips_entry_string;
 
 /* Whether we should entry and exit pseudo-ops in mips16 mode.  */
 int mips_entry;
@@ -251,12 +249,15 @@ enum mips_abicalls_type mips_abicalls;
    initialized in override_options.  */
 REAL_VALUE_TYPE dfhigh, dflow, sfhigh, sflow;
 
-/* Mode used for saving/restoring general purpose registers.  */
-static enum machine_mode gpr_mode;
-
 /* Array giving truth value on whether or not a given hard register
    can support a given mode.  */
 char mips_hard_regno_mode_ok[(int)MAX_MACHINE_MODE][FIRST_PSEUDO_REGISTER];
+
+/* The mode that will be used to save a given gpr on the stack.  Note
+   the entry for $0 is special; it indicates the generic size of a gpr
+   save/restore by the prologue/epilogue and must be the maximum mode
+   ever used to save a GPR.  This is typically WORD_MODE.  */
+enum machine_mode mips_reg_mode[GP_REG_NUM];
 
 /* Current frame information calculated by compute_frame_size.  */
 struct mips_frame_info current_frame_info;
@@ -294,6 +295,34 @@ struct string_constant
 
 static struct string_constant *string_constants;
 
+/* CYGNUS LOCAL law */
+/* Specify power of two alignment for loop starts, labels after barriers
+   and functions.  Also specify maximum fill/skip allowed to achieve those
+   alignments (in bytes).
+
+   These are strings filled in by the generic code with the user arguments,
+   they are parsed in OVERRIDE_OPTIONS, then never referenced again.  */
+char *mips_align_loops_string;
+char *mips_max_skip_loops_string;
+char *mips_align_jumps_string;
+char *mips_max_skip_jumps_string;
+char *mips_align_funcs_string;
+char *mips_max_skip_funcs_string;
+
+/* Specify power of two alignment for loop starts, labels after barriers
+   and functions.  Also specify maximum fill/skip allowed to achieve those
+   alignments (in bytes).
+
+   Once the above strings are parsed, the resulting values are placed in
+   these variables.  */
+int mips_align_loops;
+int mips_max_skip_loops;
+int mips_align_jumps;
+int mips_max_skip_jumps;
+int mips_align_funcs;
+int mips_max_skip_funcs;
+/* END CYGNUS LOCAL */
+
 /* List of all MIPS punctuation characters used by print_operand.  */
 char mips_print_operand_punct[256];
 
@@ -319,6 +348,7 @@ char mips_reg_names[][8] =
  "$f24", "$f25", "$f26", "$f27", "$f28", "$f29", "$f30", "$f31",
  "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",
  "$fcc5","$fcc6","$fcc7","$rap"
+ , "hi1",  "lo1",  "accum1"
 };
 
 /* Mips software names for the registers, used to overwrite the
@@ -336,6 +366,7 @@ char mips_sw_reg_names[][8] =
   "$f24", "$f25", "$f26", "$f27", "$f28", "$f29", "$f30", "$f31",
   "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",
   "$fcc5","$fcc6","$fcc7","$rap"
+  , "hi1",  "lo1",  "accum1"
 };
 
 /* Map hard register number to register class */
@@ -360,6 +391,7 @@ enum reg_class mips_regno_to_class[] =
   HI_REG,	LO_REG,		HILO_REG,	ST_REGS,
   ST_REGS,	ST_REGS,	ST_REGS,	ST_REGS,
   ST_REGS,	ST_REGS,	ST_REGS,	GR_REGS
+  , HI1_REG,	LO1_REG,	HILO1_REG
 };
 
 /* Map register constraint character to register class.  */
@@ -550,31 +582,36 @@ reg_or_0_operand (op, mode)
   return 0;
 }
 
-/* Return truth value of whether OP is a register or the constant 0,
-   even in mips16 mode. */
+/* Return truth value of whether OP is a register, a memory operand, 
+   or a constant.  This is used by the r5900 lq/sq support.  */
 
 int
-true_reg_or_0_operand (op, mode)
+movti_operand (op, mode)
      rtx op;
      enum machine_mode mode;
 {
   switch (GET_CODE (op))
     {
     case CONST_INT:
-      return INTVAL (op) == 0;
+      if (TARGET_MIPS16)
+	return FALSE;
+      return TRUE;
 
     case CONST_DOUBLE:
-      return op == CONST0_RTX (mode);
+      if (TARGET_MIPS16 || GET_MODE (op) != VOIDmode)
+	return FALSE;
+      return TRUE;
 
     case REG:
     case SUBREG:
       return register_operand (op, mode);
 
-    default:
-      break;
-    }
+    case MEM:
+      return memory_operand (op, mode);
 
-  return 0;
+    default:
+      return FALSE;
+    }
 }
 
 /* Return truth value if a CONST_DOUBLE is ok to be a legitimate constant.  */
@@ -771,14 +808,29 @@ simple_memory_operand (op, mode)
       }
 
       /* fall through */
-
-    case SYMBOL_REF:
-      return SYMBOL_REF_FLAG (addr);
+      /* CYGNUS LOCAL symbol_ref_5900/gavin */
+      /* The symbol_ref_5900 stuff was done as part of the 5900
+	 enhancement project. */
+      /*
+	 By #if 0-ing the SYMBOL_REF case out here, the compiler doesn't
+	 notice that GP relative references are only one insn long, and
+	 wont put then in delay slots.  I've moved the SYMBOL_REF case
+	 back out of the #if 0.  I believe the PIC case is now handled
+	 by the compiler, and I'd rather find and fix the G++ problem.
+      */
+      /* END CYGNUS LOCAL symbol_ref_5900/gavin */
 #endif
 
-      /* This SYMBOL_REF case is for the mips16.  If the above case is
-         reenabled, this one should be merged in.  */
     case SYMBOL_REF:
+      /* CYGNUS LOCAL symbol_ref_5900/gavin */
+      /* If the symbol is going to referenced using GP relative addressing
+	 then it is a simple_memory_operand.  SYMBOL_REF_FLAG is used for
+	 a number of things, as descibed near ENCODE_SECTION_INFO in mips.h. 
+      */
+      if (!TARGET_MIPS16 && !TARGET_EMBEDDED_DATA && !TARGET_EMBEDDED_PIC)
+	return SYMBOL_REF_FLAG (addr);
+      /* END CYGNUS LOCAL symbol_ref_5900/gavin */
+
       /* References to the constant pool on the mips16 use a small
          offset if the function is small.  The only time we care about
          getting this right is during delayed branch scheduling, so
@@ -1443,6 +1495,9 @@ mips_fill_delay_slot (ret, type, operands, cur_insn)
   else if (type == DELAY_HILO)
     num_nops = 2;
 
+  else if (type == DELAY_HILO1)
+    num_nops = 2;
+
   else
     num_nops = 0;
 
@@ -1489,6 +1544,11 @@ mips_fill_delay_slot (ret, type, operands, cur_insn)
     {
       mips_load_reg3 = gen_rtx (REG, SImode, MD_REG_FIRST);
       mips_load_reg4 = gen_rtx (REG, SImode, MD_REG_FIRST+1);
+    }
+  else if (type == DELAY_HILO1)
+    {
+      mips_load_reg3 = gen_rtx (REG, SImode, MD1_REG_FIRST);
+      mips_load_reg4 = gen_rtx (REG, SImode, MD1_REG_FIRST+1);
     }
   else
     {
@@ -1656,13 +1716,13 @@ embedded_pic_offset (x)
 
 /* Return the appropriate instructions to move one operand to another.  */
 
-const char *
+char *
 mips_move_1word (operands, insn, unsignedp)
      rtx operands[];
      rtx insn;
      int unsignedp;
 {
-  const char *ret = 0;
+  char *ret = 0;
   rtx op0 = operands[0];
   rtx op1 = operands[1];
   enum rtx_code code0 = GET_CODE (op0);
@@ -1717,6 +1777,15 @@ mips_move_1word (operands, insn, unsignedp)
 		    ret = "mflo\t%0";
 		}
 
+	      else if (MD1_REG_P (regno1))
+		{
+		  delay = DELAY_HILO1;
+		  if (regno1 != HILO1_REGNUM)
+		    ret = "mf%1\t%0";
+		  else
+		    ret = "mflo1\t%0";
+		}
+
 	      else if (ST_REG_P (regno1) && mips_isa >= 4)
 		ret = "li\t%0,1\n\tmovf\t%0,%.,%1";
 
@@ -1749,6 +1818,16 @@ mips_move_1word (operands, insn, unsignedp)
 		{
 		  delay = DELAY_HILO;
 		  if (regno0 != HILO_REGNUM && ! TARGET_MIPS16)
+		    ret = "mt%0\t%1";
+		}
+	    }
+
+	  else if (MD1_REG_P (regno0))
+	    {
+	      if (GP_REG_P (regno1))
+		{
+		  delay = DELAY_HILO1;
+		  if (regno0 != HILO1_REGNUM && ! TARGET_MIPS16)
 		    ret = "mt%0\t%1";
 		}
 	    }
@@ -1836,6 +1915,12 @@ mips_move_1word (operands, insn, unsignedp)
 	      else if (MD_REG_P (regno0))
 		{
 		  delay = DELAY_HILO;
+		  ret = "mt%0\t%.";
+		}
+
+	      else if (MD1_REG_P (regno0))
+		{
+		  delay = DELAY_HILO1;
 		  ret = "mt%0\t%.";
 		}
 	    }
@@ -2050,12 +2135,12 @@ mips_move_1word (operands, insn, unsignedp)
 
 /* Return the appropriate instructions to move 2 words */
 
-const char *
+char *
 mips_move_2words (operands, insn)
      rtx operands[];
      rtx insn;
 {
-  const char *ret = 0;
+  char *ret = 0;
   rtx op0 = operands[0];
   rtx op1 = operands[1];
   enum rtx_code code0 = GET_CODE (operands[0]);
@@ -2166,6 +2251,20 @@ mips_move_2words (operands, insn)
 		ret = "mthi\t%M1\n\tmtlo\t%L1";
 	    }
 
+	  else if (MD1_REG_P (regno0) && GP_REG_P (regno1) && !TARGET_MIPS16)
+	    {
+	      delay = DELAY_HILO1;
+	      if (TARGET_64BIT)
+		{
+		  if (regno0 != HILO1_REGNUM)
+		    ret = "mt%0\t%1";
+		  else if (regno1 == 0)
+		    ret = "mtlo%H0\t%.\n\tmthi%H0\t%.";
+		}
+	      else
+		ret = "mthi%H0\t%M1\n\tmtlo%H0\t%L1";
+	    }
+
 	  else if (GP_REG_P (regno0) && MD_REG_P (regno1))
 	    {
 	      delay = DELAY_HILO;
@@ -2176,6 +2275,18 @@ mips_move_2words (operands, insn)
 		}
 	      else
 		ret = "mfhi\t%M0\n\tmflo\t%L0";
+	    }
+
+	  else if (GP_REG_P (regno0) && MD1_REG_P (regno1))
+	    {
+	      delay = DELAY_HILO1;
+	      if (TARGET_64BIT)
+		{
+		  if (regno1 != HILO1_REGNUM)
+		    ret = "mf%1\t%0";
+		}
+	      else
+		ret = "mfhi%H1\t%M0\n\tmflo%H1\t%L0";
 	    }
 
 	  else if (TARGET_64BIT)
@@ -2269,6 +2380,13 @@ mips_move_2words (operands, insn)
 	      delay = DELAY_HILO;
 	      ret =  (regno0 == HILO_REGNUM
 		      ? "mtlo\t%.\n\tmthi\t%."
+		      : "mt%0\t%.\n");
+	    }
+	  else if (MD1_REG_P (regno0))
+	    {
+	      delay = DELAY_HILO1;
+	      ret =  (regno0 == HILO1_REGNUM
+		      ? "mtlo%H0\t%.\n\tmthi%H0\t%."
 		      : "mt%0\t%.\n");
 	    }
 	}
@@ -3231,7 +3349,7 @@ expand_block_move (operands)
 	BLOCK_MOVE_NOT_LAST	Do all but the last store.
 	BLOCK_MOVE_LAST		Do just the last store. */
 
-const char *
+char *
 output_block_move (insn, operands, num_regs, move_type)
      rtx insn;
      rtx operands[];
@@ -3251,11 +3369,11 @@ output_block_move (insn, operands, num_regs, move_type)
   rtx xoperands[10];
 
   struct {
-    const char *load;		/* load insn without nop */
-    const char *load_nop;	/* load insn with trailing nop */
-    const char *store;		/* store insn */
-    const char *final;		/* if last_store used: NULL or swr */
-    const char *last_store;	/* last store instruction */
+    char *load;			/* load insn without nop */
+    char *load_nop;		/* load insn with trailing nop */
+    char *store;		/* store insn */
+    char *final;		/* if last_store used: NULL or swr */
+    char *last_store;		/* last store instruction */
     int offset;			/* current offset */
     enum machine_mode mode;	/* mode to use on (MEM) */
   } load_store[4];
@@ -3681,6 +3799,16 @@ function_arg_advance (cum, mode, type, named)
       cum->arg_words += (TARGET_64BIT ? 1 : 2);
       break;
 
+    /* The r5900 only needs a single general register to pass a
+       TImode value.  It should be impossible to reach this code
+       with any other port, so abort if it happens.  */
+    case TImode:
+      if (!TARGET_MIPS5900)
+	abort ();
+      cum->gp_reg_found = 1;
+      cum->arg_words += 1;
+      break;
+
     case QImode:
     case HImode:
     case SImode:
@@ -3801,6 +3929,16 @@ function_arg (cum, mode, type, named)
       if (! TARGET_64BIT)
 	cum->arg_words += (cum->arg_words & 1);
       regbase = GP_ARG_FIRST;
+      break;
+
+    /* The r5900 only needs a single general register to pass a
+       TImode value.  It should be impossible to reach this code
+       with any other port, so abort if it happens.  */
+    case TImode:
+      if (!TARGET_MIPS5900)
+	abort ();
+      regbase = GP_ARG_FIRST;
+      break;
     }
 
   if (*arg_words >= MAX_ARGS_IN_REGISTERS)
@@ -3953,6 +4091,7 @@ function_arg_partial_nregs (cum, mode, type, named)
      int named ATTRIBUTE_UNUSED;/* != 0 for normal args, == 0 for ... args */
 {
   if ((mode == BLKmode
+       || (mode == TImode && TARGET_MIPS5900)
        || GET_MODE_CLASS (mode) != MODE_COMPLEX_INT
        || GET_MODE_CLASS (mode) != MODE_COMPLEX_FLOAT)
       && cum->arg_words < MAX_ARGS_IN_REGISTERS
@@ -3989,10 +4128,10 @@ function_arg_partial_nregs (cum, mode, type, named)
 
 /* Abort after printing out a specific insn.  */
 
-static void
+void
 abort_with_insn (insn, reason)
      rtx insn;
-     const char *reason;
+     char *reason;
 {
   error (reason);
   debug_rtx (insn);
@@ -4135,9 +4274,14 @@ override_options ()
 	  || mips_abi == ABI_64))
     target_flags |= MASK_LONG64;
 
-  /* ??? This doesn't work yet, so don't let people try to use it.  */
+  /* CYGNUS LOCAL vr4111/gavin */
+#ifndef MIPS_ENABLE_EMBEDDED_O32
+  /* ??? The native version of this have not been well tested;
+     enable O32 only for specific embedded targets. */
   if (mips_abi == ABI_32)
     error ("The -mabi=32 support does not work yet.");
+#endif
+  /* END CYGNUS LOCAL vr4111/gavin */
 
 #else
   if (mips_abi_string)
@@ -4181,7 +4325,7 @@ override_options ()
 
   else
     {
-      const char *p = mips_cpu_string;
+      char *p = mips_cpu_string;
       int seen_v = 0;
 
       /* We need to cope with the various "vr" prefixes for the NEC 4300
@@ -4198,6 +4342,7 @@ override_options ()
       mips_cpu = PROCESSOR_DEFAULT;
       switch (*p)
 	{
+
 	case '2':
 	  if (!strcmp (p, "2000") || !strcmp (p, "2k") || !strcmp (p, "2K"))
 	    mips_cpu = PROCESSOR_R3000;
@@ -4237,6 +4382,12 @@ override_options ()
 	case '5':
 	  if (!strcmp (p, "5000") || !strcmp (p, "5k") || !strcmp (p, "5K"))
 	    mips_cpu = PROCESSOR_R5000;
+	  /* CYGNUS LOCAL vr5400/raeburn */
+	  else if (!strcmp (p, "5400"))
+	    mips_cpu = PROCESSOR_R5400;
+	  /* END CYGNUS LOCAL vr5400/raeburn */
+          else if (!strcmp (p, "5900"))
+	    mips_cpu = PROCESSOR_R5900;
 	  break;
 
 	case '6':
@@ -4258,6 +4409,7 @@ override_options ()
       if (seen_v
 	  && mips_cpu != PROCESSOR_R4300
 	  && mips_cpu != PROCESSOR_R4100
+	  && mips_cpu != PROCESSOR_R5400 /* CYGNUS LOCAL vr5400/raeburn */
 	  && mips_cpu != PROCESSOR_R5000)
 	mips_cpu = PROCESSOR_DEFAULT;
 
@@ -4340,8 +4492,7 @@ override_options ()
      standard linker for this configuration.  */
   /* ??? This does not work when target addresses are DImode.
      This is because we are missing DImode high/lo_sum patterns.  */
-  /* Dave - Remove the Target_GAS Dependancy)*/
-  if (! TARGET_MIPS16 && TARGET_SPLIT_ADDRESSES && optimize && ! flag_pic
+  if (TARGET_GAS && ! TARGET_MIPS16 && TARGET_SPLIT_ADDRESSES && optimize && ! flag_pic
       && Pmode == SImode)
     mips_split_addresses = 1;
   else
@@ -4426,6 +4577,10 @@ override_options ()
   mips_char_to_class['l'] = LO_REG;
   mips_char_to_class['a'] = HILO_REG;
   mips_char_to_class['x'] = MD_REGS;
+  mips_char_to_class['u'] = HI1_REG;
+  mips_char_to_class['v'] = LO1_REG;
+  mips_char_to_class['q'] = HILO1_REG;
+  mips_char_to_class['w'] = MD1_REGS;
   mips_char_to_class['b'] = ALL_REGS;
   mips_char_to_class['y'] = GR_REGS;
   mips_char_to_class['z'] = ST_REGS;
@@ -4471,6 +4626,10 @@ override_options ()
 			|| FP_REG_P (regno));
 	    }
 
+	  /* General registers can hold TImode values on the r5900.  */
+          else if (GP_REG_P (regno) && mode == TImode && TARGET_MIPS5900)
+	    temp = 1;
+
 	  else if (GP_REG_P (regno))
 	    temp = ((regno & 1) == 0 || size <= UNITS_PER_WORD);
 
@@ -4487,6 +4646,12 @@ override_options ()
 			|| (regno == MD_REG_FIRST
 			    && size == 2 * UNITS_PER_WORD)));
 
+	  else if (MD1_REG_P (regno))
+	    temp = (class == MODE_INT
+		    && (size <= UNITS_PER_WORD
+			|| (regno == MD1_REG_FIRST
+			    && size == 2 * UNITS_PER_WORD)));
+
 	  else
 	    temp = 0;
 
@@ -4496,9 +4661,103 @@ override_options ()
 
   /* Save GPR registers in word_mode sized hunks.  word_mode hasn't been
      initialized yet, so we can't use that here.  */
-  gpr_mode = TARGET_64BIT ? DImode : SImode;
-}
 
+  for (regno = GP_REG_FIRST; regno <= GP_REG_LAST; regno++)
+    {
+      mips_reg_mode[regno] = TARGET_64BIT ? DImode : SImode;
+    }
+
+  /* Saves/restores of general purpose registers on the r5900 use
+     a mode wider than word_mode.  */
+  if (TARGET_MIPS5900)
+    mips_reg_mode[0] = TImode;
+
+  /* CYGNUS LOCAL law */
+  {
+    int min_align = 2;
+    int max_align = 15;
+    int min_max_skip = 0;
+    int max_max_skip = 32767;
+
+    /* Validate -malign-loops= value, or provide default */
+    if (mips_align_loops_string)
+      {
+	if (TARGET_MIPS16)
+	  fatal ("the combination of -mips16 and -malign-loops is not supported");
+	mips_align_loops = atoi (mips_align_loops_string);
+	if (mips_align_loops < min_align || mips_align_loops > max_align)
+	  fatal ("-malign-loops=%d is not between %d and %d",
+	         mips_align_loops, min_align, max_align);
+      }
+    else
+      {
+	if (TARGET_MIPS16)
+	  mips_align_loops = 0;
+	else
+	  mips_align_loops = DEFAULT_LOOP_ALIGN;
+      }
+
+    /* Validate -malign-jumps= value, or provide default */
+    if (mips_align_jumps_string)
+      {
+	mips_align_jumps = atoi (mips_align_jumps_string);
+	if (mips_align_jumps < min_align || mips_align_jumps > max_align)
+	  fatal ("-malign-jumps=%d is not between %d and %d",
+	         mips_align_jumps, min_align, min_align);
+      }
+    else
+      mips_align_jumps = DEFAULT_JUMP_ALIGN;
+
+    /* Validate -malign-functions= value, or provide default */
+    if (mips_align_funcs_string)
+      {
+	mips_align_funcs = atoi (mips_align_funcs_string);
+	if (mips_align_funcs < min_align || mips_align_funcs > max_align)
+	  fatal ("-malign-functions=%d is not between %d and %d",
+	         mips_align_funcs, min_align, max_align);
+      }
+    else
+      mips_align_funcs = DEFAULT_FUNCTION_ALIGN;
+
+    /* Validate -mmax-skip-loops= value, or provide default */
+    if (mips_max_skip_loops_string)
+      {
+	mips_max_skip_loops = atoi (mips_max_skip_loops_string);
+	if (mips_max_skip_loops < min_max_skip
+	    || mips_max_skip_loops > max_max_skip)
+	  fatal ("-mmax-skip-loops=%d is not between %d and %d",
+		 mips_max_skip_loops, min_max_skip, max_max_skip);
+      }
+    else
+      mips_max_skip_loops = DEFAULT_LOOP_MAX_SKIP;
+
+    /* Validate -mmax-skip-jumps= value, or provide default */
+    if (mips_max_skip_jumps_string)
+      {
+	mips_max_skip_jumps = atoi (mips_max_skip_jumps_string);
+	if (mips_max_skip_jumps < min_max_skip
+	    || mips_max_skip_jumps > max_max_skip)
+	  fatal ("-mmax-skip-jumps=%d is not between %d and %d",
+		 mips_max_skip_jumps, min_max_skip, max_max_skip);
+      }
+    else
+      mips_max_skip_jumps = DEFAULT_JUMP_MAX_SKIP;
+
+    /* Validate -mmax-skip-functions= value, or provide default */
+    if (mips_max_skip_funcs_string)
+      {
+	mips_max_skip_funcs = atoi (mips_max_skip_funcs_string);
+	if (mips_max_skip_funcs < min_max_skip
+	    || mips_max_skip_funcs > max_max_skip)
+	  fatal ("-mmax-skip-functions=%d is not between 3 and %d",
+		 mips_max_skip_funcs, min_max_skip, max_max_skip);
+      }
+    else
+      mips_max_skip_funcs = DEFAULT_FUNCTION_MAX_SKIP;
+  }
+  /* END CYGNUS LOCAL */
+
+}
 /* On the mips16, we want to allocate $24 (T_REG) before other
    registers for instructions for which it is possible.  This helps
    avoid shuffling registers around in order to set up for an xor,
@@ -4591,9 +4850,11 @@ mips_debugger_offset (addr, offset)
    'x'  X is CONST_INT, prints 16 bits in hexadecimal format = "0x%04x",
    'd'  output integer constant in decimal,
    'z'	if the operand is 0, use $0 instead of normal operand.
-   'D'  print second register of double-word register operand.
-   'L'  print low-order register of double-word register operand.
-   'M'  print high-order register of double-word register operand.
+   'D'  print second register of double register operand.
+   'L'  print low-order register of double register operand.
+        print low-order  bits of a const_double integer.
+   'M'  print high-order register of double register operand.
+        print high-order bits of a const_double integer.
    'C'  print part of opcode for a branch condition.
    'N'  print part of opcode for a branch condition, inverted.
    'S'  X is CODE_LABEL, print with prefix of "LS" (for embedded switch).
@@ -4775,6 +5036,15 @@ print_operand (file, op, letter)
       default:
 	abort_with_insn (op, "PRINT_OPERAND, invalid insn for %%C");
       }
+  else if (letter == 'H')
+    {
+      if (true_regnum (op) >= MD_REG_FIRST
+	  && true_regnum (op) <= MD_REG_LAST)
+	;
+      else if (true_regnum (op) >= MD1_REG_FIRST
+	       && true_regnum (op) <= MD1_REG_LAST)
+	fputs ("1", file);
+    }
 
   else if (letter == 'N')
     switch (code)
@@ -4814,6 +5084,16 @@ print_operand (file, op, letter)
 
       if (regnum != ST_REG_FIRST)
 	fprintf (file, "%s,", reg_names[regnum]);
+    }
+
+  else if ((letter == 'L' || letter == 'M')
+	   && code == CONST_DOUBLE
+	   && GET_MODE (op) == VOIDmode)
+    {
+      if (letter == 'L')
+	fprintf (file, HOST_WIDE_INT_PRINT_HEX, CONST_DOUBLE_LOW (op));
+      else 
+	fprintf (file, HOST_WIDE_INT_PRINT_HEX, CONST_DOUBLE_HIGH (op));
     }
 
   else if (code == REG || code == SUBREG)
@@ -5080,7 +5360,7 @@ static FILE *
 make_temp_file ()
 {
   FILE *stream;
-  const char *base = getenv ("TMPDIR");
+  char *base = getenv ("TMPDIR");
   int len;
 
   if (base == 0)
@@ -5138,8 +5418,7 @@ mips_output_filename (stream, name)
       current_function_file = name;
       ASM_OUTPUT_FILENAME (stream, num_source_filenames, name);
       /* This tells mips-tfile that stabs will follow.  */
-	  /*Dave - Target_GAS Dependancy, remove it !! */
-      if (write_symbols == DBX_DEBUG)
+      if (!TARGET_GAS && write_symbols == DBX_DEBUG)
 	fprintf (stream, "\t#@stabs\n");
     }
 
@@ -5154,8 +5433,7 @@ mips_output_filename (stream, name)
   else if (name != current_function_file
       && strcmp (name, current_function_file) != 0)
     {
-  	  /*Dave - Target_GAS Dependancy, remove it !! */
-      if (inside_function)
+      if (inside_function && !TARGET_GAS)
 	{
 	  if (!file_in_function_warning)
 	    {
@@ -5549,7 +5827,7 @@ compute_frame_size (size)
 		  || (GET_MODE_SIZE (DECL_MODE (DECL_RESULT (current_function_decl)))
 		      <= 4))))
 	{
-	  gp_reg_size += GET_MODE_SIZE (gpr_mode);
+	  gp_reg_size += GET_MODE_SIZE (mips_reg_mode[0]);
 	  mask |= 1L << (regno - GP_REG_FIRST);
 
 	  /* The entry and exit pseudo instructions can not save $17
@@ -5641,9 +5919,9 @@ compute_frame_size (size)
          top of the stack.  */
       if (! mips_entry)
 	offset = (args_size + extra_size + var_size
-		  + gp_reg_size - GET_MODE_SIZE (gpr_mode));
+		  + gp_reg_size - GET_MODE_SIZE (mips_reg_mode[0]));
       else
-	offset = total_size - GET_MODE_SIZE (gpr_mode);
+	offset = total_size - GET_MODE_SIZE (mips_reg_mode[0]);
 
       current_frame_info.gp_sp_offset = offset;
       current_frame_info.gp_save_offset = offset - total_size;
@@ -5680,6 +5958,24 @@ compute_frame_size (size)
 
 #define BITSET_P(VALUE,BIT) (((VALUE) & (1L << (BIT))) != 0)
 
+/* If modifying X uses a larger mode than in mips_reg_mode,
+   indicate that fact by setting mips_reg_mode.  */
+
+static
+void
+mips_check_reg_mode (x, set)
+     rtx x;
+     rtx set;
+{
+  if (GET_CODE (x) == REG 
+      && REGNO (x) <= GP_REG_LAST
+      && (GET_MODE_SIZE (GET_MODE (x))
+	  > GET_MODE_SIZE (mips_reg_mode[REGNO (x)])))
+    {
+      mips_reg_mode[REGNO (x)] = GET_MODE (x);
+    }
+}
+
 static void
 save_restore_insns (store_p, large_reg, large_offset, file)
      int store_p;	/* true if this is prologue */
@@ -5697,6 +5993,7 @@ save_restore_insns (store_p, large_reg, large_offset, file)
   HOST_WIDE_INT end_offset;
   rtx insn;
 
+
   if (frame_pointer_needed
       && ! BITSET_P (mask, HARD_FRAME_POINTER_REGNUM - GP_REG_FIRST))
     abort ();
@@ -5708,6 +6005,58 @@ save_restore_insns (store_p, large_reg, large_offset, file)
      the return register be stored at func+4, and also it allows us not to
      need a nop in the epilog if at least one register is reloaded in
      addition to return address.  */
+
+  if (TARGET_MIPS5900 && store_p)
+    {
+      int regno;
+      rtx insn, sqnc_first_insn, sqnc_last_insn, set;
+      tree attr;
+
+      /* We must end the existing sequence so that we can examine the RTL
+	 chain for the entire function.  When finished we will start a
+	 new sequence for the prologue insns.  */
+      sqnc_first_insn = get_insns();
+      sqnc_last_insn = get_last_insn();
+      end_sequence();
+      push_topmost_sequence ();
+      for (insn = get_insns (); insn != NULL_RTX; insn = NEXT_INSN (insn))
+	{
+	  if (GET_RTX_CLASS (GET_CODE (insn)) == 'i')
+	    note_stores (PATTERN (insn), mips_check_reg_mode);
+	}
+      pop_topmost_sequence ();
+      
+      start_sequence();
+      set_new_first_and_last_insn (sqnc_first_insn, sqnc_last_insn);
+      if ((attr = lookup_attribute
+	   ("register_precision", DECL_MACHINE_ATTRIBUTES (current_function_decl)))
+	  != 0)
+	for (; attr; attr = TREE_CHAIN (attr))
+	  {
+	    char *reg_expr = IDENTIFIER_POINTER (TREE_VALUE (TREE_VALUE (attr)));
+	    tree reg_length = TREE_VALUE (TREE_CHAIN (TREE_VALUE (attr)));
+	    enum machine_mode mode = VOIDmode;
+	    int j;
+	    switch (TREE_INT_CST_LOW (reg_length))
+	      {
+	      case 32:
+		mode= SImode;
+		break;
+	      case 64:
+		mode= DImode;
+		break;
+	      case 128:
+		mode= TImode;
+		break;
+	      }
+
+	    if ((j = decode_reg_name (reg_expr)) >= 0)
+	      {
+		if (j != 0)
+		  mips_reg_mode[j] = mode;
+	      }
+	  }
+    }
 
   /* Save GP registers if needed.  */
   if (mask)
@@ -5721,7 +6070,7 @@ save_restore_insns (store_p, large_reg, large_offset, file)
       gp_offset = current_frame_info.gp_sp_offset;
       end_offset
 	= gp_offset - (current_frame_info.gp_reg_size
-		       - GET_MODE_SIZE (gpr_mode));
+		       - GET_MODE_SIZE (mips_reg_mode[0]));
 
       if (gp_offset < 0 || end_offset < 0)
 	fatal ("gp_offset (%ld) or end_offset (%ld) is less than zero.",
@@ -5835,7 +6184,8 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 	      {
 		rtx reg_rtx;
 		rtx mem_rtx
-		  = gen_rtx (MEM, gpr_mode,
+		  = gen_rtx (MEM,
+			     mips_reg_mode[regno],
 			     gen_rtx (PLUS, Pmode, base_reg_rtx,
 				      GEN_INT (gp_offset - base_offset)));
 
@@ -5845,24 +6195,26 @@ save_restore_insns (store_p, large_reg, large_offset, file)
                    $31, so we load $7 instead, and work things out
                    in the caller.  */
 		if (TARGET_MIPS16 && ! store_p && regno == GP_REG_FIRST + 31)
-		  reg_rtx = gen_rtx (REG, gpr_mode, GP_REG_FIRST + 7);
+		  reg_rtx = gen_rtx (REG, mips_reg_mode[7], GP_REG_FIRST + 7);
 		/* The mips16 sometimes needs to save $18.  */
 		else if (TARGET_MIPS16
 			 && regno != GP_REG_FIRST + 31
 			 && ! M16_REG_P (regno))
 		  {
 		    if (! store_p)
-		      reg_rtx = gen_rtx (REG, gpr_mode, 6);
+		      reg_rtx = gen_rtx (REG, mips_reg_mode[6], 6);
 		    else
 		      {
-			reg_rtx = gen_rtx (REG, gpr_mode, 3);
+			reg_rtx = gen_rtx (REG, mips_reg_mode[3], 3);
 			emit_move_insn (reg_rtx,
-					gen_rtx (REG, gpr_mode, regno));
+					gen_rtx (REG, mips_reg_mode[regno],
+						 regno));
 		      }
 		  }
 		else
-		  reg_rtx = gen_rtx (REG, gpr_mode, regno);
-
+		      reg_rtx = gen_rtx (REG,
+					 mips_reg_mode[regno],
+					 regno);
 		if (store_p)
 		  {
 		    insn = emit_move_insn (mem_rtx, reg_rtx);
@@ -5876,7 +6228,8 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 		    if (TARGET_MIPS16
 			&& regno != GP_REG_FIRST + 31
 			&& ! M16_REG_P (regno))
-		      emit_move_insn (gen_rtx (REG, gpr_mode, regno),
+		      emit_move_insn (gen_rtx (REG, mips_reg_mode[regno],
+					       regno),
 				      reg_rtx);
 		  }
 	      }
@@ -5924,7 +6277,7 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 		  }
 
 	      }
-	    gp_offset -= GET_MODE_SIZE (gpr_mode);
+	    gp_offset -= GET_MODE_SIZE (mips_reg_mode[0]);
 	  }
     }
   else
@@ -5952,9 +6305,9 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 	       && (unsigned HOST_WIDE_INT) (base_offset - end_offset) < 32768)
 	;			/* already set up for gp registers above */
 
-      else if (large_reg != 0
-	       && (unsigned HOST_WIDE_INT) (large_offset - fp_offset) < 32768
-	       && (unsigned HOST_WIDE_INT) (large_offset - end_offset) < 32768)
+      else if (large_reg != (rtx)0
+	       && (((unsigned HOST_WIDE_INT)(large_offset - fp_offset))  < 32768)
+	       && (((unsigned HOST_WIDE_INT)(large_offset - end_offset)) < 32768))
 	{
 	  base_reg_rtx = gen_rtx (REG, Pmode, MIPS_TEMP2_REGNUM);
 	  base_offset = large_offset;
@@ -6417,10 +6770,10 @@ mips_expand_prologue ()
 	{
 	  if (offset != 0)
 	    ptr = gen_rtx (PLUS, Pmode, stack_pointer_rtx, GEN_INT (offset));
-	  emit_move_insn (gen_rtx (MEM, gpr_mode, ptr),
-			  gen_rtx (REG, gpr_mode, regno));
+	  emit_move_insn (gen_rtx (MEM, mips_reg_mode[regno], ptr),
+			  gen_rtx (REG, mips_reg_mode[regno], regno));
 
-	  offset += GET_MODE_SIZE (gpr_mode);
+	  offset += GET_MODE_SIZE (mips_reg_mode[0]);
 	}
     }
 
@@ -6465,7 +6818,8 @@ mips_expand_prologue ()
 	 moment.  */
       if (TARGET_MIPS16 && BITSET_P (current_frame_info.mask, 18))
 	{
-	  rtx reg_rtx = gen_rtx (REG, gpr_mode, GP_REG_FIRST + 3);
+	  rtx reg_rtx = gen_rtx (REG, mips_reg_mode[GP_REG_FIRST + 3],
+				 GP_REG_FIRST + 3);
 	  long gp_offset, base_offset;
 
 	  gp_offset = current_frame_info.gp_sp_offset;
@@ -6481,8 +6835,9 @@ mips_expand_prologue ()
 	    base_offset = 0;
 	  start_sequence ();
 	  emit_move_insn (reg_rtx,
-			  gen_rtx (REG, gpr_mode, GP_REG_FIRST + 18));
-	  emit_move_insn (gen_rtx (MEM, gpr_mode,
+			  gen_rtx (REG, mips_reg_mode[GP_REG_FIRST + 18],
+				   GP_REG_FIRST + 18));
+	  emit_move_insn (gen_rtx (MEM, mips_reg_mode[GP_REG_FIRST + 18],
 				   gen_rtx (PLUS, Pmode, stack_pointer_rtx,
 					    GEN_INT (gp_offset
 						     - base_offset))),
@@ -6736,21 +7091,22 @@ function_epilogue (file, size)
      the text to be diverted to a tempfile, so that data decls come before
      references to the data).  */
 
-  /*Dave - Target_GAS Dependancy, remove it !! */
-  if (TARGET_GP_OPT && ! TARGET_MIPS16)
+  if (TARGET_GP_OPT && ! TARGET_MIPS16 && ! TARGET_GAS)
     asm_out_file = asm_out_data_file;
 }
 
 /* Expand the epilogue into a bunch of separate insns.  */
 
+/* CYGNUS LOCAL sibcall/law */
 void
-mips_expand_epilogue ()
+mips_expand_epilogue (sibcall)
+     int sibcall;
 {
   HOST_WIDE_INT tsize = current_frame_info.total_size;
   rtx tsize_rtx = GEN_INT (tsize);
   rtx tmp_rtx = (rtx)0;
 
-  if (mips_can_use_return_insn ())
+  if (!sibcall && mips_can_use_return_insn ())
     {
       emit_insn (gen_return ());
       return;
@@ -6838,13 +7194,14 @@ mips_expand_epilogue ()
     }
 
   /* The mips16 loads the return address into $7, not $31.  */
-  if (TARGET_MIPS16 && (current_frame_info.mask & RA_MASK) != 0)
+  if (!sibcall && TARGET_MIPS16 && (current_frame_info.mask & RA_MASK) != 0)
     emit_jump_insn (gen_return_internal (gen_rtx (REG, Pmode,
 						  GP_REG_FIRST + 7)));
-  else
+  else if (!sibcall)
     emit_jump_insn (gen_return_internal (gen_rtx (REG, Pmode,
 						  GP_REG_FIRST + 31)));
 }
+/* END CYGNUS LOCAL */
 
 /* Return nonzero if this function is known to have a null epilogue.
    This allows the optimizer to omit jumps to jumps if no stack
@@ -6888,10 +7245,10 @@ mips_select_rtx_section (mode, x)
 {
   if (TARGET_MIPS16)
     {
-      /* In mips16 mode, the constant table always goes in the same section
-         as the function, so that constants can be loaded using PC relative
+      /* In mips16 mode, the constant table always goes in the .text
+         section, so that constants can be loaded using PC relative
          addressing.  */
-      function_section (current_function_decl);
+      text_section ();
     }
   else if (TARGET_EMBEDDED_DATA)
     {
@@ -7104,6 +7461,11 @@ function_arg_pass_by_reference (cum, mode, type, named)
   if (type == NULL_TREE || mode == DImode || mode == DFmode)
     return 0;
 
+  /* The r5900 can pass TImode values in a single register, so
+     there is no need to pass it by reference.  */
+  if (mode == TImode && TARGET_MIPS5900)
+    return 0;
+
   size = int_size_in_bytes (type);
   return size == -1 || size > UNITS_PER_WORD;
 }
@@ -7162,7 +7524,17 @@ mips_secondary_reload_class (class, mode, x, in_p)
 	     && gp_reg_p
 	     && GET_MODE_SIZE (mode) <= GET_MODE_SIZE (SImode))
 	    ? NO_REGS : gr_regs);
+  else if (class == HILO1_REG && regno != GP_REG_FIRST + 0)
+    return ((! in_p
+	     && gp_reg_p
+	     && GET_MODE_SIZE (mode) <= GET_MODE_SIZE (SImode))
+	    ? NO_REGS : gr_regs);
   else if (regno == HILO_REGNUM)
+    return ((in_p
+	     && class == gr_regs
+	     && GET_MODE_SIZE (mode) <= GET_MODE_SIZE (SImode))
+	    ? NO_REGS : gr_regs);
+  else if (regno == HILO1_REGNUM)
     return ((in_p
 	     && class == gr_regs
 	     && GET_MODE_SIZE (mode) <= GET_MODE_SIZE (SImode))
@@ -7179,7 +7551,25 @@ mips_secondary_reload_class (class, mode, x, in_p)
 	}
       return gp_reg_p ? NO_REGS : gr_regs;
     }
+  else if (class == HI1_REG || class == LO1_REG || class == MD1_REGS)
+    {
+      if (TARGET_MIPS16 && in_p)
+	{
+	  /* We can't really copy to HI or LO at all in mips16 mode.  */
+	  return M16_REGS;
+	}
+      return gp_reg_p ? NO_REGS : gr_regs;
+    }
   if (MD_REG_P (regno))
+    {
+      if (TARGET_MIPS16 && ! in_p)
+	{
+	  /* We can't really copy to HI or LO at all in mips16 mode.  */
+	  return M16_REGS;
+	}
+      return class == gr_regs ? NO_REGS : gr_regs;
+    }
+  else if (MD1_REG_P (regno))
     {
       if (TARGET_MIPS16 && ! in_p)
 	{
@@ -7476,7 +7866,7 @@ mips16_fp_args (file, fp_code, from_fp_p)
      int fp_code;
      int from_fp_p;
 {
-  const char *s;
+  char *s;
   int gparg, fparg;
   unsigned int f;
 
@@ -8306,6 +8696,76 @@ mips_find_symbol (addr)
   return NULL_RTX;
 }
 
+
+
+/* On the R5900, we must ensure that the compiler never generates loops
+   that satisfy all of the following conditions:
+   
+   * a loop consists of less than equal to six instructions(includes
+     branch delay slot).
+   
+   * a loop contains only one conditional branch instruction at the
+     end of the loop.
+     
+   * a loop does not contain any other branch or jump instructions.
+
+   We need to do this because of a bug in the chip.
+
+   */
+
+static void
+mips_r5900_lengthen_loops (first)
+  rtx first;
+{
+  rtx insn;
+  int n = 1;
+  int max_uid = get_max_uid ();
+  int *seen_before = alloca (sizeof seen_before[0] * max_uid);
+      
+  bzero ((char *) seen_before, sizeof seen_before[0] * max_uid);
+      
+  for (insn = first; insn; insn = NEXT_INSN (insn))
+    {
+      switch (GET_CODE (insn))
+	{
+	case CODE_LABEL:
+	  seen_before [INSN_UID (insn)] = n;
+	  break;
+
+	case INSN:
+	  n++;
+	  break;
+
+	case JUMP_INSN:
+	  if (condjump_p (insn))
+	    {
+	      rtx target = condjump_label (insn);
+
+	      if (seen_before [INSN_UID (XEXP (target, 0))])
+		{
+		  int distance 
+		    = n - seen_before [INSN_UID (XEXP (target, 0))];
+
+		  for (; distance <= 6; distance++)
+		    {
+		      emit_insn_before (gen_nop (), insn);
+		    }
+		}
+	    }
+
+	  /* Falls through */
+
+	case CALL_INSN:
+	  bzero ((char *) seen_before, sizeof seen_before[0] * max_uid);
+	  break;
+	    
+	default:
+	  break;
+	}
+    }
+}
+ 
+
 /* Exported to toplev.c.
 
    Do a final pass over the function, just before delayed branch
@@ -8319,6 +8779,9 @@ machine_dependent_reorg (first)
   rtx insn;
   struct constant *constants;
 
+  if (TARGET_MIPS5900)
+    mips_r5900_lengthen_loops (first);
+      
   if (! TARGET_MIPS16)
     return;
 
@@ -8524,3 +8987,363 @@ highpart_shift_operator (x, mode)
 	  || code == ROTATERT
 	  || code == ROTATE);
 }
+
+/* Return nonzero if IDENTIFIER with arguments ARGS is a valid machine specific
+   attribute for TYPE.  The attributes in ATTRIBUTES have previously been
+   assigned to TYPE.  */
+
+int
+mips_valid_type_attribute_p (type, attributes, identifier, args)
+     tree type;
+     tree attributes ATTRIBUTE_UNUSED;
+     tree identifier;
+     tree args;
+{
+  /* The register_precision attribute is only useful on the r5900 for functions
+     and methods.  */
+  if (! (TARGET_MIPS5900
+	 && (TREE_CODE (TREE_TYPE (type)) == FUNCTION_TYPE
+	     || TREE_CODE (TREE_TYPE (type)) == METHOD_TYPE)))
+	 return 0;
+
+  if (! args || TREE_CODE (args) != TREE_LIST)
+    return 0;
+
+  /* register_precision attribute specifies what mode to save registers on 
+     the stack with. */
+  if (is_attribute_p ("register_precision", identifier))
+    {
+      int j;
+      char *reg_expr = IDENTIFIER_POINTER (TREE_VALUE (args));
+      tree reg_length = TREE_VALUE (TREE_CHAIN (args));
+      enum machine_mode mode = VOIDmode;
+      tree attr = DECL_MACHINE_ATTRIBUTES (type);
+
+      /* TREE_CHAIN (TREE_VALUE (args)) = TREE_CHAIN (args);*/
+      /* TREE_CHAIN (args) = 0;*/
+      if (attr)
+	{
+	  chainon (attr, build_tree_list (NULL_TREE, args));
+	}
+
+      switch (TREE_INT_CST_LOW (reg_length))
+	{
+	case 32:
+	  mode= SImode;
+	  break;
+	case 64:
+	  mode= DImode;
+	  break;
+	case 128:
+	  mode= TImode;
+	  break;
+	default:
+	  error ("Register precision must be 32, 64, or 128, not `%d'",
+		 TREE_INT_CST_LOW (reg_length));
+	}
+      
+      if ((j = decode_reg_name (reg_expr)) == 0)
+	{
+	  warning ("unknown register name: %s", reg_expr);
+	}
+
+      return 1;
+    }
+}
+
+/* Reorder the ready list as needed to improve performance.  */
+
+void
+mips_sched_reorder (stream, verbose, ready, n_ready)
+     FILE *stream;
+     int verbose;
+     rtx *ready;
+     int n_ready;
+{
+  static int imuldivunit = -1;
+
+  /* Right now this is only used to improve a couple scheduling problems
+     for the r5900.  There is also no point in trying these tweaks after
+     reload has completed.  */
+  if (!TARGET_MIPS5900 || reload_completed)
+    return;
+
+  /* If there are less than three insns on the queue, then there's nothing
+     to do.  */
+  if (n_ready < 3)
+    return;
+
+  /* We need to know what value will be returned by function_units_used for
+     the r5900's multiply/divide units.  If we have not computed it yet,
+     do so now.  */
+  if (imuldivunit == -1)
+    {
+      int i;
+
+      for (i = 0; i < FUNCTION_UNITS_SIZE; i++)
+	{
+	  if (!strcmp ("r5900imuldiv", function_units[i].name))
+	    {
+	      imuldivunit = i;
+	      break;
+	    }
+	}
+      if (imuldivunit == -1)
+	return;
+    }
+
+    {
+      int i;
+
+      /* Loop through the instructions and try to pair up two instructions
+	 which use the imuldiv pipelines.
+
+	 We want such instructions to appear back to back in the RTL chain
+	 so that the register allocator will allocate a different HILO
+	 register for the two imuldiv instructions.
+
+	 Note the ready list is ordered backwards. 
+
+	 If we do not find an idivmul insn which could issue this cycle, quit
+	 to save time.  */
+      for (i = n_ready - 1; i >= n_ready - 2; i--)
+	{
+	  rtx insn = ready[i];
+	  enum rtx_code code;
+
+	  /* Ignore anything we do not understand.  */
+	  if (GET_RTX_CLASS (GET_CODE (insn)) != 'i'
+	      || (code = GET_CODE (PATTERN (insn))) == USE
+	      || code == CLOBBER || code == ADDR_VEC)
+	    continue;
+	  else
+	    {
+	      /* We are looking for instructions that issue to the imuldiv
+		 pipelines.  */
+	      if (function_units_used (insn) == imuldivunit)
+		{
+		  int j;
+
+		  /* We have found one insn that uses the imuldiv pipeline, so
+		     now look for another imuldiv instruction.  */
+		  for (j = i - 1; j >= 0; j--)
+		    {
+		      rtx temp = ready[j];
+
+		      /* Ignore anything we do not understand.  */
+		      if (GET_RTX_CLASS (GET_CODE (temp)) != 'i'
+			  || (code = GET_CODE (PATTERN (temp))) == USE
+			  || code == CLOBBER || code == ADDR_VEC)
+			continue;
+
+		      /* Again, we are looking for an imuldiv insn.  */
+		      if (function_units_used (temp) == imuldivunit)
+			{
+
+			  /* Make the idivmul insns consecutive if they were
+			     not already consecutive.  */
+			  if (i - j != 1)
+			    {
+			      rtx temp = ready[j];
+			      bcopy (&ready[j+1], &ready[j],
+				       (i - j - 1) * sizeof (rtx *));
+			      ready[i - 1] = temp;
+			    }
+
+			  /* Now the imuldiv insns are consecutive.  We can
+			     still lose if they issue at different clocks, so
+			     move them as a pair to the head of ready list. 
+
+			     Note I must either be the head of the queue or
+			     the second insn in the queue.  */
+			  if (i != n_ready - 1)
+			    {
+			      rtx temp1, temp2;
+
+			      /* Rotate the first three elements in the
+				 ready queue.  */
+			      temp1 = ready[n_ready - 1];
+			      temp2 = ready[n_ready - 2];
+			      ready[n_ready - 2] = ready[n_ready - 3];
+			      ready[n_ready - 3] = temp1;
+			      ready[n_ready - 1] = temp2;
+			    }
+			  return;
+			}
+		    }
+		}
+	    }
+	}
+    }
+}
+
+/* Return nonzero if INSN, which is a valid madd pattern is profitable
+   to implement as a madd instruction.
+
+   The r5900 has dual integer multiply pipelines which allows independent
+   integer multiplies to run in parallel with each other.
+
+   Thus it is not profitable to generate an madd if doing so creates a data
+   dependency which prevents running two multiplies in parallel.
+
+   We have access to any feeding insn via LOG_LINKS.  If it is a multiply or
+   multiply-add insn which feeds the register operand of the PLUS, then it
+   is not profitable to generate an madd instruction. 
+
+   It is also probably not profitable if the second operand of this PLUS
+   is fed by any insns since we will have to generate a mtlo.  So we reject
+   all cases where an earlier insn feeds into the second operand of the
+   PLUS in the candidate madd insn.  */
+int
+r5900_madd_profitable_p (insn)
+     rtx insn;
+{
+  rtx temp, madd_reg, link;
+
+  temp = PATTERN (insn);
+
+  /* Verify we have an madd pattern and that the second operand to the
+     PLUS is a register.  */
+  if (GET_CODE (temp) == PARALLEL)
+    temp = XVECEXP (temp, 0, 0);
+
+  if (GET_CODE (temp) != SET
+      || GET_CODE (SET_SRC (temp)) != PLUS
+      || GET_CODE (XEXP (SET_SRC (temp), 0)) != MULT
+      || ! REG_P (XEXP (SET_SRC (temp), 1)))
+    return 0;
+
+  madd_reg = XEXP (SET_SRC (temp), 1);
+
+  /* Now examine the insn which feed INSN.  */
+  for (link = LOG_LINKS (insn); link; link = XEXP (link, 1))
+    {
+      rtx dep_insn = XEXP (link, 0);
+
+      if (reg_set_p (madd_reg, dep_insn))
+	return 0;
+    }
+  return 1;
+}
+
+/* CYGNUS LOCAL sibcall/law */
+
+/* Expand RTL for a call which does not return a a value.  If SIBCALL is
+   nonzero, then this is a sibling call, else it is a normal call.  */
+void
+mips_expand_call (operands, sibcall)
+     rtx *operands;
+     int sibcall;
+{
+  rtx addr;
+
+  addr = XEXP (operands[0], 0);
+  if ((GET_CODE (addr) != REG
+       && (!CONSTANT_ADDRESS_P (addr) || TARGET_LONG_CALLS))
+      || ! call_insn_operand (addr, VOIDmode))
+    XEXP (operands[0], 0) = copy_to_mode_reg (Pmode, addr);
+
+  /* In order to pass small structures by value in registers
+     compatibly with the MIPS compiler, we need to shift the value
+     into the high part of the register.  Function_arg has encoded
+     a PARALLEL rtx, holding a vector of adjustments to be made
+     as the next_arg_reg variable, so we split up the insns,
+     and emit them separately.  */
+
+  if (operands[2] != NULL_RTX && GET_CODE (operands[2]) == PARALLEL)
+    {
+      rtvec adjust = XVEC (operands[2], 0);
+      int num = GET_NUM_ELEM (adjust);
+      int i;
+
+      for (i = 0; i < num; i++)
+	emit_insn (RTVEC_ELT (adjust, i));
+    }
+
+  if (TARGET_MIPS16
+      && mips16_hard_float
+      && operands[2] != 0
+      && (int) GET_MODE (operands[2]) != 0)
+    {
+      if (build_mips16_call_stub (NULL_RTX, operands[0], operands[1],
+				 (int) GET_MODE (operands[2])))
+	return;
+    }
+
+  if (sibcall)
+    emit_call_insn (gen_sibcall_internal0 (operands[0], operands[1]));
+  else
+    emit_call_insn (gen_call_internal0 (operands[0], operands[1],
+					gen_rtx (REG, SImode,
+						 GP_REG_FIRST + 31)));
+}
+
+/* Expand RTL for a call which returns a value.  If SIBCALL is nonzero,
+   then this is a sibling call, else it is a normal call.  */
+void
+mips_expand_call_value (operands, sibcall)
+     rtx *operands;
+     int sibcall;
+{
+  rtx addr = XEXP (operands[1], 0);
+  if ((GET_CODE (addr) != REG
+       && (!CONSTANT_ADDRESS_P (addr) || TARGET_LONG_CALLS))
+      || ! call_insn_operand (addr, VOIDmode))
+    XEXP (operands[1], 0) = copy_to_mode_reg (Pmode, addr);
+
+  /* In order to pass small structures by value in registers
+     compatibly with the MIPS compiler, we need to shift the value
+     into the high part of the register.  Function_arg has encoded
+     a PARALLEL rtx, holding a vector of adjustments to be made
+     as the next_arg_reg variable, so we split up the insns,
+     and emit them separately.  */
+
+  if (operands[3] != (rtx)0 && GET_CODE (operands[3]) == PARALLEL)
+    {
+      rtvec adjust = XVEC (operands[3], 0);
+      int num = GET_NUM_ELEM (adjust);
+      int i;
+
+      for (i = 0; i < num; i++)
+        emit_insn (RTVEC_ELT (adjust, i));
+    }
+
+  if (TARGET_MIPS16
+      && mips16_hard_float
+      && ((operands[3] != 0
+           && (int) GET_MODE (operands[3]) != 0)
+	  || GET_MODE_CLASS (GET_MODE (operands[0])) == MODE_FLOAT))
+    {
+      if (build_mips16_call_stub (operands[0], operands[1], operands[2],
+				  (operands[3] == 0 ? 0
+				   : (int) GET_MODE (operands[3]))))
+	return;
+    }
+
+  /* Handle Irix6 function calls that have multiple non-contiguous
+     results.  */
+  if (GET_CODE (operands[0]) == PARALLEL && XVECLEN (operands[0], 0) > 1)
+    {
+      emit_call_insn (gen_call_value_multiple_internal0
+		      (XEXP (XVECEXP (operands[0], 0, 0), 0),
+		      operands[1], operands[2],
+		      XEXP (XVECEXP (operands[0], 0, 1), 0),
+		      gen_rtx (REG, SImode, GP_REG_FIRST + 31)));
+      return;
+    }
+
+  /* We have a call returning a DImode structure in an FP reg.
+     Strip off the now unnecessary PARALLEL.  */
+  if (GET_CODE (operands[0]) == PARALLEL)
+    operands[0] = XEXP (XVECEXP (operands[0], 0, 0), 0);
+
+  if (sibcall)
+      emit_call_insn (gen_sibcall_value_internal0 (operands[0], operands[1],
+						   operands[2]));
+  else
+      emit_call_insn (gen_call_value_internal0 (operands[0], operands[1],
+						operands[2],
+					        gen_rtx (REG, SImode,
+							 GP_REG_FIRST + 31)));
+}
+/* END CYGNUS LOCAL */

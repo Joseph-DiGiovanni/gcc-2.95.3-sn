@@ -1,5 +1,5 @@
 /* Definitions of target machine for GNU compiler.  64 bit ABI support.
-   Copyright (C) 1994, 1995, 1996, 1998, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1994, 1995, 1996, 1998 Free Software Foundation, Inc.
 
 This file is part of GNU CC.
 
@@ -22,9 +22,8 @@ Boston, MA 02111-1307, USA.  */
    after mips.h.  */
 
 #undef SUBTARGET_TARGET_OPTIONS
-#define SUBTARGET_TARGET_OPTIONS \
-  { "abi=", &mips_abi_string,						\
-      "Speciy ABI to use"},
+#define SUBTARGET_TARGET_OPTIONS\
+  { "abi=", &mips_abi_string	},
 
 #undef STACK_BOUNDARY
 #define STACK_BOUNDARY \
@@ -226,8 +225,10 @@ extern struct rtx_def *mips_function_value ();
 #define LONG_MAX_SPEC \
   "%{!mabi=32:%{!mabi=n32:%{!mlong32:%{!mgp32:%{!mips1:%{!mips2:-D__LONG_MAX__=9223372036854775807L}}}}}}"
 #else
+  /* CYGNUS LOCAL gavin */
 #define LONG_MAX_SPEC \
   "%{mabi=64:-D__LONG_MAX__=9223372036854775807L} \
+   %{mabi=eabi:%{!mips1:%{!mips2:-D__LONG_MAX__=9223372036854775807L}}} \
    %{mlong64:-D__LONG_MAX__=9223372036854775807L} \
    %{mgp64:-D__LONG_MAX__=9223372036854775807L}"
 #endif

@@ -1,5 +1,5 @@
 /* Definitions of target machine for GNU compiler.  MIPS version.
-   Copyright (C) 1989, 90-98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1989, 90-97, 1998 Free Software Foundation, Inc.
    Contributed by A. Lichnewsky (lich@inria.inria.fr).
    Changed by Michael Meissner	(meissner@osf.org).
    64 bit r4000 support by Ian Lance Taylor (ian@cygnus.com) and
@@ -50,6 +50,7 @@ enum delay_type {
   DELAY_NONE,				/* no delay slot */
   DELAY_LOAD,				/* load from memory delay */
   DELAY_HILO,				/* move from/to hi/lo registers */
+  DELAY_HILO1,				/* move from/to hi/lo registers */
   DELAY_FCMP				/* delay after doing c.<xx>.{d,s} */
 };
 
@@ -69,6 +70,8 @@ enum processor_type {
   PROCESSOR_R4600,
   PROCESSOR_R4650,
   PROCESSOR_R5000,
+  PROCESSOR_R5400,		/* CYGNUS LOCAL vr5400/raeburn */
+  PROCESSOR_R5900,
   PROCESSOR_R8000
 };
 
@@ -116,7 +119,7 @@ enum block_move_type {
 
 extern char mips_reg_names[][8];	/* register names (a0 vs. $4). */
 extern char mips_print_operand_punct[];	/* print_operand punctuation chars */
-extern const char *current_function_file; /* filename current function is in */
+extern char *current_function_file;	/* filename current function is in */
 extern int num_source_filenames;	/* current .file # */
 extern int inside_function;		/* != 0 if inside of a function */
 extern int ignore_line_number;		/* != 0 if we are to ignore next .loc */
@@ -141,12 +144,12 @@ extern int mips_isa;			/* architectural level */
 extern int mips16;			/* whether generating mips16 code */
 extern int mips16_hard_float;		/* mips16 without -msoft-float */
 extern int mips_entry;			/* generate entry/exit for mips16 */
-extern const char *mips_cpu_string;	/* for -mcpu=<xxx> */
-extern const char *mips_isa_string;	/* for -mips{1,2,3,4} */
-extern const char *mips_abi_string;	/* for -mabi={32,n32,64} */
-extern const char *mips_entry_string;	/* for -mentry */
-extern const char *mips_no_mips16_string;/* for -mno-mips16 */
-extern const char *mips_explicit_type_size_string;/* for -mexplicit-type-size */
+extern char *mips_cpu_string;		/* for -mcpu=<xxx> */
+extern char *mips_isa_string;		/* for -mips{1,2,3,4} */
+extern char *mips_abi_string;		/* for -mabi={32,n32,64} */
+extern char *mips_entry_string;		/* for -mentry */
+extern char *mips_no_mips16_string;	/* for -mno-mips16 */
+extern char *mips_explicit_type_size_string;   /* for -mexplicit-type-size */
 extern int mips_split_addresses;	/* perform high/lo_sum support */
 extern int dslots_load_total;		/* total # load related delay slots */
 extern int dslots_load_filled;		/* # filled load delay slots */
@@ -162,17 +165,28 @@ extern struct rtx_def *embedded_pic_fnaddr_rtx;	/* function address */
 extern int mips_string_length;		/* length of strings for mips16 */
 extern struct rtx_def *mips16_gp_pseudo_rtx; /* psuedo reg holding $gp */
 
-/* Functions within mips.c that we reference.  Some of these return
-   type HOST_WIDE_INT, so define that here.  */
+/* Functions within mips.c that we reference.  Some of these return  type
+   HOST_WIDE_INT, so define that here.  This is a copy of code in machmode.h.
 
-#include "hwint.h"
+   ??? It would be good to try to put this as common code someplace.  */
 
+#ifndef HOST_WIDE_INT
+
+#if HOST_BITS_PER_LONG > HOST_BITS_PER_INT
+#define HOST_BITS_PER_WIDE_INT HOST_BITS_PER_LONG
+#define HOST_WIDE_INT long
+#else
+#define HOST_BITS_PER_WIDE_INT HOST_BITS_PER_INT
+#define HOST_WIDE_INT int
+#endif
+
+#endif
+
+extern void		abort_with_insn ();
 extern int		arith32_operand ();
 extern int		arith_operand ();
 extern int		cmp_op ();
-#ifdef HOST_WIDE_INT
 extern HOST_WIDE_INT	compute_frame_size ();
-#endif
 extern int		const_float_1_operand ();
 extern void		expand_block_move ();
 extern int		equality_op ();
@@ -195,30 +209,28 @@ extern void		mips_asm_file_start ();
 extern int		mips_can_use_return_insn ();
 extern int		mips_const_double_ok ();
 extern void		mips_count_memory_refs ();
-#ifdef HOST_WIDE_INT
 extern HOST_WIDE_INT	mips_debugger_offset ();
-#endif
 extern void		mips_declare_object ();
 extern int		mips_epilogue_delay_slots ();
 extern void		mips_expand_epilogue ();
 extern void		mips_expand_prologue ();
 extern int		mips_check_split ();
 extern char	       *mips_fill_delay_slot ();
-extern const char       *mips_move_1word ();
-extern const char       *mips_move_2words ();
+extern char	       *mips_move_1word ();
+extern char	       *mips_move_2words ();
 extern void		mips_output_double ();
 extern int		mips_output_external ();
 extern void		mips_output_float ();
 extern void		mips_output_filename ();
 extern void		mips_output_lineno ();
-extern const char       *output_block_move ();
+extern char	       *output_block_move ();
 extern void		override_options ();
 extern int		pc_or_label_operand ();
 extern void		print_operand_address ();
 extern void		print_operand ();
 extern void		print_options ();
 extern int		reg_or_0_operand ();
-extern int		true_reg_or_0_operand ();
+extern int		movti_operand ();
 extern int		simple_epilogue_p ();
 extern int		simple_memory_operand ();
 extern int		double_memory_operand ();
@@ -233,6 +245,11 @@ extern int		mips16_gp_offset_p ();
 extern int		mips16_constant ();
 extern int		mips16_constant_after_function_p ();
 extern int		build_mips16_call_stub ();
+/* CYGNUS LOCAL sibcall/law */
+extern void		mips_expand_call ();
+extern void		mips_expand_call_value ();
+/* END CYGNUS LOCAL */
+
 
 /* Recognition functions that return if a condition is true.  */
 extern int		address_operand ();
@@ -328,6 +345,8 @@ extern void		mips_select_section ();
 #define MASK_MAD	0x00040000	/* Generate mad/madu as on 4650.  */
 #define MASK_4300_MUL_FIX 0x00080000    /* Work-around early Vr4300 CPU bug */
 #define MASK_MIPS3900	0x00100000	/* like -mips1 only 3900 */
+#define MASK_MIPS5900	0x00200000	/* r5900 port */
+#define MASK_MIPS5400	0x00800000	/* vr5400 port */ /* CYGNUS LOCAL vr5400/raeburn */
 #define MASK_MIPS16	0x01000000	/* Generate mips16 code */
 #define MASK_NO_CHECK_ZERO_DIV 0x04000000	/* divide by zero checking */
 #define MASK_CHECK_RANGE_DIV 0x08000000	/* divide result range checking */
@@ -358,6 +377,16 @@ extern void		mips_select_section ();
 
 /* generate mips 3900 insns */
 #define TARGET_MIPS3900         (target_flags & MASK_MIPS3900)
+
+
+/* CYGNUS LOCAL vr5400/raeburn */
+/* Generate mips vr5400 insns.  */
+#define TARGET_MIPS5400		(target_flags & MASK_MIPS5400)
+/* END CYGNUS LOCAL vr5400/raeburn */
+
+/* Generate mips 5900 instructions.  */
+#define TARGET_MIPS5900		(target_flags & MASK_MIPS5900)
+
 
 					/* Mips vs. GNU assembler */
 #define TARGET_GAS		(target_flags & MASK_GAS)
@@ -426,11 +455,7 @@ extern void		mips_select_section ();
 /* This is true if we must enable the assembly language file switching
    code.  */
 
-/* GIL : This is an unpleasant way of enabling target file switching. */
-/*
 #define TARGET_FILE_SWITCHING	(TARGET_GP_OPT && ! TARGET_GAS)
-*/
-#define TARGET_FILE_SWITCHING   (TARGET_GP_OPT && TARGET_GAS)
 
 /* We must disable the function end stabs when doing the file switching trick,
    because the Lscope stabs end up in the wrong place, making it impossible
@@ -448,129 +473,71 @@ extern void		mips_select_section ();
 
 #define TARGET_SWITCHES							\
 {									\
-  {"int64",		  MASK_INT64 | MASK_LONG64,			\
-     "Use 64-bit int type"},						\
-  {"long64",		  MASK_LONG64,					\
-     "Use 64-bit long type"},						\
-  {"long32",		 -(MASK_LONG64 | MASK_INT64),			\
-     "Use 32-bit long type"},						\
-  {"split-addresses",	  MASK_SPLIT_ADDR,				\
-     "Optimize lui/addiu address loads"},				\
-  {"no-split-addresses", -MASK_SPLIT_ADDR,				\
-     "Don't optimize lui/addiu address loads"},				\
-  {"mips-as",		 -MASK_GAS,					\
-     "Use MIPS as"},							\
-  {"gas",		  MASK_GAS,					\
-     "Use GNU as"},							\
-  {"rnames",		  MASK_NAME_REGS,				\
-     "Use symbolic register names"},					\
-  {"no-rnames",		 -MASK_NAME_REGS,				\
-     "Don't use symbolic register names"},				\
-  {"gpOPT",		  MASK_GPOPT,					\
-     "Use GP relative sdata/sbss sections"},				\
-  {"gpopt",		  MASK_GPOPT,					\
-     "Use GP relative sdata/sbss sections"},				\
-  {"no-gpOPT",		 -MASK_GPOPT,					\
-     "Don't use GP relative sdata/sbss sections"},			\
-  {"no-gpopt",		 -MASK_GPOPT,					\
-     "Don't use GP relative sdata/sbss sections"},			\
-  {"stats",		  MASK_STATS,					\
-     "Output compiler statistics"},					\
-  {"no-stats",		 -MASK_STATS,					\
-     "Don't output compiler statistics"},				\
-  {"memcpy",		  MASK_MEMCPY,					\
-     "Don't optimize block moves"},					\
-  {"no-memcpy",		 -MASK_MEMCPY,					\
-     "Optimize block moves"},						\
-  {"mips-tfile",	  MASK_MIPS_TFILE,				\
-     "Use mips-tfile asm postpass"},					\
-  {"no-mips-tfile",	 -MASK_MIPS_TFILE,				\
-     "Don't use mips-tfile asm postpass"},				\
-  {"soft-float",	  MASK_SOFT_FLOAT,				\
-     "Use software floating point"},					\
-  {"hard-float",	 -MASK_SOFT_FLOAT,				\
-     "Use hardware floating point"},					\
-  {"fp64",		  MASK_FLOAT64,					\
-     "Use 64-bit FP registers"},					\
-  {"fp32",		 -MASK_FLOAT64,					\
-     "Use 32-bit FP registers"},					\
-  {"gp64",		  MASK_64BIT,					\
-     "Use 64-bit general registers"},					\
-  {"gp32",		 -MASK_64BIT,					\
-     "Use 32-bit general registers"},					\
-  {"abicalls",		  MASK_ABICALLS,				\
-     "Use Irix PIC"},							\
-  {"no-abicalls",	 -MASK_ABICALLS,				\
-     "Don't use Irix PIC"},						\
-  {"half-pic",		  MASK_HALF_PIC,				\
-     "Use OSF PIC"},							\
-  {"no-half-pic",	 -MASK_HALF_PIC,				\
-     "Don't use OSF PIC"},						\
-  {"long-calls",	  MASK_LONG_CALLS,				\
-     "Use indirect calls"},						\
-  {"no-long-calls",	 -MASK_LONG_CALLS,				\
-     "Don't use indirect calls"},					\
-  {"embedded-pic",	  MASK_EMBEDDED_PIC,				\
-     "Use embedded PIC"},						\
-  {"no-embedded-pic",	 -MASK_EMBEDDED_PIC,				\
-     "Don't use embedded PIC"},						\
-  {"embedded-data",	  MASK_EMBEDDED_DATA,				\
-     "Use ROM instead of RAM"},						\
-  {"no-embedded-data",	 -MASK_EMBEDDED_DATA,				\
-     "Don't use ROM instead of RAM"},					\
-  {"eb",		  MASK_BIG_ENDIAN,				\
-     "Use big-endian byte order"},					\
-  {"el",		 -MASK_BIG_ENDIAN,				\
-     "Use little-endian byte order"},					\
-  {"single-float",	  MASK_SINGLE_FLOAT,				\
-     "Use single (32-bit) FP only"},					\
-  {"double-float",	 -MASK_SINGLE_FLOAT,				\
-     "Don't use single (32-bit) FP only"},				\
-  {"mad",		  MASK_MAD,					\
-     "Use multiply accumulate"},					\
-  {"no-mad",		 -MASK_MAD,					\
-     "Don't use multiply accumulate"},					\
-  {"fix4300",             MASK_4300_MUL_FIX,				\
-     "Work around early 4300 hardware bug"},				\
-  {"no-fix4300",         -MASK_4300_MUL_FIX,				\
-     "Don't work around early 4300 hardware bug"},			\
-  {"4650",		  MASK_MAD | MASK_SINGLE_FLOAT,			\
-     "Optimize for 4650"},						\
-  {"3900",		  MASK_MIPS3900,				\
-     "Optimize for 3900"},						\
-  {"check-zero-division",-MASK_NO_CHECK_ZERO_DIV,			\
-     "Trap on integer divide by zero"},					\
-  {"no-check-zero-division", MASK_NO_CHECK_ZERO_DIV,			\
-     "Don't trap on integer divide by zero"},				\
-  {"check-range-division",MASK_CHECK_RANGE_DIV,				\
-     "Trap on integer divide overflow"},				\
-  {"no-check-range-division",-MASK_CHECK_RANGE_DIV,			\
-     "Don't trap on integer divide overflow"},				\
-  {"debug",		  MASK_DEBUG,					\
-     NULL},								\
-  {"debuga",		  MASK_DEBUG_A,					\
-     NULL},								\
-  {"debugb",		  MASK_DEBUG_B,					\
-     NULL},								\
-  {"debugc",		  MASK_DEBUG_C,					\
-     NULL},								\
-  {"debugd",		  MASK_DEBUG_D,					\
-     NULL},								\
-  {"debuge",		  MASK_DEBUG_E,					\
-     NULL},								\
-  {"debugf",		  MASK_DEBUG_F,					\
-     NULL},								\
-  {"debugg",		  MASK_DEBUG_G,					\
-     NULL},								\
-  {"debugh",		  MASK_DEBUG_H,					\
-     NULL},								\
-  {"debugi",		  MASK_DEBUG_I,					\
-     NULL},								\
+  {"int64",		  MASK_INT64 | MASK_LONG64},			\
+  {"long64",		  MASK_LONG64},					\
+  {"long32",		 -(MASK_LONG64 | MASK_INT64)},			\
+  {"split-addresses",	  MASK_SPLIT_ADDR},				\
+  {"no-split-addresses", -MASK_SPLIT_ADDR},				\
+  {"mips-as",		 -MASK_GAS},					\
+  {"gas",		  MASK_GAS},					\
+  {"rnames",		  MASK_NAME_REGS},				\
+  {"no-rnames",		 -MASK_NAME_REGS},				\
+  {"gpOPT",		  MASK_GPOPT},					\
+  {"gpopt",		  MASK_GPOPT},					\
+  {"no-gpOPT",		 -MASK_GPOPT},					\
+  {"no-gpopt",		 -MASK_GPOPT},					\
+  {"stats",		  MASK_STATS},					\
+  {"no-stats",		 -MASK_STATS},					\
+  {"memcpy",		  MASK_MEMCPY},					\
+  {"no-memcpy",		 -MASK_MEMCPY},					\
+  {"mips-tfile",	  MASK_MIPS_TFILE},				\
+  {"no-mips-tfile",	 -MASK_MIPS_TFILE},				\
+  {"soft-float",	  MASK_SOFT_FLOAT},				\
+  {"hard-float",	 -MASK_SOFT_FLOAT},				\
+  {"fp64",		  MASK_FLOAT64},				\
+  {"fp32",		 -MASK_FLOAT64},				\
+  {"gp64",		  MASK_64BIT},					\
+  {"gp32",		 -MASK_64BIT},					\
+  {"abicalls",		  MASK_ABICALLS},				\
+  {"no-abicalls",	 -MASK_ABICALLS},				\
+  {"half-pic",		  MASK_HALF_PIC},				\
+  {"no-half-pic",	 -MASK_HALF_PIC},				\
+  {"long-calls",	  MASK_LONG_CALLS},				\
+  {"no-long-calls",	 -MASK_LONG_CALLS},				\
+  {"embedded-pic",	  MASK_EMBEDDED_PIC},				\
+  {"no-embedded-pic",	 -MASK_EMBEDDED_PIC},				\
+  {"embedded-data",	  MASK_EMBEDDED_DATA},				\
+  {"no-embedded-data",	 -MASK_EMBEDDED_DATA},				\
+  {"eb",		  MASK_BIG_ENDIAN},				\
+  {"el",		 -MASK_BIG_ENDIAN},				\
+  {"single-float",	  MASK_SINGLE_FLOAT},				\
+  {"double-float",	 -MASK_SINGLE_FLOAT},				\
+  {"mad",		  MASK_MAD},					\
+  {"no-mad",		 -MASK_MAD},					\
+  {"fix4300",             MASK_4300_MUL_FIX},				\
+  {"no-fix4300",         -MASK_4300_MUL_FIX},				\
+  {"4650",		  MASK_MAD | MASK_SINGLE_FLOAT},		\
+  {"3900",		  MASK_MIPS3900},                               \
+  {"5900",		  MASK_MIPS5900 | MASK_SINGLE_FLOAT},           \
+  {"5400",		  MASK_MIPS5400}, /* CYGNUS LOCAL vr5400/raeburn */ \
+  {"check-zero-division",-MASK_NO_CHECK_ZERO_DIV},			\
+  {"no-check-zero-division", MASK_NO_CHECK_ZERO_DIV},			\
+  {"check-range-division",MASK_CHECK_RANGE_DIV},			\
+  {"no-check-range-division",-MASK_CHECK_RANGE_DIV},			\
+  {"debug",		  MASK_DEBUG},					\
+  {"debuga",		  MASK_DEBUG_A},				\
+  {"debugb",		  MASK_DEBUG_B},				\
+  {"debugc",		  MASK_DEBUG_C},				\
+  {"debugd",		  MASK_DEBUG_D},				\
+  {"debuge",		  MASK_DEBUG_E},				\
+  {"debugf",		  MASK_DEBUG_F},				\
+  {"debugg",		  MASK_DEBUG_G},				\
+  {"debugh",		  MASK_DEBUG_H},				\
+  {"debugi",		  MASK_DEBUG_I},				\
   {"",			  (TARGET_DEFAULT				\
 			   | TARGET_CPU_DEFAULT				\
-			   | TARGET_ENDIAN_DEFAULT),			\
-     NULL},								\
-}     
+			   | TARGET_ENDIAN_DEFAULT)}			\
+}
 
 /* Default target_flags if no switches are specified  */
 
@@ -631,16 +598,19 @@ extern void		mips_select_section ();
 #define TARGET_OPTIONS							\
 {									\
   SUBTARGET_TARGET_OPTIONS						\
-  { "cpu=",	&mips_cpu_string,					\
-      "Specify CPU for scheduling purposes"},				\
-  { "ips",	&mips_isa_string,					\
-      "Specify MIPS ISA"},						\
-  { "entry",	&mips_entry_string,					\
-      "Use mips16 entry/exit psuedo ops"},				\
-  { "no-mips16", &mips_no_mips16_string,				\
-      "Don't use MIPS16 instructions"},					\
-  { "explicit-type-size", &mips_explicit_type_size_string,		\
-      NULL},								\
+  { "cpu=",	&mips_cpu_string	},				\
+  { "ips",	&mips_isa_string	},				\
+  { "entry",	&mips_entry_string	},				\
+  /* CYGNUS LOCAL law */						\
+  { "align-loops=",	&mips_align_loops_string },			\
+  { "align-jumps=",	&mips_align_jumps_string },			\
+  { "align-functions=",	&mips_align_funcs_string },			\
+  { "max-skip-loops=",	&mips_max_skip_loops_string },			\
+  { "max-skip-jumps=",	&mips_max_skip_jumps_string },			\
+  { "max-skip-functions=",	&mips_max_skip_funcs_string },		\
+  /* END CYGNUS LOCAL */						\
+  { "no-mips16", &mips_no_mips16_string	},                              \
+  { "explicit-type-size", &mips_explicit_type_size_string }		\
 }
 
 /* This is meant to be redefined in the host dependent files.  */
@@ -649,7 +619,9 @@ extern void		mips_select_section ();
 #define GENERATE_BRANCHLIKELY  (!TARGET_MIPS16 && (TARGET_MIPS3900 || (mips_isa >= 2)))
 
 /* Generate three-operand multiply instructions for both SImode and DImode.  */
-#define GENERATE_MULT3         (TARGET_MIPS3900				\
+#define GENERATE_MULT3         ((TARGET_MIPS3900                         \
+				 || TARGET_MIPS5900                      \
+				 )					 \
 				&& !TARGET_MIPS16)
 
 /* Macros to decide whether certain features are available or not,
@@ -752,6 +724,14 @@ do									\
 	fixed_regs[27] = call_used_regs[27] = 1;                        \
 	fixed_regs[30] = call_used_regs[30] = 1;                        \
       }									\
+    /* The r5900 has a second hilo register.  Expose them to the	\
+       register allocators when compiling for the r5900.  */		\
+    if (TARGET_MIPS5900)                                                \
+      {									\
+	fixed_regs[HI1_REGNUM] = 0;					\
+	fixed_regs[LO1_REGNUM] = 0;					\
+	fixed_regs[HILO1_REGNUM] = 0;					\
+      }									\
     SUBTARGET_CONDITIONAL_REGISTER_USAGE				\
   }									\
 while (0)
@@ -825,7 +805,36 @@ while (0)
 /* GAS_ASM_SPEC is passed when using gas, rather than the MIPS
    assembler.  */
 
-#define GAS_ASM_SPEC "%{mcpu=*} %{m4650} %{mmad:-m4650} %{m3900} %{v}"
+/* CYGNUS LOCAL law; vr5400/raeburn; abi_gas_asm_spec/gavin */
+#define GAS_ASM_SPEC "%{mcpu=*} %{m4650} %{mmad:-m4650} %{m3900} %{m5400} %{m5900} %{v} %(abi_gas_asm_spec)" /* pattern-sanitize-r5900-4 */
+/* END CYGNUS LOCAL */
+
+/* CYGNUS LOCAL abi_gas_asm_spec/gavin */
+#ifndef MIPS_ABI_DEFAULT
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=32}"
+
+#elif MIPS_ABI_DEFAULT == ABI_32
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=32}"
+
+#elif MIPS_ABI_DEFAULT == ABI_N32
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=n32}"
+
+#elif MIPS_ABI_DEFAULT == ABI_64
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=64}"
+
+#elif MIPS_ABI_DEFAULT == ABI_EABI
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=eabi}"
+
+#elif MIPS_ABI_DEFAULT == ABI_O64
+#define ABI_GAS_ASM_SPEC "%{mabi=*} %{!mabi=*:-mabi=o64}"
+
+#else
+#error "Unhandled MIPS_ABI_DEFAULT"
+#endif
+/* END CYGNUS LOCAL abi_gas_asm_spec/gavin */
+
+
+
 
 /* TARGET_ASM_SPEC is used to select either MIPS_AS_ASM_SPEC or
    GAS_ASM_SPEC as the default, depending upon the value of
@@ -1034,6 +1043,7 @@ while (0)
   { "long_max_spec", LONG_MAX_SPEC },					\
   { "mips_as_asm_spec", MIPS_AS_ASM_SPEC },				\
   { "gas_asm_spec", GAS_ASM_SPEC },					\
+  { "abi_gas_asm_spec", ABI_GAS_ASM_SPEC }, /* CYGNUS LOCAL gavin */	\
   { "target_asm_spec", TARGET_ASM_SPEC },				\
   { "subtarget_mips_as_asm_spec", SUBTARGET_MIPS_AS_ASM_SPEC }, 	\
   { "subtarget_asm_optimizing_spec", SUBTARGET_ASM_OPTIMIZING_SPEC },	\
@@ -1416,15 +1426,13 @@ do {							\
 #define POINTER_BOUNDARY (Pmode == DImode ? 64 : 32)
 
 /* Allocation boundary (in *bits*) for storing arguments in argument list.  */
-/* GIL - Grim hack for N64 with -mgp64 - experimental for Richard Frankish */
-/* DAVE - this code was already in here.  
-/*
 #define PARM_BOUNDARY (TARGET_64BIT ? 64 : 32)
-*/
-#define PARM_BOUNDARY 32
 
+/* CYGNUS LOCAL law */
 /* Allocation boundary (in *bits*) for the code of a function.  */
-#define FUNCTION_BOUNDARY 32
+#define FUNCTION_BOUNDARY (1 << (mips_align_funcs + 3))
+#define FUNCTION_BOUNDARY_MAX_SKIP (mips_max_skip_funcs)
+/* END CYGNUS LOCAL */
 
 /* Alignment of field after `int : 0' in a structure.  */
 #define EMPTY_FIELD_BOUNDARY 32
@@ -1434,13 +1442,58 @@ do {							\
 #define STRUCTURE_SIZE_BOUNDARY 8
 
 /* There is no point aligning anything to a rounder boundary than this.  */
-#define BIGGEST_ALIGNMENT 32
-#define BIGGEST_FIELD_ALIGNMENT 32
-
+#define BIGGEST_ALIGNMENT 64
 
 /* Set this nonzero if move instructions will actually fail to work
    when given unaligned data.  */
 #define STRICT_ALIGNMENT 1
+
+/* CYGNUS LOCAL law */
+/* Align loop starts for optimal branching.  */
+#define LOOP_ALIGN(LABEL) (mips_align_loops)
+#define LOOP_ALIGN_MAX_SKIP (mips_max_skip_loops)
+
+/* This is how to align an instruction for optimal branching. */
+#define LABEL_ALIGN_AFTER_BARRIER(LABEL) (mips_align_jumps)
+#define LABEL_ALIGN_AFTER_BARRIER_MAX_SKIP (mips_max_skip_jumps)
+
+#ifndef DEFAULT_LOOP_ALIGN
+#define DEFAULT_LOOP_ALIGN 2
+#endif
+
+#ifndef DEFAULT_JUMP_ALIGN
+#define DEFAULT_JUMP_ALIGN 2
+#endif
+
+#ifndef DEFAULT_FUNCTION_ALIGN
+#define DEFAULT_FUNCTION_ALIGN 2
+#endif
+
+#ifndef DEFAULT_LOOP_MAX_SKIP
+#define DEFAULT_LOOP_MAX_SKIP 0
+#endif
+
+#ifndef DEFAULT_JUMP_MAX_SKIP
+#define DEFAULT_JUMP_MAX_SKIP 0
+#endif
+
+#ifndef DEFAULT_FUNCTION_MAX_SKIP
+#define DEFAULT_FUNCTION_MAX_SKIP 0
+#endif
+
+extern char *mips_align_loops_string;
+extern char *mips_align_jumps_string;
+extern char *mips_align_funcs_string;
+extern int mips_align_loops;
+extern int mips_align_jumps;
+extern int mips_align_funcs;
+extern char *mips_max_skip_loops_string;
+extern char *mips_max_skip_jumps_string;
+extern char *mips_max_skip_funcs_string;
+extern int mips_max_skip_loops;
+extern int mips_max_skip_jumps;
+extern int mips_max_skip_funcs;
+/* END CYGNUS LOCAL */
 
 /* Define this if you wish to imitate the way many other C compilers
    handle alignment of bitfields and the structures that contain
@@ -1568,6 +1621,9 @@ do {							\
 
 #define FIRST_PSEUDO_REGISTER 76
 
+#undef FIRST_PSEUDO_REGISTER
+#define FIRST_PSEUDO_REGISTER 79
+
 /* 1 for registers that have pervasive standard uses
    and are not available for the register allocator.
 
@@ -1580,6 +1636,7 @@ do {							\
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1					\
+  , 1, 1, 1                                                             \
 }
 
 
@@ -1597,6 +1654,7 @@ do {							\
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,			\
   1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1					\
+  , 1, 1, 1                                                             \
 }
 
 
@@ -1618,6 +1676,10 @@ do {							\
 #define MD_REG_LAST  66
 #define MD_REG_NUM   (MD_REG_LAST - MD_REG_FIRST + 1)
 
+#define MD1_REG_FIRST 76
+#define MD1_REG_LAST  78
+#define MD1_REG_NUM   (MD1_REG_LAST - MD1_REG_FIRST + 1)
+
 #define ST_REG_FIRST 67
 #define ST_REG_LAST  74
 #define ST_REG_NUM   (ST_REG_LAST - ST_REG_FIRST + 1)
@@ -1628,6 +1690,9 @@ do {							\
 #define HI_REGNUM	(MD_REG_FIRST + 0)
 #define LO_REGNUM	(MD_REG_FIRST + 1)
 #define HILO_REGNUM	(MD_REG_FIRST + 2)
+#define HI1_REGNUM	(MD1_REG_FIRST + 0)
+#define LO1_REGNUM	(MD1_REG_FIRST + 1)
+#define HILO1_REGNUM	(MD1_REG_FIRST + 2)
 
 /* FPSW_REGNUM is the single condition code used if mips_isa < 4.  If
    mips_isa >= 4, it should not be used, and an arbitrary ST_REG
@@ -1639,6 +1704,7 @@ do {							\
   (((REGNO) >= 2 && (REGNO) <= 7) || (REGNO) == 16 || (REGNO) == 17)
 #define FP_REG_P(REGNO) ((unsigned) ((REGNO) - FP_REG_FIRST) < FP_REG_NUM)
 #define MD_REG_P(REGNO) ((unsigned) ((REGNO) - MD_REG_FIRST) < MD_REG_NUM)
+#define MD1_REG_P(REGNO) ((unsigned) ((REGNO) - MD1_REG_FIRST) < MD1_REG_NUM)
 #define ST_REG_P(REGNO) ((unsigned) ((REGNO) - ST_REG_FIRST) < ST_REG_NUM)
 
 /* Return number of consecutive hard regs needed starting at reg REGNO
@@ -1654,6 +1720,14 @@ do {							\
   (! FP_REG_P (REGNO)							\
 	? ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1) / UNITS_PER_WORD) \
 	: ((GET_MODE_SIZE (MODE) + UNITS_PER_FPREG - 1) / UNITS_PER_FPREG))
+
+/* On the R5900, TImode values can fit into a general register.  */
+#undef HARD_REGNO_NREGS
+#define HARD_REGNO_NREGS(REGNO, MODE)					\
+  (TARGET_MIPS5900 && GP_REG_P (REGNO) && MODE == TImode ? 1		\
+   : (! FP_REG_P (REGNO)						\
+	? ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1) / UNITS_PER_WORD) \
+	: ((GET_MODE_SIZE (MODE) + UNITS_PER_FPREG - 1) / UNITS_PER_FPREG)))
 
 /* Value is 1 if hard register REGNO can hold a value of machine-mode
    MODE.  In 32 bit mode, require that DImode and DFmode be in even
@@ -1803,6 +1877,20 @@ enum reg_class
   HI_AND_GR_REGS,		/* union classes */
   LO_AND_GR_REGS,
   HILO_AND_GR_REGS,
+  HI1_REG,			/* hi register */
+  LO1_REG,			/* lo register */
+  HILO1_REG,			/* hilo register pair for 64 bit mode mult */
+  MD1_REGS,			/* multiply/divide registers (hi/lo) */
+  HI1_AND_GR_REGS,		/* union classes */
+  LO1_AND_GR_REGS,
+  HILO1_AND_GR_REGS,
+  HI01_REG,			/* hi register */
+  LO01_REG,			/* lo register */
+  HILO01_REG,			/* hilo register pair for 64 bit mode mult */
+  MD01_REGS,			/* multiply/divide registers (hi/lo) */
+  HI01_AND_GR_REGS,		/* union classes */
+  LO01_AND_GR_REGS,
+  HILO01_AND_GR_REGS,
   ST_REGS,			/* status registers (fp status) */
   ALL_REGS,			/* all registers */
   LIM_REG_CLASSES		/* max value + 1 */
@@ -1832,6 +1920,20 @@ enum reg_class
   "HI_AND_GR_REGS",							\
   "LO_AND_GR_REGS",							\
   "HILO_AND_GR_REGS",							\
+  "HI1_REG",								\
+  "LO1_REG",								\
+  "HILO1_REG",								\
+  "MD1_REGS",								\
+  "HI1_AND_GR_REGS",							\
+  "LO1_AND_GR_REGS",							\
+  "HILO1_AND_GR_REGS",							\
+  "HI01_REG",								\
+  "LO01_REG",								\
+  "HILO01_REG",								\
+  "MD01_REGS",								\
+  "HI01_AND_GR_REGS",							\
+  "LO01_AND_GR_REGS",							\
+  "HILO01_AND_GR_REGS",							\
   "ST_REGS",								\
   "ALL_REGS"								\
 }
@@ -1863,8 +1965,22 @@ enum reg_class
   { 0xffffffff, 0x00000000, 0x00000001 },	/* union classes */     \
   { 0xffffffff, 0x00000000, 0x00000002 },				\
   { 0xffffffff, 0x00000000, 0x00000004 },				\
+  { 0x00000000, 0x00000000, 0x00001000 },	/* hi1 register */	\
+  { 0x00000000, 0x00000000, 0x00002000 },	/* lo1 register */	\
+  { 0x00000000, 0x00000000, 0x00004000 },	/* hilo1 register */	\
+  { 0x00000000, 0x00000000, 0x00003000 },	/* mul1/div1 registers */\
+  { 0xffffffff, 0x00000000, 0x00001000 },	/* union classes */     \
+  { 0xffffffff, 0x00000000, 0x00002000 },				\
+  { 0xffffffff, 0x00000000, 0x00004000 },				\
+  { 0x00000000, 0x00000000, 0x00001001 },	/* hi1 register */	\
+  { 0x00000000, 0x00000000, 0x00002002 },	/* lo1 register */	\
+  { 0x00000000, 0x00000000, 0x00004004 },	/* hilo1 register */	\
+  { 0x00000000, 0x00000000, 0x00003003 },	/* mul1/div1 registers */\
+  { 0xffffffff, 0x00000000, 0x00001001 },	/* union classes */     \
+  { 0xffffffff, 0x00000000, 0x00002002 },				\
+  { 0xffffffff, 0x00000000, 0x00004004 },				\
   { 0x00000000, 0x00000000, 0x000007f8 },	/* status registers */	\
-  { 0xffffffff, 0xffffffff, 0x000007ff }	/* all registers */	\
+  { 0xffffffff, 0xffffffff, 0x000078ff }	/* all registers */	\
 }
 
 
@@ -1914,6 +2030,7 @@ extern enum reg_class mips_regno_to_class[];
   32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,	\
   48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,	\
   64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75			\
+  , 76, 77, 78								\
 }
 
 /* ORDER_REGS_FOR_LOCAL_ALLOC is a macro which permits reg_alloc_order
@@ -1942,6 +2059,10 @@ extern enum reg_class mips_regno_to_class[];
    'a'	HILO_REG
    'z'	FP Status register
    'b'	All registers */
+/* 'u'  Hi1 register
+   'v'  Lo1 register
+   'w'  Multiply/divide1 registers
+   'q'  HILO1_REG  */
 
 extern enum reg_class mips_char_to_class[];
 
@@ -2597,6 +2718,12 @@ typedef struct mips_args {
 
 #define FUNCTION_EPILOGUE(FILE, SIZE) function_epilogue(FILE, SIZE)
 
+/* If defined, a C expression whose value is nonzero if IDENTIFIER
+   with arguments ARGS is a valid machine specific attribute for TYPE.
+   The attributes in ATTRIBUTES have previously been assigned to TYPE.  */
+#define VALID_MACHINE_DECL_ATTRIBUTE(DECL, ATTRIBUTES, IDENTIFIER, ARGS) \
+mips_valid_type_attribute_p (DECL, ATTRIBUTES, IDENTIFIER, ARGS)
+
 /* Tell prologue and epilogue if register REGNO should be saved / restored.  */
 
 #define MUST_SAVE_REGISTER(regno) \
@@ -2864,6 +2991,9 @@ typedef struct mips_args {
       GO_DEBUG_RTX (xinsn);						\
     }									\
 									\
+  while (GET_CODE (xinsn) == SUBREG)					\
+    xinsn = SUBREG_REG (xinsn);						\
+									\
   /* The mips16 can only use the stack pointer as a base register when	\
      loading SImode or DImode values.  */				\
   if (GET_CODE (xinsn) == REG && REG_MODE_OK_FOR_BASE_P (xinsn, MODE))	\
@@ -2871,6 +3001,7 @@ typedef struct mips_args {
 									\
   if (CONSTANT_ADDRESS_P (xinsn)					\
       && ! (mips_split_addresses && mips_check_split (xinsn, MODE))	\
+      && ! (TARGET_MIPS5900 && mode == TImode)				\
       && (! TARGET_MIPS16 || mips16_constant (xinsn, MODE, 1, 0)))	\
     goto ADDR;								\
 									\
@@ -2879,6 +3010,8 @@ typedef struct mips_args {
       register rtx xlow0 = XEXP (xinsn, 0);				\
       register rtx xlow1 = XEXP (xinsn, 1);				\
 									\
+      while (GET_CODE (xlow0) == SUBREG)				\
+	xlow0 = SUBREG_REG (xlow0);					\
       if (GET_CODE (xlow0) == REG					\
 	  && REG_MODE_OK_FOR_BASE_P (xlow0, MODE)			\
 	  && mips_check_split (xlow1, MODE))				\
@@ -2889,8 +3022,16 @@ typedef struct mips_args {
     {									\
       register rtx xplus0 = XEXP (xinsn, 0);				\
       register rtx xplus1 = XEXP (xinsn, 1);				\
-      register enum rtx_code code0 = GET_CODE (xplus0);			\
-      register enum rtx_code code1 = GET_CODE (xplus1);			\
+      register enum rtx_code code0;					\
+      register enum rtx_code code1;					\
+									\
+      while (GET_CODE (xplus0) == SUBREG)				\
+	xplus0 = SUBREG_REG (xplus0);					\
+      code0 = GET_CODE (xplus0);					\
+									\
+      while (GET_CODE (xplus1) == SUBREG)				\
+	xplus1 = SUBREG_REG (xplus1);					\
+      code1 = GET_CODE (xplus1);					\
 									\
       /* The mips16 can only use the stack pointer as a base register	\
          when loading SImode or DImode values.  */			\
@@ -3173,30 +3314,13 @@ typedef struct mips_args {
    If you are changing this macro, you should look at
    mips_select_section and see if it needs a similar change.  */
 
-#ifndef UNIQUE_SECTION_P
-#define UNIQUE_SECTION_P(DECL) (0)
-#endif
-
 #define ENCODE_SECTION_INFO(DECL)					\
 do									\
   {									\
     if (TARGET_MIPS16)							\
       {									\
 	if (TREE_CODE (DECL) == STRING_CST				\
-	    && ! flag_writable_strings					\
-	    /* If this string is from a function, and the function will	\
-	       go in a gnu linkonce section, then we can't directly	\
-	       access the string.  This gets an assembler error		\
-	       "unsupported PC relative reference to different section".\
-	       If we modify SELECT_SECTION to put it in function_section\
-	       instead of text_section, it still fails because		\
-	       DECL_SECTION_NAME isn't set until assemble_start_function.\
-	       If we fix that, it still fails because strings are shared\
-	       among multiple functions, and we have cross section	\
-	       references again.  We force it to work by putting string	\
-	       addresses in the constant pool and indirecting.  */	\
-	    && (! current_function_decl					\
-		|| ! UNIQUE_SECTION_P (current_function_decl)))		\
+	    && ! flag_writable_strings)					\
 	  {								\
 	    SYMBOL_REF_FLAG (XEXP (TREE_CST_RTL (DECL), 0)) = 1;	\
 	    mips_string_length += TREE_STRING_LENGTH (DECL);		\
@@ -3338,7 +3462,7 @@ while (0)
    For MIPS we make pointers are the smaller of longs and gp-registers. */
 
 #ifndef Pmode
-#define Pmode ((TARGET_LONG64 && TARGET_64BIT) ? DImode : SImode)
+#define Pmode ((enum machine_mode)((TARGET_LONG64 && TARGET_64BIT) ? DImode : SImode))
 #endif
 
 /* A function address in a call instruction
@@ -3592,6 +3716,8 @@ while (0)
 	return COSTS_N_INSNS (17);					\
       else if (mips_cpu == PROCESSOR_R5000)				\
 	return COSTS_N_INSNS (5);					\
+      else if (mips_cpu == PROCESSOR_R5900)				\
+	return (xmode == SImode ? COSTS_N_INSNS (3) : COSTS_N_INSNS (30));\
       else								\
 	return COSTS_N_INSNS (10);					\
     }									\
@@ -3633,6 +3759,8 @@ while (0)
       return COSTS_N_INSNS (38);					\
     else if (mips_cpu == PROCESSOR_R5000)				\
       return COSTS_N_INSNS (36);					\
+    else if (mips_cpu == PROCESSOR_R5900)				\
+      return COSTS_N_INSNS (30);					\
     else								\
       return COSTS_N_INSNS (69);					\
 									\
@@ -3746,6 +3874,15 @@ while (0)
    : (((TO) == HI_REG || (TO) == LO_REG					\
        || (TO) == MD_REGS || (TO) == HILO_REG)				\
       && GR_REG_CLASS_P (FROM)) ? (TARGET_MIPS16 ? 12 : 6)		\
+   : (((FROM) == HI1_REG || (FROM) == LO1_REG				\
+       || (FROM) == MD1_REGS || (FROM) == HILO1_REG)			\
+      && ((TO) == M16_REGS || (TO) == M16_NA_REGS)) ? 6			\
+   : (((FROM) == HI1_REG || (FROM) == LO1_REG				\
+       || (FROM) == MD1_REGS || (FROM) == HILO1_REG)			\
+      && GR_REG_CLASS_P (TO)) ? (TARGET_MIPS16 ? 8 : 6)			\
+   : (((TO) == HI1_REG || (TO) == LO1_REG				\
+       || (TO) == MD1_REGS || (TO) == HILO1_REG)			\
+      && GR_REG_CLASS_P (FROM)) ? (TARGET_MIPS16 ? 12 : 6)		\
    : (FROM) == ST_REGS && GR_REG_CLASS_P (TO) ? 4			\
    : (FROM) == FP_REGS && (TO) == ST_REGS ? 8				\
    : 12)
@@ -3780,6 +3917,11 @@ while (0)
 #define ADJUST_COST(INSN,LINK,DEP_INSN,COST)				\
   if (REG_NOTE_KIND (LINK) != 0)					\
     (COST) = 0; /* Anti or output dependence.  */
+
+#define ISSUE_RATE (TARGET_MIPS5400 ? 2 : 1) /* CYGNUS LOCAL vr5400/raeburn */
+/* The vr5400 and r5900 are dual issue machines.  */
+#undef ISSUE_RATE
+#define ISSUE_RATE ((TARGET_MIPS5900 || TARGET_MIPS5400) ? 2 : 1)
 
 /* Optionally define this if you have added predicates to
    `MACHINE.c'.  This macro is called within an initializer of an
@@ -3806,8 +3948,9 @@ while (0)
   {"uns_arith_operand",		{ REG, CONST_INT, SUBREG }},		\
   {"arith_operand",		{ REG, CONST_INT, SUBREG }},		\
   {"arith32_operand",		{ REG, CONST_INT, SUBREG }},		\
-  {"reg_or_0_operand",		{ REG, CONST_INT, CONST_DOUBLE, SUBREG }}, \
-  {"true_reg_or_0_operand",	{ REG, CONST_INT, CONST_DOUBLE, SUBREG }}, \
+  {"reg_or_0_operand",		{ REG, CONST_INT, SUBREG }},		\
+  {"movti_operand",             { REG, MEM, CONST_INT, CONST_DOUBLE,	\
+				  SUBREG }},				\
   {"small_int",			{ CONST_INT }},				\
   {"large_int",			{ CONST_INT }},				\
   {"mips_const_double_ok",	{ CONST_DOUBLE }},			\
@@ -3825,7 +3968,7 @@ while (0)
 				  SYMBOL_REF, LABEL_REF, SUBREG, REG,	\
 				  MEM, SIGN_EXTEND }},			\
   {"se_register_operand",	{ SUBREG, REG, SIGN_EXTEND }},		\
-  {"se_reg_or_0_operand",	{ REG, CONST_INT, CONST_DOUBLE, SUBREG,	\
+  {"se_reg_or_0_operand",	{ REG, CONST_INT, SUBREG,		\
 				  SIGN_EXTEND }},			\
   {"se_uns_arith_operand",	{ REG, CONST_INT, SUBREG,		\
 				  SIGN_EXTEND }},			\
@@ -3968,6 +4111,9 @@ while (0)
   &mips_reg_names[73][0],						\
   &mips_reg_names[74][0],						\
   &mips_reg_names[75][0],						\
+  &mips_reg_names[76][0],						\
+  &mips_reg_names[77][0],						\
+  &mips_reg_names[78][0],						\
 }
 
 /* print-rtl.c can't use REGISTER_NAMES, since it depends on mips.c.
@@ -3984,6 +4130,7 @@ while (0)
   "$f24", "$f25", "$f26", "$f27", "$f28", "$f29", "$f30", "$f31",	\
   "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",	\
   "$fcc5","$fcc6","$fcc7","$rap"					\
+  , "hi1",  "lo1",  "accum1"						\
 }
 
 /* If defined, a C initializer for an array of structures
@@ -4422,6 +4569,16 @@ do {									\
 #define ASM_OUTPUT_ALIGN(STREAM,LOG)					\
   fprintf (STREAM, "\t.align\t%d\n", (LOG))
 
+/* CYGNUS LOCAL law */
+#ifdef HAVE_GAS_MAX_SKIP_P2ALIGN
+#define ASM_OUTPUT_MAX_SKIP_ALIGN(FILE,LOG,MAX_SKIP) \
+  if ((LOG)!=0) \
+    if ((MAX_SKIP)==0) fprintf ((FILE), "\t.p2align %d\n", (LOG)); \
+    else fprintf ((FILE), "\t.p2align %d,,%d\n", (LOG), (MAX_SKIP))
+#endif
+/* END CYGNUS LOCAL */
+
+
 /* This is how to output an assembler line to advance the location
    counter by SIZE bytes.  */
 
@@ -4729,3 +4886,9 @@ do									\
       }									\
   }									\
 while (0)
+
+/* Hook to reorder the list of ready instructions.  */
+/* Gross.  Passing in the function unit array.  */
+#define MD_SCHED_REORDER(STREAM, VERBOSE, READY, N_READY) \
+mips_sched_reorder (STREAM, VERBOSE, READY, N_READY)
+

@@ -56,11 +56,12 @@
 ;; fcmp		floating point compare
 ;; fcvt		floating point convert
 ;; fsqrt	floating point square root
+;; frsqrt	floating point reciprocal square root CYGNUS LOCAL vr5400/raeburn
 ;; multi	multiword sequence (or user asm statements)
 ;; nop		no operation
 
 (define_attr "type"
-  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,multi,nop"
+  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,multi,nop" ; CYGNUS LOCAL vr5400/raeburn
   (const_string "unknown"))
 
 ;; Main data type used by the insn
@@ -82,7 +83,7 @@
 
 ;; ??? Fix everything that tests this attribute.
 (define_attr "cpu"
-  "default,r3000,r3900,r6000,r4000,r4100,r4300,r4600,r4650,r5000,r8000"
+  "default,r3000,r3900,r6000,r4000,r4100,r4300,r4600,r4650,r5000,r5400,r5900,r8000" ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   (const (symbol_ref "mips_cpu_attr")))
 
 ;; Does the instruction have a mandatory delay slot?
@@ -153,26 +154,31 @@
 
 (define_function_unit "memory" 1 0
   (and (eq_attr "type" "load")
-       (eq_attr "cpu" "!r3000,r3900,r4600,r4650,r4100,r4300,r5000"))
+       (eq_attr "cpu" "!r3000,r3900,r4600,r4650,r4100,r4300,r5000,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   3 0)
 
 (define_function_unit "memory" 1 0
   (and (eq_attr "type" "load")
-       (eq_attr "cpu" "r3000,r3900,r4600,r4650,r4100,r4300,r5000"))
+       (eq_attr "cpu" "r3000,r3900,r4600,r4650,r4100,r4300,r5000,r5400")) ;  CYGNUS LOCAL vr5400/raeburn
   2 0)
 
-(define_function_unit "memory"   1 0 (eq_attr "type" "store") 1 0)
+;; CYGNUS LOCAL law
+(define_function_unit "memory"   1 0
+  (and (eq_attr "type" "store") (eq_attr "cpu" "!r5900")) 1 0) ; pattern-sanitize-r5900-2
 
-(define_function_unit "memory"   1 0 (eq_attr "type" "xfer") 2 0)
+(define_function_unit "memory"   1 0
+  (and (eq_attr "type" "xfer") (eq_attr "cpu" "!r5900")) 2 0) ; pattern-sanitize-r5900-2
 
 (define_function_unit "imuldiv"  1 0
-  (eq_attr "type" "hilo")
+  (and (eq_attr "type" "hilo")
+       (eq_attr "cpu" "!r5900")) ; pattern-sanitize-r5900-2
   1 3)
 
 (define_function_unit "imuldiv"  1 0
   (and (eq_attr "type" "imul")
-       (eq_attr "cpu" "!r3000,r3900,r4000,r4600,r4650,r4100,r4300,r5000"))
+       (eq_attr "cpu" "!r3000,r3900,r4000,r4600,r4650,r4100,r4300,r5000,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   17 17)
+;; END CYGNUS LOCAL
 
 ;; On them mips16, we want to stronly discourage a mult from appearing
 ;; after an mflo, since that requires explicit nop instructions.  We
@@ -221,9 +227,21 @@
        (and (eq_attr "mode" "DI") (eq_attr "cpu" "r5000")))
   9 9)
 
+;; CYGNUS LOCAL vr5400/raeburn
+(define_function_unit "imuldiv" 1 0
+  (and (eq_attr "type" "imul")
+       (and (eq_attr "mode" "SI") (eq_attr "cpu" "r5400")))
+  3 1)
+
+(define_function_unit "imuldiv" 1 0
+  (and (eq_attr "type" "imul")
+       (and (eq_attr "mode" "DI") (eq_attr "cpu" "r5400")))
+  4 2)
+;; END CYGNUS LOCAL
+
 (define_function_unit "imuldiv"  1 0
   (and (eq_attr "type" "idiv")
-       (eq_attr "cpu" "!r3000,r3900,r4000,r4600,r4650,r4100,r4300,r5000"))
+       (eq_attr "cpu" "!r3000,r3900,r4000,r4600,r4650,r4100,r4300,r5000,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   38 38)
 
 (define_function_unit "imuldiv"  1 0
@@ -272,6 +290,18 @@
        (and (eq_attr "mode" "DI") (eq_attr "cpu" "r5000")))
   68 68)
 
+;; CYGNUS LOCAL vr5400/raeburn
+(define_function_unit "imuldiv" 1 0
+  (and (eq_attr "type" "idiv")
+       (and (eq_attr "mode" "SI") (eq_attr "cpu" "r5400")))
+  34 34)
+
+(define_function_unit "imuldiv" 1 0
+  (and (eq_attr "type" "idiv")
+       (and (eq_attr "mode" "DI") (eq_attr "cpu" "r5400")))
+  66 66)
+;; END CYGNUS LOCAL
+
 ;; The R4300 does *NOT* have a separate Floating Point Unit, instead
 ;; the FP hardware is part of the normal ALU circuitry.  This means FP
 ;; instructions affect the pipe-line, and no functional unit
@@ -280,7 +310,7 @@
 ;; instructions to be processed in the "imuldiv" unit.
 
 (define_function_unit "adder" 1 1
-  (and (eq_attr "type" "fcmp") (eq_attr "cpu" "!r3000,r3900,r6000,r4300,r5000"))
+  (and (eq_attr "type" "fcmp") (eq_attr "cpu" "!r3000,r3900,r6000,r4300,r5000,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   3 0)
 
 (define_function_unit "adder" 1 1
@@ -292,7 +322,7 @@
   1 0)
 
 (define_function_unit "adder" 1 1
-  (and (eq_attr "type" "fadd") (eq_attr "cpu" "!r3000,r3900,r6000,r4300"))
+  (and (eq_attr "type" "fadd") (eq_attr "cpu" "!r3000,r3900,r6000,r4300,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   4 0)
 
 (define_function_unit "adder" 1 1
@@ -305,7 +335,7 @@
 
 (define_function_unit "adder" 1 1
   (and (eq_attr "type" "fabs,fneg")
-       (eq_attr "cpu" "!r3000,r3900,r4600,r4650,r4300,r5000"))
+       (eq_attr "cpu" "!r3000,r3900,r4600,r4650,r4300,r5000,r5400,r5900")) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   2 0)
 
 (define_function_unit "adder" 1 1
@@ -315,7 +345,7 @@
 (define_function_unit "mult" 1 1
   (and (eq_attr "type" "fmul")
        (and (eq_attr "mode" "SF")
-	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300,r5000")))
+	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300,r5000,r5400,r5900"))) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   7 0)
 
 (define_function_unit "mult" 1 1
@@ -335,7 +365,7 @@
 
 (define_function_unit "mult" 1 1
   (and (eq_attr "type" "fmul")
-       (and (eq_attr "mode" "DF") (eq_attr "cpu" "!r3000,r3900,r6000,r4300,r5000")))
+       (and (eq_attr "mode" "DF") (eq_attr "cpu" "!r3000,r3900,r6000,r4300,r5000,r5400"))) ;  CYGNUS LOCAL vr5400/raeburn
   8 0)
 
 (define_function_unit "mult" 1 1
@@ -351,7 +381,7 @@
 (define_function_unit "divide" 1 1
   (and (eq_attr "type" "fdiv")
        (and (eq_attr "mode" "SF")
-	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300,r5000")))
+	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300,r5000,r5400,r5900"))) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   23 0)
 
 (define_function_unit "divide" 1 1
@@ -377,7 +407,7 @@
 (define_function_unit "divide" 1 1
   (and (eq_attr "type" "fdiv")
        (and (eq_attr "mode" "DF")
-	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300")))
+	    (eq_attr "cpu" "!r3000,r3900,r6000,r4600,r4650,r4300,r5400"))) ;  CYGNUS LOCAL vr5400/raeburn
   36 0)
 
 (define_function_unit "divide" 1 1
@@ -397,33 +427,33 @@
 
 ;;; ??? Is this number right?
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
-       (and (eq_attr "mode" "SF") (eq_attr "cpu" "!r4600,r4650,r4300,r5000")))
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
+       (and (eq_attr "mode" "SF") (eq_attr "cpu" "!r4600,r4650,r4300,r5000,r5400,r5900"))) ; pattern-sanitize-r5900-1  CYGNUS LOCAL vr5400/raeburn
   54 0)
 
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "SF") (eq_attr "cpu" "r4600,r4650")))
   31 0)
 
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "SF") (eq_attr "cpu" "r5000")))
   21 0)
 
 ;;; ??? Is this number right?
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
-       (and (eq_attr "mode" "DF") (eq_attr "cpu" "!r4600,r4650,r4300,r5000")))
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
+       (and (eq_attr "mode" "DF") (eq_attr "cpu" "!r4600,r4650,r4300,r5000,r5400"))) ;  CYGNUS LOCAL vr5400/raeburn
   112 0)
 
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "DF") (eq_attr "cpu" "r4600,r4650")))
   60 0)
 
 (define_function_unit "divide" 1 1
-  (and (eq_attr "type" "fsqrt")
+  (and (eq_attr "type" "fsqrt,frsqrt") ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "DF") (eq_attr "cpu" "r5000")))
   36 0)
 
@@ -446,13 +476,141 @@
   8 8)
 
 (define_function_unit "imuldiv" 1 0
-  (and (and (eq_attr "type" "fdiv") (eq_attr "type" "fsqrt"))
+  (and (and (eq_attr "type" "fdiv") (eq_attr "type" "fsqrt,frsqrt")) ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "SF") (eq_attr "cpu" "r4300")))
   29 29)
 (define_function_unit "imuldiv" 1 0
-  (and (and (eq_attr "type" "fdiv") (eq_attr "type" "fsqrt"))
+  (and (and (eq_attr "type" "fdiv") (eq_attr "type" "fsqrt,frsqrt")) ; CYGNUS LOCAL vr5400/raeburn
        (and (eq_attr "mode" "DF") (eq_attr "cpu" "r4300")))
   58 58)
+
+;; CYGNUS LOCAL vr5400/raeburn
+(define_function_unit "alu_5400" 2 0
+  (and (eq_attr "type" "move,arith,darith,icmp,nop")
+       (eq_attr "cpu" "r5400"))
+  1 0)
+
+(define_function_unit "alu_5400" 2 0
+  (and (eq_attr "type" "fadd")
+       (eq_attr "cpu" "r5400"))
+  4 3)
+
+(define_function_unit "alu_5400" 2 0
+  (and (eq_attr "type" "fcmp,fabs,fneg")
+       (eq_attr "cpu" "r5400"))
+  2 1)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fmul")
+	    (eq_attr "mode" "SF"))
+       (eq_attr "cpu" "r5400"))
+  5 4)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fmul")
+	    (eq_attr "mode" "DF"))
+       (eq_attr "cpu" "r5400"))
+  6 5)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fdiv,fsqrt")
+	    (eq_attr "mode" "SF"))
+       (eq_attr "cpu" "r5400"))
+  31 30)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fdiv,fsqrt")
+	    (eq_attr "mode" "DF"))
+       (eq_attr "cpu" "r5400"))
+  59 58)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "frsqrt")
+	    (eq_attr "mode" "SF"))
+       (eq_attr "cpu" "r5400"))
+  61 60)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "frsqrt")
+	    (eq_attr "mode" "DF"))
+       (eq_attr "cpu" "r5400"))
+  121 120)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fmadd")
+	    (eq_attr "mode" "SF"))
+       (eq_attr "cpu" "r5400"))
+  9 8)
+
+(define_function_unit "alu_5400" 2 0
+  (and (and (eq_attr "type" "fmadd")
+	    (eq_attr "mode" "DF"))
+       (eq_attr "cpu" "r5400"))
+  10 9)
+
+(define_function_unit "alu_5400" 2 0
+  (and (eq_attr "type" "fcvt")
+       (eq_attr "cpu" "r5400"))
+  6 5)
+;; END CYGNUS LOCAL
+
+;; Using a value immediately after a load causes a one cycle delay.
+(define_function_unit "memory" 1 0
+  (and (eq_attr "type" "load") (eq_attr "cpu" "r5900")) 2 0)
+
+;; The r5900 has a store buffer which can cause an interlock for
+;; consecutive stores in some cases.  So try to separate stores.
+(define_function_unit "memory"   1 0
+  (and (eq_attr "type" "store") (eq_attr "cpu" "r5900"))  2 1)
+
+;; Transfer to/from coprocessor.  This is just a guess.  There may or
+;; may not be an interlock for such transfers.
+(define_function_unit "memory"   1 0
+  (and (eq_attr "type" "xfer") (eq_attr "cpu" "r5900"))  2 0)
+
+;; The r5900 has two independent ALUs.
+(define_function_unit "alu" 2 0
+  (and (eq_attr "type" "move,arith,darith,icmp,nop,branch,jump,call")
+       (eq_attr "cpu" "r5900")) 1 0)
+
+;; XXX There is differing data between the architecture manual
+;; about what these values should be.
+(define_function_unit "r5900imuldiv" 2 0
+  (and (eq_attr "type" "hilo") (eq_attr "cpu" "r5900")) 1 3)
+
+(define_function_unit "r5900imuldiv" 2 0
+  (and (eq_attr "type" "imul") (eq_attr "cpu" "r5900")) 4 2)
+
+(define_function_unit "r5900imuldiv" 2 0
+  (and (eq_attr "type" "idiv") (eq_attr "cpu" "r5900")) 37 37)
+
+;; The r5900 FP unit has three independent units.
+;; fmac  -- all computational instructions except fdiv, fsqrt, rsqrt
+;; fdiv  -- fdiv, fsqrt, rsqrt
+;; load/store -- load store and transfer unit
+;;
+;; It appears that fmac/fdiv can dual issue with load/store.
+(define_function_unit "fmac" 1 0
+  (and (eq_attr "type" "fadd,fmul,fmadd,fabs,fneg,fcmp,fcvt")
+       (eq_attr "cpu" "r5900")) 3 0)
+
+(define_function_unit "fdiv" 1 1
+  (and (eq_attr "type" "fdiv,fsqrt,frsqrt") (eq_attr "cpu" "r5900")) 6 0)
+  
+
+
+;; And now a few fake units to encourage dual issue.
+;; We can only issue one operation to the FPU per cycle.
+(define_function_unit "flop" 1 0
+  (and (eq_attr "type"
+		 "fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,xfer")
+       (eq_attr "cpu" "r5900")) 1 0)
+
+;; I don't think we need any other fake units to describe common
+;; cases.
+
+;; 
+
 
 ;; The following functional units do not use the cpu type, and use
 ;; much less memory in genattrtab.c.
@@ -477,8 +635,8 @@
 ;; (define_function_unit "divide"   1 1 (and (eq_attr "type" "fdiv") (eq_attr "mode" "SF"))   23 0)
 ;; (define_function_unit "divide"   1 1 (and (eq_attr "type" "fdiv") (eq_attr "mode" "DF"))   36 0)
 ;; 
-;; (define_function_unit "sqrt"     1 1 (and (eq_attr "type" "fsqrt") (eq_attr "mode" "SF"))  54 0)
-;; (define_function_unit "sqrt"     1 1 (and (eq_attr "type" "fsqrt") (eq_attr "mode" "DF")) 112 0)
+;; (define_function_unit "sqrt"     1 1 (and (eq_attr "type" "fsqrt,frsqrt") (eq_attr "mode" "SF"))  54 0) CYGNUS LOCAL vr5400/raeburn
+;; (define_function_unit "sqrt"     1 1 (and (eq_attr "type" "fsqrt,frsqrt") (eq_attr "mode" "DF")) 112 0) CYGNUS LOCAL vr5400/raeburn
 
 
 ;;
@@ -1645,6 +1803,21 @@
   ""
   "
 {
+  /* mulsi3_mult3_r5900 is just like the other mulsi3_mult3 pattern, except
+     that it has additional alternatives, slightly different output
+     templates and clobbers pseudos instead of scratches.
+
+     We generate a different pattern merely to keep the sanitize issues from
+     driving us crazy. Long term we may want the other multiply patterns to
+     clobber pseudos instead of scratches.  */
+  if (HAVE_mulsi3_mult3_r5900)
+    {
+      emit_insn (gen_mulsi3_mult3_r5900 (operands[0], operands[1], operands[2],
+				         gen_reg_rtx (SImode),
+				         gen_reg_rtx (SImode),
+				         gen_reg_rtx (SImode)));
+      DONE;
+    }
   if (HAVE_mulsi3_mult3)
     emit_insn (gen_mulsi3_mult3 (operands[0], operands[1], operands[2]));
   else if (mips_cpu != PROCESSOR_R4000 || TARGET_MIPS16)
@@ -1654,6 +1827,24 @@
   DONE;
 }")
 
+(define_insn "mulsi3_mult3_r5900"
+  [(set (match_operand:SI 0 "register_operand" "=d,l,d,v")
+	(mult:SI (match_operand:SI 1 "register_operand" "d,d,d,d")
+		 (match_operand:SI 2 "register_operand" "d,d,d,d")))
+   (clobber (match_operand:SI 3 "register_operand" "=h,h,u,u"))
+   (clobber (match_operand:SI 4 "register_operand" "=l,X,v,X"))
+   (clobber (match_operand:SI 5 "register_operand" "=a,a,q,q"))]
+  "TARGET_MIPS5900 && GENERATE_MULT3"
+  "*
+{
+  if (which_alternative == 1 || which_alternative == 3)
+    return \"mult%H5\\t%1,%2\";
+  return \"mult%H5\\t%0,%1,%2\";
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
+
 (define_insn "mulsi3_mult3"
   [(set (match_operand:SI 0 "register_operand" "=d,l")
 	(mult:SI (match_operand:SI 1 "register_operand" "d,d")
@@ -1661,13 +1852,16 @@
    (clobber (match_scratch:SI 3 "=h,h"))
    (clobber (match_scratch:SI 4 "=l,X"))
    (clobber (match_scratch:SI 5 "=a,a"))]
-  "GENERATE_MULT3
-   || TARGET_MAD"
+  "(GENERATE_MULT3
+    || TARGET_MIPS5400 /* CYGNUS LOCAL vr5400/raeburn */
+    || TARGET_MAD)
+   && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "*
 {
   if (which_alternative == 1)
     return \"mult\\t%1,%2\";
-  if (TARGET_MAD)
+  if (TARGET_MIPS5400			/* CYGNUS LOCAL vr5400/raeburn */
+      || TARGET_MAD)
     return \"mul\\t%0,%1,%2\";
   return \"mult\\t%0,%1,%2\";
 }"
@@ -1722,6 +1916,36 @@
 ;; "?" to the constraint is too strong, and causes values to be loaded into
 ;; LO even when that's more costly.  For now, using "*d" mostly does the
 ;; trick.
+;; Like the standard multiply-accumulate, except with more alternatives and
+;; works with both pipelines.  Temporarily disabled.  */
+(define_insn "*mul_acc_si_r5900"
+  [(set (match_operand:SI 0 "register_operand" "=l,*d,*d,v,*d,*d")
+	(plus:SI (mult:SI (match_operand:SI 1 "register_operand" "d,d,d,d,d,d")
+			  (match_operand:SI 2 "register_operand" "d,d,d,d,d,d"))
+		 (match_operand:SI 3 "register_operand" "0,l,*d,0,v,*d")))
+   (clobber (match_scratch:SI 4 "=h,h,h,u,u,u"))
+   (clobber (match_scratch:SI 5 "=X,3,l,X,3,v"))
+   (clobber (match_scratch:SI 6 "=a,a,a,q,q,q"))
+   (clobber (match_scratch:SI 7 "=X,X,d,X,X,d"))]
+  "(TARGET_MIPS5900 && !TARGET_MIPS16) && r5900_madd_profitable_p (insn)"
+  "*
+{
+  static char *const madd[] = { \"madd%H6\\t%1,%2\",
+				\"madd%H6\\t%0,%1,%2\",
+				\"#\" };
+  return madd[which_alternative % 3];
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1,1,2,1,1,2")])
+
+;; If operand 3 is an eliminable reg, then register elimination causes
+;; the pattern handled in "mul_acc_si_elim" below.  Unfortunately,
+;; madd puts the result in the LO register, but the add needs inputs
+;; from a general register.  We add a spurious clobber (of operand 7)
+;; so that it will be present just in case register elimination gives
+;; us the funny result.
+
 (define_insn "*mul_acc_si"
   [(set (match_operand:SI 0 "register_operand" "=l,*d,*d")
 	(plus:SI (mult:SI (match_operand:SI 1 "register_operand" "d,d,d")
@@ -1730,14 +1954,20 @@
    (clobber (match_scratch:SI 4 "=h,h,h"))
    (clobber (match_scratch:SI 5 "=X,3,l"))
    (clobber (match_scratch:SI 6 "=a,a,a"))
-   (clobber (match_scratch:SI 7 "=X,X,d"))]
-  "TARGET_MIPS3900
+   (clobber (match_scratch:SI 7 "=d,d,d"))]
+  "(TARGET_MIPS3900
+    || TARGET_MIPS5400)			/* CYGNUS LOCAL vr5400/raeburn */
    && !TARGET_MIPS16"
   "*
 {
-  static const char *const madd[] = { \"madd\\t%1,%2\", \"madd\\t%0,%1,%2\" };
+  static char *const madd[] = { \"madd\\t%1,%2\",    \"madd\\t%0,%1,%2\" };
+  static char *const macc[] = { \"macc\\t$0,%1,%2\", \"macc\\t%0,%1,%2\" }; /* CYGNUS LOCAL vr5400/raeburn */
   if (which_alternative == 2)
     return \"#\";
+  /* CYGNUS LOCAL vr5400/raeburn */
+  if (TARGET_MIPS5400)
+    return macc[which_alternative];
+  /* END CYGNUS LOCAL */
   return madd[which_alternative];
 }"
   [(set_attr "type"	"imul,imul,multi")
@@ -1763,6 +1993,86 @@
    (set (match_dup 0) (plus:SI (match_dup 7) (match_dup 3)))]
   "")
 
+;; This can be created by register elimination if operand3 is an
+;; eliminable register or has reg_equiv_constant set.
+
+;; We have to use nonmemory_operand for operand 4 to ensure that the
+;; validate_changes call inside eliminate_regs will always succeed.
+;; If it doesn't succeed, this will remain a mul_acc_si pattern and
+;; will be reloaded incorrectly.
+
+(define_insn "*mul_acc_si_elim"
+  [(set (match_operand:SI 0 "register_operand" "=l,*d,*d")
+        (plus:SI (plus:SI (mult:SI (match_operand:SI 1 "register_operand" "d,d,d")
+				   (match_operand:SI 2 "register_operand" "d,d,d"))
+			  (match_operand:SI 3 "register_operand" "0,l,*d"))
+		 (match_operand:SI 4 "nonmemory_operand" "")))
+   (clobber (match_scratch:SI 5 "=h,h,h"))
+   (clobber (match_scratch:SI 6 "=X,3,l"))
+   (clobber (match_scratch:SI 7 "=a,a,a"))
+   (clobber (match_scratch:SI 8 "=d,d,d"))]
+  "reload_in_progress"
+  "#"
+  [(set_attr "type" "unknown")
+   (set_attr "length" "3")])
+
+(define_split
+  [(set (match_operand:SI 0 "register_operand" "")
+        (plus:SI (plus:SI (mult:SI (match_operand:SI 1 "register_operand" "")
+				   (match_operand:SI 2 "register_operand" ""))
+			  (match_operand:SI 3 "register_operand" ""))
+		 (match_operand:SI 4 "nonmemory_operand" "")))
+   (clobber (match_scratch:SI 5 ""))
+   (clobber (match_scratch:SI 6 ""))
+   (clobber (match_scratch:SI 7 ""))
+   (clobber (match_scratch:SI 8 ""))]
+  "reload_completed"
+  [(parallel [(set (match_dup 8)
+		   (plus:SI (mult:SI (match_dup 1)
+				     (match_dup 2))
+			    (match_dup 3)))
+             (clobber (match_dup 5))
+             (clobber (match_dup 6))
+             (clobber (match_dup 7))
+             (clobber (match_dup 8))])
+   (set (match_dup 8) (plus:SI (match_dup 8) (match_dup 4)))
+   (set (match_dup 0) (match_dup 8))]
+  "")
+
+;; CYGNUS LOCAL vr5400/raeburn
+(define_insn "*muls_r5400"
+  [(set (match_operand:SI 0 "register_operand" "=l,d")
+	(neg:SI (mult:SI (match_operand:SI 1 "register_operand" "d,d")
+			 (match_operand:SI 2 "register_operand" "d,d"))))
+   (clobber (match_scratch:SI 3 "=h,h"))
+   (clobber (match_scratch:SI 4 "=a,a"))
+   (clobber (match_scratch:SI 5 "=X,l"))]
+  "TARGET_MIPS5400"
+  "@
+   muls\\t$0,%1,%2
+   muls\\t%0,%1,%2"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+;; See comments above for mul_acc_si.
+(define_insn "*msac_r5400"
+  [(set (match_operand:SI 0 "register_operand" "=l,*d,*d")
+	(minus:SI (match_operand:SI 1 "register_operand" "0,l,*d")
+		  (mult:SI (match_operand:SI 2 "register_operand" "d,d,d")
+			   (match_operand:SI 3 "register_operand" "d,d,d"))))
+   (clobber (match_scratch:SI 4 "=h,h,h"))
+   (clobber (match_scratch:SI 5 "=X,1,l"))
+   (clobber (match_scratch:SI 6 "=a,a,a"))
+   (clobber (match_scratch:SI 7 "=X,X,d"))]
+  "TARGET_MIPS5400"
+  "@
+   msac\\t$0,%2,%3
+   msac\\t%0,%2,%3
+   #"
+  [(set_attr "type"	"imul,imul,multi")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1,1,2")])
+
 (define_split
   [(set (match_operand:SI 0 "register_operand" "")
 	(minus:SI (match_operand:SI 1 "register_operand" "")
@@ -1780,6 +2090,7 @@
 	      (clobber (match_dup 6))])
    (set (match_dup 0) (minus:SI (match_dup 1) (match_dup 7)))]
   "")
+;; END CYGNUS LOCAL
 
 (define_expand "muldi3"
   [(set (match_operand:DI 0 "register_operand" "=l")
@@ -1787,7 +2098,7 @@
 		 (match_operand:DI 2 "register_operand" "d")))
    (clobber (match_scratch:DI 3 "=h"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT"
+  "TARGET_64BIT && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
 
   "
 {
@@ -1809,7 +2120,7 @@
 		 (match_operand:DI 2 "register_operand" "d")))
    (clobber (match_scratch:DI 3 "=h"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT && mips_cpu != PROCESSOR_R4000 && !TARGET_MIPS16"
+  "TARGET_64BIT && mips_cpu != PROCESSOR_R4000 && !TARGET_MIPS16 && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "dmult\\t%1,%2"
   [(set_attr "type"	"imul")
    (set_attr "mode"	"DI")
@@ -1822,7 +2133,7 @@
    (clobber (match_scratch:DI 3 "=h"))
    (clobber (match_scratch:DI 4 "=l"))
    (clobber (match_scratch:DI 5 "=a"))]
-  "TARGET_64BIT && (GENERATE_MULT3 || mips_cpu == PROCESSOR_R4000 || TARGET_MIPS16)"
+  "TARGET_64BIT && (GENERATE_MULT3 || mips_cpu == PROCESSOR_R4000 || TARGET_MIPS16) && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "*
 {
   if (GENERATE_MULT3)
@@ -1856,6 +2167,15 @@
   "
 {
   rtx dummy = gen_rtx (SIGN_EXTEND, DImode, const0_rtx);
+  if (TARGET_64BIT && TARGET_MIPS5900)
+    {
+      emit_insn (gen_mulsidi3_64bit_r5900 (operands[0], operands[1],
+					   operands[2],
+					   dummy, dummy,
+					   gen_reg_rtx (DImode),
+					   gen_reg_rtx (DImode)));
+      DONE;
+    }
   if (TARGET_64BIT)
     emit_insn (gen_mulsidi3_64bit (operands[0], operands[1], operands[2],
 				   dummy, dummy));
@@ -1873,6 +2193,15 @@
   "
 {
   rtx dummy = gen_rtx (ZERO_EXTEND, DImode, const0_rtx);
+  if (TARGET_64BIT && TARGET_MIPS5900)
+    {
+      emit_insn (gen_mulsidi3_64bit_r5900 (operands[0], operands[1],
+					   operands[2],
+					   dummy, dummy, 
+					   gen_reg_rtx (DImode),
+					   gen_reg_rtx (DImode)));
+      DONE;
+    }
   if (TARGET_64BIT)
     emit_insn (gen_mulsidi3_64bit (operands[0], operands[1], operands[2],
 				   dummy, dummy));
@@ -1900,6 +2229,26 @@
    (set_attr "mode"	"SI")
    (set_attr "length"	"1")])
 
+(define_insn "mulsidi3_64bit_r5900"
+  [(set (match_operand:DI 0 "register_operand" "=a,q")
+	(mult:DI (match_operator:DI 3 "extend_operator"
+				    [(match_operand:SI 1 "register_operand" "d,d")])
+		 (match_operator:DI 4 "extend_operator"
+				    [(match_operand:SI 2 "register_operand" "d,d")])))
+   (clobber (match_operand:DI 5 "register_operand" "=l,v"))
+   (clobber (match_operand:DI 6 "register_operand" "=h,u"))]
+  "TARGET_64BIT && TARGET_MIPS5900
+   && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "*
+{
+  if (GET_CODE (operands[3]) == SIGN_EXTEND)
+    return \"mult%H0\\t%1,%2\";
+  return \"multu%H0\\t%1,%2\";
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
+
 (define_insn "mulsidi3_64bit"
   [(set (match_operand:DI 0 "register_operand" "=a")
 	(mult:DI (match_operator:DI 3 "extend_operator"
@@ -1908,7 +2257,7 @@
 				    [(match_operand:SI 2 "register_operand" "d")])))
    (clobber (match_scratch:DI 5 "=l"))
    (clobber (match_scratch:DI 6 "=h"))]
-  "TARGET_64BIT && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "TARGET_64BIT && !TARGET_MIPS5900 && GET_CODE (operands[3]) == GET_CODE (operands[4])" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "*
 {
   if (GET_CODE (operands[3]) == SIGN_EXTEND)
@@ -1918,6 +2267,54 @@
   [(set_attr "type"	"imul")
    (set_attr "mode"	"SI")
    (set_attr "length"	"1")])
+
+;; CYGNUS LOCAL vr5400/raeburn
+
+;; widening multiply with accumulator and/or negation
+;; These don't match yet for zero-extending; too complex for combine?
+;; Possible additions we should have:
+;;  "=x" variants for when !TARGET_64BIT ?
+;;  all-d alternatives with splits like pure SImode versions
+(define_insn "*muls_r5400_di"
+  [(set (match_operand:DI 0 "register_operand" "=a")
+	(neg:DI
+	 (mult:DI (match_operator:DI 3 "extend_operator"
+				     [(match_operand:SI 1 "register_operand" "d")])
+		  (match_operator:DI 4 "extend_operator"
+				     [(match_operand:SI 2 "register_operand" "d")]))))
+   (clobber (match_scratch:SI 5 "=h"))
+   (clobber (match_scratch:SI 6 "=l"))]
+  "TARGET_64BIT && TARGET_MIPS5400 && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "*
+{
+  if (GET_CODE (operands[3]) == SIGN_EXTEND)
+    return \"muls\\t$0,%1,%2\";
+  else
+    return \"mulsu\\t$0,%1,%2\";
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+(define_insn "*msac_r5400_di"
+  [(set (match_operand:DI 0 "register_operand" "=a")
+	(minus:DI (match_operand:DI 3 "register_operand" "0")
+		  (mult:DI (match_operator:DI 4 "extend_operator"
+					      [(match_operand:SI 1 "register_operand" "d")])
+			   (match_operator:DI 5 "extend_operator"
+					      [(match_operand:SI 2 "register_operand" "d")]))))
+   (clobber (match_scratch:SI 6 "=h"))
+   (clobber (match_scratch:SI 7 "=l"))]
+  "TARGET_64BIT && TARGET_MIPS5400 && GET_CODE (operands[4]) == GET_CODE (operands[5])"
+  "*
+{
+  if (GET_CODE (operands[4]) == SIGN_EXTEND)
+    return \"msac\\t$0,%1,%2\";
+  else
+    return \"msacu\\t$0,%1,%2\";
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+;; END CYGNUS LOCAL
 
 ;; _highpart patterns
 (define_expand "smulsi3_highpart"
@@ -1937,6 +2334,12 @@
   rtx (*genfn) ();
 #endif
   genfn = gen_xmulsi3_highpart_internal;
+  /* CYGNUS LOCAL vr5400/raeburn */
+  if (TARGET_MIPS5400)
+    genfn = gen_xmulsi3_highpart_5400;
+  /* END CYGNUS LOCAL */
+  if (TARGET_MIPS5900)
+    genfn = gen_xmulsi3_highpart_r5900;
   emit_insn ((*genfn) (operands[0], operands[1], operands[2], dummy,
 		       dummy, dummy2));
   DONE;
@@ -1959,10 +2362,39 @@
   rtx (*genfn) ();
 #endif
   genfn = gen_xmulsi3_highpart_internal;
+  /* CYGNUS LOCAL vr5400/raeburn */
+  if (TARGET_MIPS5400)
+    genfn = gen_xmulsi3_highpart_5400;
+  /* END CYGNUS LOCAL */
+  if (TARGET_MIPS5900)
+    genfn = gen_xmulsi3_highpart_r5900;
   emit_insn ((*genfn) (operands[0], operands[1], operands[2], dummy,
 		       dummy, dummy2));
   DONE;
 }")
+
+(define_insn "xmulsi3_highpart_r5900"
+  [(set (match_operand:SI 0 "register_operand" "=h,u")
+	(truncate:SI
+	 (match_operator:DI 5 "highpart_shift_operator"
+			    [(mult:DI (match_operator:DI 3 "extend_operator"
+							 [(match_operand:SI 1 "register_operand" "d,d")])
+				      (match_operator:DI 4 "extend_operator"
+							 [(match_operand:SI 2 "register_operand" "d,d")]))
+			     (const_int 32)])))
+   (clobber (match_scratch:SI 6 "=l,v"))
+   (clobber (match_scratch:SI 7 "=a,q"))]
+  "TARGET_MIPS5900 && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "*
+{
+  if (GET_CODE (operands[3]) == SIGN_EXTEND)
+    return \"mult%H0\\t%1,%2\";
+  else
+    return \"multu%H0\\t%1,%2\";
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
 
 (define_insn "xmulsi3_highpart_internal"
   [(set (match_operand:SI 0 "register_operand" "=h")
@@ -1975,7 +2407,7 @@
 			     (const_int 32)])))
    (clobber (match_scratch:SI 6 "=l"))
    (clobber (match_scratch:SI 7 "=a"))]
-  "GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "! TARGET_MIPS5400 && !TARGET_MIPS5900 && GET_CODE (operands[3]) == GET_CODE (operands[4])" ;; CYGNUS LOCAL vr5400/raeburn ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "*
 {
   if (GET_CODE (operands[3]) == SIGN_EXTEND)
@@ -1987,6 +2419,61 @@
    (set_attr "mode"	"SI")
    (set_attr "length"	"1")])
 
+;; CYGNUS LOCAL vr5400/raeburn
+(define_insn "xmulsi3_highpart_5400"
+  [(set (match_operand:SI 0 "register_operand" "=h,d")
+	(truncate:SI
+	 (match_operator:DI 5 "highpart_shift_operator"
+			    [(mult:DI (match_operator:DI 3 "extend_operator"
+							 [(match_operand:SI 1 "register_operand" "d,d")])
+				      (match_operator:DI 4 "extend_operator"
+							 [(match_operand:SI 2 "register_operand" "d,d")]))
+			     (const_int 32)])))
+   (clobber (match_scratch:SI 6 "=l,l"))
+   (clobber (match_scratch:SI 7 "=a,a"))
+   (clobber (match_scratch:SI 8 "=X,h"))]
+  "TARGET_MIPS5400 && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "*
+{
+  char *const sign[] = { \"mult\\t%1,%2\",  \"mulhi\\t%0,%1,%2\"  };
+  char *const zero[] = { \"multu\\t%1,%2\", \"mulhiu\\t%0,%1,%2\" };
+  if (GET_CODE (operands[3]) == SIGN_EXTEND)
+    return sign[which_alternative];
+  else
+    return zero[which_alternative];
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
+
+(define_insn "*xmulsi3_neg_highpart_5400"
+  [(set (match_operand:SI 0 "register_operand" "=h,d")
+	(truncate:SI
+	 (match_operator:DI 5 "highpart_shift_operator"
+			    [(neg:DI
+			      (mult:DI (match_operator:DI 3 "extend_operator"
+							  [(match_operand:SI 1 "register_operand" "d,d")])
+				       (match_operator:DI 4 "extend_operator"
+							  [(match_operand:SI 2 "register_operand" "d,d")])))
+			     (const_int 32)])))
+   (clobber (match_scratch:SI 6 "=l,l"))
+   (clobber (match_scratch:SI 7 "=a,a"))
+   (clobber (match_scratch:SI 8 "=X,h"))]
+  "TARGET_MIPS5400 && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "*
+{
+  char *const sign[] = { \"mulshi\\t$0,%1,%2\",  \"mulshi\\t%0,%1,%2\"  };
+  char *const zero[] = { \"mulshiu\\t$0,%1,%2\", \"mulshiu\\t%0,%1,%2\" };
+  if (GET_CODE (operands[3]) == SIGN_EXTEND)
+    return sign[which_alternative];
+  else
+    return zero[which_alternative];
+}"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
+;; END CYGNUS LOCAL
+
 (define_insn "smuldi3_highpart"
   [(set (match_operand:DI 0 "register_operand" "=h")
 	(truncate:DI
@@ -1995,7 +2482,7 @@
 		      (const_int 64))))
    (clobber (match_scratch:DI 3 "=l"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT"
+  "TARGET_64BIT && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "dmult\\t%1,%2"
   [(set_attr "type"	"imul")
    (set_attr "mode"	"DI")
@@ -2009,7 +2496,7 @@
 		      (const_int 64))))
    (clobber (match_scratch:DI 3 "=l"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT"
+  "TARGET_64BIT && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "dmultu\\t%1,%2"
   [(set_attr "type"	"imul")
    (set_attr "mode"	"DI")
@@ -2062,15 +2549,28 @@
 		 (match_dup 0)))
    (clobber (match_scratch:SI 5 "=h"))
    (clobber (match_scratch:SI 6 "=l"))]
-  "TARGET_MAD
-   && TARGET_64BIT
-   && GET_CODE (operands[3]) == GET_CODE (operands[4])"
+  "(TARGET_MAD || TARGET_MIPS5400) /* CYGNUS LOCAL vr5400/raeburn */
+   && TARGET_64BIT && GET_CODE (operands[3]) == GET_CODE (operands[4])"
   "*
 {
-  if (GET_CODE (operands[3]) == SIGN_EXTEND)
-    return \"mad\\t%1,%2\";
+  if (TARGET_MAD)
+    {
+      if (GET_CODE (operands[3]) == SIGN_EXTEND)
+	return \"mad\\t%1,%2\";
+      else
+	return \"madu\\t%1,%2\";
+    }
+  /* CYGNUS LOCAL vr5400/raeburn */
+  else if (TARGET_MIPS5400)
+    {
+      if (GET_CODE (operands[3]) == SIGN_EXTEND)
+	return \"macc\\t$0,%1,%2\";
+      else
+	return \"maccu\\t$0,%1,%2\";
+    }
+  /* END CYGNUS LOCAL */
   else
-    return \"madu\\t%1,%2\";
+    abort ();
 }"
   [(set_attr "type"	"imul")
    (set_attr "mode"	"SI")
@@ -2241,12 +2741,22 @@
   "optimize"
   "
 {
+  rtx label;
+
+  if (TARGET_MIPS5900)
+    {
+      emit_insn (gen_divmodsi4_internal_r5900 (operands[0], operands[1],
+					       operands[2], operands[3]));
+      goto zero_div_check;
+    }
+
   emit_insn (gen_divmodsi4_internal (operands[0], operands[1], operands[2],
 	     operands[3]));
+  zero_div_check:
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2262,6 +2772,20 @@
   DONE;
 }")
 
+(define_insn "divmodsi4_internal_r5900"
+  [(set (match_operand:SI 0 "register_operand" "=l,v")
+	(div:SI (match_operand:SI 1 "register_operand" "d,d")
+		(match_operand:SI 2 "register_operand" "d,d")))
+   (set (match_operand:SI 3 "register_operand" "=h,u")
+	(mod:SI (match_dup 1)
+		(match_dup 2)))
+   (clobber (match_scratch:SI 6 "=a,q"))]
+  "optimize && TARGET_MIPS5900"
+  "div%H0\\t$0,%1,%2"
+  [(set_attr "type"	"idiv")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
+
 (define_insn "divmodsi4_internal"
   [(set (match_operand:SI 0 "register_operand" "=l")
 	(div:SI (match_operand:SI 1 "register_operand" "d")
@@ -2270,7 +2794,7 @@
 	(mod:SI (match_dup 1)
 		(match_dup 2)))
    (clobber (match_scratch:SI 6 "=a"))]
-  "optimize"
+  "optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "div\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"SI")
@@ -2286,15 +2810,17 @@
    (clobber (match_scratch:DI 4 "=l"))
    (clobber (match_scratch:DI 5 "=h"))
    (clobber (match_scratch:DI 6 "=a"))]
-  "TARGET_64BIT && optimize"
+  "TARGET_64BIT && optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_divmoddi4_internal (operands[0], operands[1], operands[2],
              operands[3]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2318,7 +2844,7 @@
 	(mod:DI (match_dup 1)
 		(match_dup 2)))
    (clobber (match_scratch:DI 6 "=a"))]
-  "TARGET_64BIT && optimize"
+  "TARGET_64BIT && optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddiv\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"SI")
@@ -2337,17 +2863,40 @@
   "optimize"
   "
 {
+  rtx label;
+
+  if (TARGET_MIPS5900)
+    {
+      emit_insn (gen_udivmodsi4_internal_r5900 (operands[0], operands[1],
+					        operands[2], operands[3]));
+      goto zero_div_check;
+    }
   emit_insn (gen_udivmodsi4_internal (operands[0], operands[1], operands[2],
                                       operands[3]));
+  zero_div_check:
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
   DONE;
 }")
+
+(define_insn "udivmodsi4_internal_r5900"
+  [(set (match_operand:SI 0 "register_operand" "=l,v")
+	(udiv:SI (match_operand:SI 1 "register_operand" "d,d")
+		 (match_operand:SI 2 "register_operand" "d,d")))
+   (set (match_operand:SI 3 "register_operand" "=h,u")
+	(umod:SI (match_dup 1)
+		 (match_dup 2)))
+   (clobber (match_scratch:SI 6 "=a,q"))]
+  "optimize && TARGET_MIPS5900"
+  "divu%H0\\t$0,%1,%2"
+  [(set_attr "type"	"idiv")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"1")])
 
 (define_insn "udivmodsi4_internal"
   [(set (match_operand:SI 0 "register_operand" "=l")
@@ -2357,7 +2906,7 @@
 	(umod:SI (match_dup 1)
 		 (match_dup 2)))
    (clobber (match_scratch:SI 6 "=a"))]
-  "optimize"
+  "optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "divu\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"SI")
@@ -2373,15 +2922,17 @@
    (clobber (match_scratch:DI 4 "=l"))
    (clobber (match_scratch:DI 5 "=h"))
    (clobber (match_scratch:DI 6 "=a"))]
-  "TARGET_64BIT && optimize"
+  "TARGET_64BIT && optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_udivmoddi4_internal (operands[0], operands[1], operands[2],
                                       operands[3]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
@@ -2396,7 +2947,7 @@
 	(umod:DI (match_dup 1)
 		 (match_dup 2)))
    (clobber (match_scratch:DI 6 "=a"))]
-  "TARGET_64BIT && optimize"
+  "TARGET_64BIT && optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddivu\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"SI")
@@ -2404,25 +2955,11 @@
 
 ;; Division trap
 
-(define_expand "div_trap"
+(define_insn "div_trap"
   [(trap_if (eq (match_operand 0 "register_operand" "d")
-		(match_operand 1 "true_reg_or_0_operand" "dJ"))
+		(match_operand 1 "reg_or_0_operand" "dJ"))
             (match_operand 2 "immediate_operand" ""))]
   ""
-  "
-{
-  if (TARGET_MIPS16)
-    emit_insn (gen_div_trap_mips16 (operands[0],operands[1],operands[2]));
-  else
-    emit_insn (gen_div_trap_normal (operands[0],operands[1],operands[2]));
-  DONE;
-}")
-
-(define_insn "div_trap_normal"
-  [(trap_if (eq (match_operand 0 "register_operand" "d")
-		(match_operand 1 "true_reg_or_0_operand" "dJ"))
-            (match_operand 2 "immediate_operand" ""))]
-  "!TARGET_MIPS16"
   "*
 {
   rtx link;
@@ -2433,7 +2970,7 @@
   for (link = LOG_LINKS (insn); link; link = XEXP (link, 1))
 
     if ((int) REG_DEP_ANTI == (int) REG_NOTE_KIND (link)
-        && GET_CODE (XEXP (link, 0)) == INSN
+	&& GET_CODE (XEXP (link, 0)) == INSN
         && GET_CODE (PATTERN (XEXP (link, 0))) == TRAP_IF
 	&& REGNO (operands[1]) == 0)
       have_dep_anti = 1;
@@ -2457,43 +2994,7 @@
   return \"\";
 }"
   [(set_attr "type" "unknown")
-   (set_attr "length" "3")])
-
-
-;; The mips16 bne insns is a macro which uses reg 24 as an intermediate.
-
-(define_insn "div_trap_mips16"
-  [(trap_if (eq (match_operand 0 "register_operand" "d")
-		(match_operand 1 "true_reg_or_0_operand" "dJ"))
-            (match_operand 2 "immediate_operand" ""))
-   (clobber (reg:SI 24))]
-  "TARGET_MIPS16"
-  "*
-{
-  rtx link;
-  int have_dep_anti = 0;
-
-  /* For divmod if one division is not needed then we don't need an extra
-     divide by zero trap, which is anti dependent on previous trap */
-  for (link = LOG_LINKS (insn); link; link = XEXP (link, 1))
-
-    if ((int) REG_DEP_ANTI == (int) REG_NOTE_KIND (link)
-        && GET_CODE (XEXP (link, 0)) == INSN
-        && GET_CODE (PATTERN (XEXP (link, 0))) == TRAP_IF
-	&& REGNO (operands[1]) == 0)
-      have_dep_anti = 1;
-  if (! have_dep_anti)
-    {
-      /* No branch delay slots on mips16. */ 
-      if (GET_CODE (operands[1]) == CONST_INT)
-        return \"%(bnez\\t%0,1f\\n\\tbreak\\t%2\\n1:%)\";
-      else
-        return \"%(bne\\t%0,%1,1f\\n\\tbreak\\t%2\\n1:%)\";
-    }
-  return \"\";
-}"
-  [(set_attr "type" "unknown")
-   (set_attr "length" "3")])
+   (set_attr "length" "2")])
 
 (define_expand "divsi3"
   [(set (match_operand:SI 0 "register_operand" "=l")
@@ -2504,11 +3005,13 @@
   "!optimize"
   "
 {
+  rtx label;
+
   emit_insn (gen_divsi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2542,14 +3045,16 @@
 		(match_operand:DI 2 "se_register_operand" "d"))) 
    (clobber (match_scratch:DI 3 "=h"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_divdi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2571,7 +3076,7 @@
 		(match_operand:DI 2 "se_nonmemory_operand" "di")))
    (clobber (match_scratch:SI 3 "=h"))
    (clobber (match_scratch:SI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddiv\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"DI")
@@ -2586,11 +3091,13 @@
   "!optimize"
   "
 {
+  rtx label;
+
   emit_insn (gen_modsi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2624,14 +3131,16 @@
 		(match_operand:DI 2 "se_register_operand" "d")))
    (clobber (match_scratch:DI 3 "=l"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_moddi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   if (TARGET_CHECK_RANGE_DIV)
@@ -2653,7 +3162,7 @@
 		(match_operand:DI 2 "se_nonmemory_operand" "di")))
    (clobber (match_scratch:SI 3 "=l"))
    (clobber (match_scratch:SI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddiv\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"DI")
@@ -2668,11 +3177,13 @@
   "!optimize"
   "
 {
+  rtx label;
+
   emit_insn (gen_udivsi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
@@ -2697,14 +3208,16 @@
 		 (match_operand:DI 2 "se_register_operand" "di")))
    (clobber (match_scratch:DI 3 "=h"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_udivdi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
@@ -2717,7 +3230,7 @@
 		 (match_operand:DI 2 "se_nonmemory_operand" "di")))
    (clobber (match_scratch:SI 3 "=h"))
    (clobber (match_scratch:SI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddivu\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"DI")
@@ -2732,11 +3245,13 @@
   "!optimize"
   "
 {
+  rtx label;
+
   emit_insn (gen_umodsi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (SImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
@@ -2761,14 +3276,16 @@
 		 (match_operand:DI 2 "se_register_operand" "di")))
    (clobber (match_scratch:DI 3 "=l"))
    (clobber (match_scratch:DI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  rtx label;
+
   emit_insn (gen_umoddi3_internal (operands[0], operands[1], operands[2]));
   if (!TARGET_NO_CHECK_ZERO_DIV)
     {
       emit_insn (gen_div_trap (operands[2],
-			       GEN_INT (0),
+			       copy_to_mode_reg (DImode, GEN_INT (0)),
 			       GEN_INT (0x7)));
     }
   
@@ -2781,7 +3298,7 @@
 		 (match_operand:DI 2 "se_nonmemory_operand" "di")))
    (clobber (match_scratch:SI 3 "=l"))
    (clobber (match_scratch:SI 4 "=a"))]
-  "TARGET_64BIT && !optimize"
+  "TARGET_64BIT && !optimize && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "ddivu\\t$0,%1,%2"
   [(set_attr "type"	"idiv")
    (set_attr "mode"	"DI")
@@ -2818,7 +3335,7 @@
 		(sqrt:DF (match_operand:DF 2 "register_operand" "f"))))]
   "mips_isa >= 4 && TARGET_HARD_FLOAT && TARGET_DOUBLE_FLOAT && flag_fast_math"
   "rsqrt.d\\t%0,%2"
-  [(set_attr "type"	"fsqrt")
+  [(set_attr "type"	"frsqrt") ; CYGNUS LOCAL vr5400/raeburn
    (set_attr "mode"	"DF")
    (set_attr "length"	"1")])
 
@@ -2828,10 +3345,19 @@
 		(sqrt:SF (match_operand:SF 2 "register_operand" "f"))))]
   "mips_isa >= 4 && TARGET_HARD_FLOAT && flag_fast_math"
   "rsqrt.s\\t%0,%2"
-  [(set_attr "type"	"fsqrt")
+  [(set_attr "type"	"frsqrt") ; CYGNUS LOCAL vr5400/raeburn
    (set_attr "mode"	"SF")
    (set_attr "length"	"1")])
 
+(define_insn ""
+  [(set (match_operand:SF 0 "register_operand" "=f")
+      (div:SF (match_operand:SF 1 "register_operand" "f")
+	      (sqrt:SF (match_operand:SF 2 "register_operand" "f"))))]
+  "TARGET_MIPS5900 && TARGET_HARD_FLOAT && flag_fast_math"
+  "rsqrt.s\\t%0,%1,%2"
+  [(set_attr "type"	"frsqrt")
+   (set_attr "mode"	"SF")
+   (set_attr "length"	"1")])
 
 ;;
 ;;  ....................
@@ -2903,6 +3429,43 @@
   [(set_attr "type"	"fabs")
    (set_attr "mode"	"SF")
    (set_attr "length"	"1")])
+
+;; start-sanitize-r5900
+
+;;
+;;  ....................
+;;
+;;	MIN & MAX
+;;
+;;  ....................
+;;
+
+(define_insn "minsf3"
+  [(set (match_operand:SF 0 "register_operand" "=f")
+        (if_then_else (lt:SF 
+                (match_operand:SF 1 "register_operand" "f")
+                (match_operand:SF 2 "register_operand" "f"))
+        (match_dup 1) 
+        (match_dup 2)))]
+  "TARGET_HARD_FLOAT && TARGET_MIPS5900"
+  "min.s\\t%0,%1,%2"
+  [(set_attr "type"     "move")
+   (set_attr "mode"     "SF")
+   (set_attr "length"   "1")])
+
+(define_insn "maxsf3"
+  [(set (match_operand:SF 0 "register_operand" "=f")
+        (if_then_else (gt:SF 
+                (match_operand:SF 1 "register_operand" "f")
+                (match_operand:SF 2 "register_operand" "f"))
+        (match_dup 1) 
+        (match_dup 2)))]
+  "TARGET_HARD_FLOAT && TARGET_MIPS5900"
+  "max.s\\t%0,%1,%2"
+  [(set_attr "type"     "move")
+   (set_attr "mode"     "SF")
+   (set_attr "length"   "1")])
+;; end-sanitize-r5900
 
 
 ;;
@@ -3927,9 +4490,10 @@ move\\t%0,%z4\\n\\
 ;; general register, we can sign extend from SImode to DImode just by
 ;; doing a move.
 
+;; CYGNUS LOCAL law
 (define_insn "extendsidi2"
   [(set (match_operand:DI 0 "register_operand" "=d,y,d,*d,d,d")
-	(sign_extend:DI (match_operand:SI 1 "nonimmediate_operand" "d,d,y,*x,R,m")))]
+	(sign_extend:DI (match_operand:SI 1 "nonimmediate_operand" "d,d,y,*x*w,R,m")))]
   "TARGET_64BIT"
   "* return mips_move_1word (operands, insn, FALSE);"
   [(set_attr "type"	"move,move,move,hilo,load,load")
@@ -4155,6 +4719,21 @@ move\\t%0,%z4\\n\\
   "*
 {
   rtx xoperands[10];
+
+  /* ??? trunc.w.s isn't implemented on the r5900, but cvt.w.s */
+  /* truncates, so use it here. */
+  if (TARGET_MIPS5900)
+    {
+      if (which_alternative == 1)
+        return \"cvt.w.s %0,%1\";
+
+      output_asm_insn (\"cvt.w.s %3,%1\", operands);
+
+      xoperands[0] = operands[0];
+      xoperands[1] = operands[3];
+      output_asm_insn (mips_move_1word (xoperands, insn, FALSE), xoperands);
+      return \"\";
+    }
 
   if (which_alternative == 1)
     return \"trunc.w.s %0,%1,%2\";
@@ -4389,7 +4968,7 @@ move\\t%0,%z4\\n\\
 (define_expand "fixuns_truncsfsi2"
   [(set (match_operand:SI 0 "register_operand" "")
 	(unsigned_fix:SI (match_operand:SF 1 "register_operand" "")))]
-  "TARGET_HARD_FLOAT"
+  "TARGET_HARD_FLOAT && !TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
   rtx reg1 = gen_reg_rtx (SFmode);
@@ -4640,7 +5219,7 @@ move\\t%0,%z4\\n\\
   rtx offset = const0_rtx;
   rtx addr = XEXP (operands[1], 0);
   rtx mem_addr = eliminate_constant_term (addr, &offset);
-  const char *ret;
+  char *ret;
 
   if (TARGET_STATS)
     mips_count_memory_refs (operands[1], 2);
@@ -4699,7 +5278,7 @@ move\\t%0,%z4\\n\\
   rtx offset = const0_rtx;
   rtx addr = XEXP (operands[1], 0);
   rtx mem_addr = eliminate_constant_term (addr, &offset);
-  const char *ret;
+  char *ret;
 
   if (TARGET_STATS)
     mips_count_memory_refs (operands[1], 2);
@@ -4768,6 +5347,88 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"arith")
    (set_attr "mode"	"SI")
    (set_attr "length"	"1")])
+
+;; 128bit integer moves
+
+;; Unlike most other insns, the move insns can't be split with
+;; different predicates, because register spilling and other parts of
+;; the compiler, have memoized the insn number already.
+
+(define_expand "movti"
+  [(set (match_operand:TI 0 "nonimmediate_operand" "")
+	(match_operand:TI 1 "general_operand" ""))]
+  "TARGET_MIPS5900"
+  "
+{
+  /* I think this code is unnecessary since we'll never split when
+     the mode is larger than UNITS_PER_WORD.  */
+  if (mips_split_addresses && mips_check_split (operands[1], TImode))
+    {
+      enum machine_mode mode = GET_MODE (operands[0]);
+      rtx tem = ((reload_in_progress | reload_completed)
+		 ? operands[0] : gen_reg_rtx (mode));
+
+      emit_insn (gen_rtx (SET, VOIDmode, tem,
+			  gen_rtx (HIGH, mode, operands[1])));
+
+      operands[1] = gen_rtx (LO_SUM, mode, tem, operands[1]);
+    }
+
+  /* If we are generating embedded PIC code, and we are referring to a
+     symbol in the .text section, we must use an offset from the start
+     of the function. 
+
+     For now we abort this case on the R5900.  */
+  if (TARGET_EMBEDDED_PIC
+      && (GET_CODE (operands[1]) == LABEL_REF
+	  || (GET_CODE (operands[1]) == SYMBOL_REF
+	      && ! SYMBOL_REF_FLAG (operands[1]))))
+    abort ();
+
+  /* If operands[1] is a constant address illegal for pic, then we need to
+     handle it just like LEGITIMIZE_ADDRESS does.
+     For now we abort this case on the R5900.  */
+  if (flag_pic && pic_address_needs_scratch (operands[1]))
+    abort ();
+
+  /* Make operand1 a register if it isn't already.  */
+  if ((reload_in_progress | reload_completed) == 0
+      && !register_operand (operands[0], TImode)
+      && !register_operand (operands[1], TImode)
+      && (GET_CODE (operands[1]) != CONST_INT || INTVAL (operands[1]) != 0)
+      && operands[1] != CONST0_RTX (TImode))
+    {
+      rtx temp = force_reg (TImode, operands[1]);
+      emit_move_insn (operands[0], temp);
+      DONE;
+    }
+}")
+
+(define_insn "movti_internal"
+  [(set (match_operand:TI 0 "nonimmediate_operand" "=d,d,d,R,m,d,d,d,d,d")
+	(match_operand:TI 1 "movti_operand"         "d,R,m,d,d,J,K,L,M,i"))]
+  "TARGET_MIPS5900
+   && (register_operand (operands[0], TImode)
+       || se_register_operand (operands[1], TImode)
+       || (GET_CODE (operands[1]) == CONST_INT && INTVAL (operands[1]) == 0)
+       || operands[1] == CONST0_RTX (TImode))"
+  "@
+  por %0,$0,%1
+  lq %0,%1
+  lq %0,%1
+  sq %1,%0
+  sq %1,%0
+  por %0,%.,%.
+  por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# ori
+  por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# lui
+  por\\t%0,%.,%.\;dli\\t%0,%1 \\t\\t\\t# general li macro
+  dli\\t%0,%M1\;pcpyld\\t%0,%0,%.\;dli\\t%0,%L1"
+  [(set_attr "type"	"move,load,load,store,store,move,move,move,move,move")
+;; Really DI, but not important for the cases we care about.
+   (set_attr "mode"	"DI")
+;; The general li macro on a 64 bit machine can be up to 7 instructions long.
+   (set_attr "length"	"1,1,1,1,1,1,2,2,8,15")])
+
 
 ;; 64-bit integer moves
 
@@ -4895,8 +5556,9 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"DI")
    (set_attr "length"	"1,2")])
 
+;; CYGNUS LOCAL law
 (define_insn "movdi_internal"
-  [(set (match_operand:DI 0 "nonimmediate_operand" "=d,d,d,d,R,o,*x,*d,*x")
+  [(set (match_operand:DI 0 "nonimmediate_operand" "=d,d,d,d,R,o,*x*w,*d,*x*w")
 	(match_operand:DI 1 "general_operand" "d,iF,R,o,d,d,J,*x,*d"))]
   "!TARGET_64BIT && !TARGET_MIPS16
    && (register_operand (operands[0], DImode)
@@ -4908,9 +5570,10 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"DI")
    (set_attr "length"   "2,4,2,4,2,4,2,2,2")])
 
+;; CYGNUS LOCAL law
 (define_insn ""
   [(set (match_operand:DI 0 "nonimmediate_operand" "=d,y,d,d,d,d,d,R,To,*d")
-	(match_operand:DI 1 "general_operand" "d,d,y,K,N,R,To,d,d,*x"))]
+	(match_operand:DI 1 "general_operand" "d,d,y,K,N,R,To,d,d,*x*w"))]
   "!TARGET_64BIT && TARGET_MIPS16
    && (register_operand (operands[0], DImode)
        || register_operand (operands[1], DImode))"
@@ -4930,9 +5593,10 @@ move\\t%0,%z4\\n\\
    (set (subreg:SI (match_dup 0) 1) (subreg:SI (match_dup 1) 1))]
   "")
 
+;; CYGNUS LOCAL law
 (define_insn "movdi_internal2"
-  [(set (match_operand:DI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*x,*d,*x,*a")
-	(match_operand:DI 1 "movdi_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,J,*x,*d,*J"))]
+  [(set (match_operand:DI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*x*w,*d,*x*w,*a*q")
+	(match_operand:DI 1 "movdi_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,J,*x*w,*d,*J"))]
   "TARGET_64BIT && !TARGET_MIPS16
    && (register_operand (operands[0], DImode)
        || se_register_operand (operands[1], DImode)
@@ -4943,9 +5607,10 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"DI")
    (set_attr "length"	"1,2,1,2,1,2,1,2,1,1,1,2")])
 
+;; CYGNUS LOCAL law
 (define_insn ""
   [(set (match_operand:DI 0 "nonimmediate_operand" "=d,y,d,d,d,d,d,d,R,m,*d")
-	(match_operand:DI 1 "movdi_operand" "d,d,y,K,N,s,R,m,d,d,*x"))]
+	(match_operand:DI 1 "movdi_operand" "d,d,y,K,N,s,R,m,d,d,*x*w"))]
   "TARGET_64BIT && TARGET_MIPS16
    && (register_operand (operands[0], DImode)
        || se_register_operand (operands[1], DImode))"
@@ -5074,6 +5739,57 @@ move\\t%0,%z4\\n\\
 	}
       DONE;
     }
+  if (GET_CODE (operands[0]) == REG && REGNO (operands[0]) == HILO1_REGNUM)
+    {
+      if (GET_CODE (operands[1]) == MEM)
+	{
+	  rtx memword, offword, hiword, loword;
+	  rtx addr = find_replacement (&XEXP (operands[1], 0));
+	  rtx op1 = change_address (operands[1], VOIDmode, addr);
+
+	  scratch = gen_rtx (REG, SImode, REGNO (scratch));
+	  memword = change_address (op1, SImode, NULL_RTX);
+	  offword = change_address (adj_offsettable_operand (op1, 4),
+				    SImode, NULL_RTX);
+	  if (BYTES_BIG_ENDIAN)
+	    {
+	      hiword = memword;
+	      loword = offword;
+	    }
+	  else
+	    {
+	      hiword = offword;
+	      loword = memword;
+	    }
+	  emit_move_insn (scratch, hiword);
+	  emit_move_insn (gen_rtx (REG, SImode, 76), scratch);
+	  emit_move_insn (scratch, loword);
+	  emit_move_insn (gen_rtx (REG, SImode, 77), scratch);
+          emit_insn (gen_rtx_USE (VOIDmode, operands[0]));
+	    
+	}
+      else
+	{
+	  emit_insn (gen_ashrdi3 (scratch, operands[1], GEN_INT (32)));
+	  emit_insn (gen_movdi (gen_rtx (REG, DImode, 76), scratch));
+	  emit_insn (gen_ashldi3 (scratch, operands[1], GEN_INT (32)));
+	  emit_insn (gen_ashrdi3 (scratch, scratch, GEN_INT (32)));
+	  emit_insn (gen_movdi (gen_rtx (REG, DImode, 77), scratch));
+          emit_insn (gen_rtx_USE (VOIDmode, operands[0]));
+	}
+      DONE;
+    }
+  if (GET_CODE (operands[1]) == REG && REGNO (operands[1]) == HILO1_REGNUM)
+    {
+      emit_insn (gen_movdi (scratch, gen_rtx (REG, DImode, 77)));
+      emit_insn (gen_ashldi3 (scratch, scratch, GEN_INT (32)));
+      emit_insn (gen_lshrdi3 (scratch, scratch, GEN_INT (32)));
+      emit_insn (gen_movdi (operands[0], gen_rtx (REG, DImode, 76)));
+      emit_insn (gen_ashldi3 (operands[0], operands[0], GEN_INT (32)));
+      emit_insn (gen_iordi3 (operands[0], operands[0], scratch));
+      emit_insn (gen_rtx_USE (VOIDmode, operands[1]));
+      DONE;
+    }
   if (GET_CODE (operands[1]) == REG && REGNO (operands[1]) == HILO_REGNUM)
     {
       emit_insn (gen_movdi (scratch, gen_rtx (REG, DImode, 65)));
@@ -5112,6 +5828,16 @@ move\\t%0,%z4\\n\\
       emit_insn (gen_ashldi3 (scratch, operands[1], GEN_INT (32)));
       emit_insn (gen_ashrdi3 (scratch, scratch, GEN_INT (32)));
       emit_insn (gen_movdi (gen_rtx (REG, DImode, 65), scratch));
+      emit_insn (gen_rtx_USE (VOIDmode, operands[0]));
+      DONE;
+    }
+  if (GET_CODE (operands[0]) == REG && REGNO (operands[0]) == HILO1_REGNUM)
+    {
+      emit_insn (gen_ashrdi3 (scratch, operands[1], GEN_INT (32)));
+      emit_insn (gen_movdi (gen_rtx (REG, DImode, 76), scratch));
+      emit_insn (gen_ashldi3 (scratch, operands[1], GEN_INT (32)));
+      emit_insn (gen_ashrdi3 (scratch, scratch, GEN_INT (32)));
+      emit_insn (gen_movdi (gen_rtx (REG, DImode, 77), scratch));
       emit_insn (gen_rtx_USE (VOIDmode, operands[0]));
       DONE;
     }
@@ -5164,6 +5890,61 @@ move\\t%0,%z4\\n\\
 	  emit_insn (gen_ashldi3 (scratch, scratch, GEN_INT (32)));
 	  emit_insn (gen_lshrdi3 (scratch, scratch, GEN_INT (32)));
 	  emit_insn (gen_movdi (operands[0], gen_rtx (REG, DImode, 64)));
+	  emit_insn (gen_ashldi3 (operands[0], operands[0], GEN_INT (32)));
+	  emit_insn (gen_iordi3 (operands[0], operands[0], scratch));
+	  emit_insn (gen_rtx_USE (VOIDmode, operands[1]));
+	}
+      DONE;
+    }
+  if (GET_CODE (operands[1]) == REG && REGNO (operands[1]) == HILO1_REGNUM)
+    {
+      if (GET_CODE (operands[0]) == MEM)
+	{
+	  rtx scratch, memword, offword, hiword, loword;
+	  rtx addr = find_replacement (&XEXP (operands[0], 0));
+	  rtx op0 = change_address (operands[0], VOIDmode, addr);
+
+	  scratch = gen_rtx (REG, SImode, REGNO (operands[2]));
+	  memword = change_address (op0, SImode, NULL_RTX);
+	  offword = change_address (adj_offsettable_operand (op0, 4),
+				    SImode, NULL_RTX);
+	  if (BYTES_BIG_ENDIAN)
+	    {
+	      hiword = memword;
+	      loword = offword;
+	    }
+	  else
+	    {
+	      hiword = offword;
+	      loword = memword;
+	    }
+	  emit_move_insn (scratch, gen_rtx (REG, SImode, 76));
+	  emit_move_insn (hiword, scratch);
+	  emit_move_insn (scratch, gen_rtx (REG, SImode, 77));
+	  emit_move_insn (loword, scratch);
+	  emit_insn (gen_rtx_USE (VOIDmode, operands[1]));
+	}
+      else if (TARGET_MIPS16 && ! M16_REG_P (REGNO (operands[0])))
+	{
+	  /* Handle the case where operand[0] is not a 'd' register,
+	     and hence we can not directly move from the HILO register
+	     into it.  */
+	  rtx scratch2 = gen_rtx_REG (DImode, REGNO (operands[2]) + 1);
+	  emit_insn (gen_movdi (scratch, gen_rtx (REG, DImode, 77)));
+	  emit_insn (gen_ashldi3 (scratch, scratch, GEN_INT (32)));
+	  emit_insn (gen_lshrdi3 (scratch, scratch, GEN_INT (32)));
+	  emit_insn (gen_movdi (scratch2, gen_rtx (REG, DImode, 76)));
+	  emit_insn (gen_ashldi3 (scratch2, scratch2, GEN_INT (32)));
+	  emit_insn (gen_iordi3 (scratch, scratch, scratch2));
+	  emit_insn (gen_movdi (operands[0], scratch));
+	  emit_insn (gen_rtx_USE (VOIDmode, operands[1]));
+	}
+      else
+	{
+	  emit_insn (gen_movdi (scratch, gen_rtx (REG, DImode, 77)));
+	  emit_insn (gen_ashldi3 (scratch, scratch, GEN_INT (32)));
+	  emit_insn (gen_lshrdi3 (scratch, scratch, GEN_INT (32)));
+	  emit_insn (gen_movdi (operands[0], gen_rtx (REG, DImode, 76)));
 	  emit_insn (gen_ashldi3 (operands[0], operands[0], GEN_INT (32)));
 	  emit_insn (gen_iordi3 (operands[0], operands[0], scratch));
 	  emit_insn (gen_rtx_USE (VOIDmode, operands[1]));
@@ -5320,9 +6101,10 @@ move\\t%0,%z4\\n\\
 ;; The difference between these two is whether or not ints are allowed
 ;; in FP registers (off by default, use -mdebugh to enable).
 
+;; CYGNUS LOCAL law
 (define_insn "movsi_internal1"
-  [(set (match_operand:SI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*d,*f*z,*f,*f,*f,*R,*m,*x,*x,*d,*d")
-	(match_operand:SI 1 "move_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,*f*z,*d,*f,*R,*m,*f,*f,J,*d,*x,*a"))]
+  [(set (match_operand:SI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*d,*f*z,*f,*f,*f,*R,*m,*x*w,*x*w,*d,*d")
+	(match_operand:SI 1 "move_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,*f*z,*d,*f,*R,*m,*f,*f,J,*d,*x*w,*a*q"))]
   "TARGET_DEBUG_H_MODE && !TARGET_MIPS16
    && (register_operand (operands[0], SImode)
        || register_operand (operands[1], SImode)
@@ -5332,9 +6114,10 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"SI")
    (set_attr "length"	"1,2,1,2,1,2,1,2,1,1,1,1,2,1,2,1,1,1,1")])
 
+;; CYGNUS LOCAL law
 (define_insn "movsi_internal2"
-  [(set (match_operand:SI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*d,*z,*x,*d,*x,*d")
-	(match_operand:SI 1 "move_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,*z,*d,J,*x,*d,*a"))]
+  [(set (match_operand:SI 0 "nonimmediate_operand" "=d,d,d,d,d,d,R,m,*d,*z,*x*w,*d,*x*w,*d")
+	(match_operand:SI 1 "move_operand" "d,S,IKL,Mnis,R,m,dJ,dJ,*z,*d,J,*x*w,*d,*a*q"))]
   "!TARGET_DEBUG_H_MODE && !TARGET_MIPS16
    && (register_operand (operands[0], SImode)
        || register_operand (operands[1], SImode)
@@ -6084,7 +6867,7 @@ move\\t%0,%z4\\n\\
 (define_insn "movdf_internal2"
   [(set (match_operand:DF 0 "nonimmediate_operand" "=d,d,d,R,To")
 	(match_operand:DF 1 "general_operand" "dG,R,ToF,d,d"))]
-  "(TARGET_SOFT_FLOAT || TARGET_SINGLE_FLOAT) && !TARGET_MIPS16
+  "(TARGET_SOFT_FLOAT || TARGET_SINGLE_FLOAT) && !TARGET_MIPS16 && !TARGET_64BIT
    && (register_operand (operands[0], DFmode)
        || register_operand (operands[1], DFmode)
        || (GET_CODE (operands[1]) == CONST_INT && INTVAL (operands[1]) == 0)
@@ -6093,6 +6876,19 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"move,load,load,store,store")
    (set_attr "mode"	"DF")
    (set_attr "length"	"2,2,4,2,4")])
+
+(define_insn "movdf_internal2a"
+  [(set (match_operand:DF 0 "nonimmediate_operand" "=d,d,d,R,To")
+	(match_operand:DF 1 "general_operand" "dG,R,ToF,d,d"))]
+  "(TARGET_SOFT_FLOAT || TARGET_SINGLE_FLOAT) && !TARGET_MIPS16 && TARGET_64BIT
+   && (register_operand (operands[0], DFmode)
+       || register_operand (operands[1], DFmode)
+       || (GET_CODE (operands[1]) == CONST_INT && INTVAL (operands[1]) == 0)
+       || operands[1] == CONST0_RTX (DFmode))"
+  "* return mips_move_2words (operands, insn); "
+  [(set_attr "type"	"move,load,load,store,store")
+   (set_attr "mode"	"DF")
+   (set_attr "length"	"1,1,2,1,2")])
 
 (define_insn ""
   [(set (match_operand:DF 0 "nonimmediate_operand" "=d,y,d,d,d,R,To")
@@ -7405,6 +8201,38 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"arith")
    (set_attr "mode"	"DI")
    (set_attr "length"	"1")])
+
+;; CYGNUS LOCAL vr5400/raeburn
+(define_insn "rotrsi3"
+  [(set (match_operand:SI 0 "register_operand" "=d")
+	(rotatert:SI (match_operand:SI 1 "register_operand" "d")
+		     (match_operand:SI 2 "arith_operand" "dn")))]
+  "TARGET_MIPS5400"
+  "*
+{
+  if (GET_CODE (operands[2]) == CONST_INT)
+    operands[2] = GEN_INT (INTVAL (operands[2]) & 0x1f);
+
+  return \"ror\\t%0,%1,%2\";
+}"
+  [(set_attr "type"	"arith")
+   (set_attr "mode"	"SI")])
+
+(define_insn "rotrdi3"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(rotatert:DI (match_operand:DI 1 "register_operand" "d")
+		     (match_operand:DI 2 "arith_operand" "dn")))]
+  "TARGET_MIPS5400 && TARGET_64BIT"
+  "*
+{
+  if (GET_CODE (operands[2]) == CONST_INT)
+    operands[2] = GEN_INT (INTVAL (operands[2]) & 0x1f);
+
+  return \"dror\\t%0,%1,%2\";
+}"
+  [(set_attr "type"	"arith")
+   (set_attr "mode"	"DI")])
+;; END CYGNUS LOCAL
 
 (define_insn ""
   [(set (match_operand:DI 0 "register_operand" "=d,d")
@@ -9420,6 +10248,7 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"none")
    (set_attr "length"	"0")])
 
+;; CYGNUS LOCAL sibcall/law
 (define_expand "epilogue"
   [(const_int 2)]
   ""
@@ -9427,10 +10256,23 @@ move\\t%0,%z4\\n\\
 {
   if (mips_isa >= 0)            /* avoid unused code warnings */
     {
-      mips_expand_epilogue ();
+      mips_expand_epilogue (0);
       DONE;
     }
 }")
+
+(define_expand "sibcall_epilogue"
+  [(const_int 3)]
+  "!TARGET_MIPS16 && !TARGET_ABICALLS && !TARGET_LONG_CALLS"
+  "
+{
+  if (mips_isa >= 0)            /* avoid unused code warnings */
+    {
+      mips_expand_epilogue (1);
+      DONE;
+    }
+}")
+;; END CYGNUS LOCAL
 
 ;; Trivial return.  Make it look like a normal return insn as that
 ;; allows jump optimizations to work better .
@@ -9490,47 +10332,10 @@ move\\t%0,%z4\\n\\
   ""
   "
 {
-  rtx addr;
-
-  if (operands[0])		/* eliminate unused code warnings */
-    {
-      addr = XEXP (operands[0], 0);
-      if ((GET_CODE (addr) != REG && (!CONSTANT_ADDRESS_P (addr) || TARGET_LONG_CALLS))
-	  || ! call_insn_operand (addr, VOIDmode))
-	XEXP (operands[0], 0) = copy_to_mode_reg (Pmode, addr);
-
-      /* In order to pass small structures by value in registers
-	 compatibly with the MIPS compiler, we need to shift the value
-	 into the high part of the register.  Function_arg has encoded
-	 a PARALLEL rtx, holding a vector of adjustments to be made
-	 as the next_arg_reg variable, so we split up the insns,
-	 and emit them separately.  */
-
-      if (operands[2] != (rtx)0 && GET_CODE (operands[2]) == PARALLEL)
-	{
-	  rtvec adjust = XVEC (operands[2], 0);
-	  int num = GET_NUM_ELEM (adjust);
-	  int i;
-
-	  for (i = 0; i < num; i++)
-	    emit_insn (RTVEC_ELT (adjust, i));
-	}
-
-      if (TARGET_MIPS16
-	  && mips16_hard_float
-	  && operands[2] != 0
-	  && (int) GET_MODE (operands[2]) != 0)
-	{
-	  if (build_mips16_call_stub (NULL_RTX, operands[0], operands[1],
-				      (int) GET_MODE (operands[2])))
-	    DONE;
-	}
-
-      emit_call_insn (gen_call_internal0 (operands[0], operands[1],
-					  gen_rtx (REG, SImode, GP_REG_FIRST + 31)));
-
-      DONE;
-    }
+  /* CYGNUS LOCAL sibcall/law */
+  mips_expand_call (operands, 0);
+  DONE;
+  /* END CYGNUS LOCAL */
 }")
 
 (define_expand "call_internal0"
@@ -9653,6 +10458,44 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"none")
    (set_attr "length"	"2")])
 
+;; CYGNUS LOCAL sibcall/law
+(define_expand "sibcall"
+  [(parallel [(call (match_operand 0 "memory_operand" "m")
+		    (match_operand 1 "" "i"))
+	      (use (match_operand 2 "" ""))		;; next_arg_reg
+	      (use (match_operand 3 "" ""))])]		;; struct_value_size_rtx
+  ""
+  "
+{
+  mips_expand_call (operands, 1);
+  DONE;
+}")
+
+(define_expand "sibcall_internal0"
+  [(call (match_operand 0 "" "") (match_operand 1 "" ""))]
+  "!TARGET_MIPS16 && !TARGET_ABICALLS && !TARGET_LONG_CALLS"
+  "")
+
+(define_insn "sibcall_internal1"
+  [(call (mem (match_operand 0 "call_insn_operand" "ri"))
+	 (match_operand 1 "" "i"))]
+  "!TARGET_MIPS16 && !TARGET_ABICALLS && !TARGET_LONG_CALLS"
+  "*
+{
+  register rtx target = operands[0];
+
+  if (GET_CODE (target) == SYMBOL_REF)
+    return \"%*j\\t%0\";
+  else if (GET_CODE (target) == CONST_INT)
+    return \"%[li\\t%@,%0\\n\\t%*j\\t%@%]\";
+  else
+    return \"%*j\\t%0\";
+}"
+  [(set_attr "type"	"call")
+   (set_attr "mode"	"none")
+   (set_attr "length"	"1")])
+;; END CYGNUS LOCAL
+
 ;; calls.c now passes a fourth argument, make saber happy
 
 (define_expand "call_value"
@@ -9666,64 +10509,10 @@ move\\t%0,%z4\\n\\
 {
   rtx addr;
 
-  if (operands[0])		/* eliminate unused code warning */
-    {
-      addr = XEXP (operands[1], 0);
-      if ((GET_CODE (addr) != REG && (!CONSTANT_ADDRESS_P (addr) || TARGET_LONG_CALLS))
-	  || ! call_insn_operand (addr, VOIDmode))
-	XEXP (operands[1], 0) = copy_to_mode_reg (Pmode, addr);
-
-      /* In order to pass small structures by value in registers
-	 compatibly with the MIPS compiler, we need to shift the value
-	 into the high part of the register.  Function_arg has encoded
-	 a PARALLEL rtx, holding a vector of adjustments to be made
-	 as the next_arg_reg variable, so we split up the insns,
-	 and emit them separately.  */
-
-      if (operands[3] != (rtx)0 && GET_CODE (operands[3]) == PARALLEL)
-	{
-	  rtvec adjust = XVEC (operands[3], 0);
-	  int num = GET_NUM_ELEM (adjust);
-	  int i;
-
-	  for (i = 0; i < num; i++)
-	    emit_insn (RTVEC_ELT (adjust, i));
-	}
-
-      if (TARGET_MIPS16
-	  && mips16_hard_float
-	  && ((operands[3] != 0
-	       && (int) GET_MODE (operands[3]) != 0)
-	      || GET_MODE_CLASS (GET_MODE (operands[0])) == MODE_FLOAT))
-	{
-	  if (build_mips16_call_stub (operands[0], operands[1], operands[2],
-				      (operands[3] == 0 ? 0
-				       : (int) GET_MODE (operands[3]))))
-	    DONE;
-	}
-
-      /* Handle Irix6 function calls that have multiple non-contiguous
-	 results.  */
-      if (GET_CODE (operands[0]) == PARALLEL && XVECLEN (operands[0], 0) > 1)
-	{
-	  emit_call_insn (gen_call_value_multiple_internal0
-			  (XEXP (XVECEXP (operands[0], 0, 0), 0),
-			   operands[1], operands[2],
-			   XEXP (XVECEXP (operands[0], 0, 1), 0),
-			   gen_rtx (REG, SImode, GP_REG_FIRST + 31)));
-	  DONE;
-	}
-
-      /* We have a call returning a DImode structure in an FP reg.
-	 Strip off the now unnecessary PARALLEL.  */
-      if (GET_CODE (operands[0]) == PARALLEL)
-	operands[0] = XEXP (XVECEXP (operands[0], 0, 0), 0);
-
-      emit_call_insn (gen_call_value_internal0 (operands[0], operands[1], operands[2],
-					        gen_rtx (REG, SImode, GP_REG_FIRST + 31)));
-
-      DONE;
-    }
+  /* CYGNUS LOCAL sibcall/law */
+  mips_expand_call_value (operands, 0);
+  DONE;
+  /* END CYGNUS LOCAL */
 }")
 
 (define_expand "call_value_internal0"
@@ -9868,6 +10657,48 @@ move\\t%0,%z4\\n\\
    (set_attr "mode"	"none")
    (set_attr "length"	"2")])
 
+;; CYGNUS LOCAL sibcall/law
+(define_expand "sibcall_value"
+  [(parallel [(set (match_operand 0 "register_operand" "=df")
+		   (call (match_operand 1 "memory_operand" "m")
+			 (match_operand 2 "" "i")))
+	      (use (match_operand 3 "" ""))])]		;; next_arg_reg
+  ""
+  "
+{
+  rtx addr;
+
+  mips_expand_call_value (operands, 1);
+  DONE;
+}")
+
+(define_expand "sibcall_value_internal0"
+  [(set (match_operand 0 "" "")
+	(call (match_operand 1 "" "") (match_operand 2 "" "")))]
+  ""
+  "")
+
+(define_insn "sibcall_value_internal1"
+  [(set (match_operand 0 "register_operand" "=df")
+        (call (mem (match_operand 1 "call_insn_operand" "ri"))
+              (match_operand 2 "" "i")))]
+  "!TARGET_MIPS16 && !TARGET_ABICALLS && !TARGET_LONG_CALLS"
+  "*
+{
+  register rtx target = operands[1];
+
+  if (GET_CODE (target) == SYMBOL_REF)
+    return \"%*j\\t%1\";
+  else if (GET_CODE (target) == CONST_INT)
+    return \"%[li\\t%@,%1\\n\\t%*j\\t%@%]\";
+  else
+    return \"%*j\\t%1\";
+}"
+  [(set_attr "type"	"call")
+   (set_attr "mode"	"none")
+   (set_attr "length"	"1")])
+;; END CYGNUS LOCAL
+
 (define_expand "call_value_multiple_internal0"
   [(parallel [(set (match_operand 0 "" "")
 		   (call (match_operand 1 "" "")
@@ -9984,7 +10815,7 @@ move\\t%0,%z4\\n\\
 			  (const_int 0)])
 	 (match_operand:SI 2 "reg_or_0_operand" "dJ,0")
 	 (match_operand:SI 3 "reg_or_0_operand" "0,dJ")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "@
     mov%B4\\t%0,%z2,%1
     mov%b4\\t%0,%z3,%1"
@@ -9999,7 +10830,7 @@ move\\t%0,%z4\\n\\
 			  (const_int 0)])
 	 (match_operand:SI 2 "reg_or_0_operand" "dJ,0")
 	 (match_operand:SI 3 "reg_or_0_operand" "0,dJ")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "@
     mov%B4\\t%0,%z2,%1
     mov%b4\\t%0,%z3,%1"
@@ -10030,7 +10861,7 @@ move\\t%0,%z4\\n\\
 			  (const_int 0)])
 	 (match_operand:DI 2 "se_reg_or_0_operand" "dJ,0")
 	 (match_operand:DI 3 "se_reg_or_0_operand" "0,dJ")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "@
     mov%B4\\t%0,%z2,%1
     mov%b4\\t%0,%z3,%1"
@@ -10045,7 +10876,7 @@ move\\t%0,%z4\\n\\
 			  (const_int 0)])
 	 (match_operand:DI 2 "se_reg_or_0_operand" "dJ,0")
 	 (match_operand:DI 3 "se_reg_or_0_operand" "0,dJ")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "@
     mov%B4\\t%0,%z2,%1
     mov%b4\\t%0,%z3,%1"
@@ -10138,9 +10969,13 @@ move\\t%0,%z4\\n\\
 	(if_then_else:SI (match_dup 5)
 			 (match_operand:SI 2 "reg_or_0_operand" "")
 			 (match_operand:SI 3 "reg_or_0_operand" "")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  if (TARGET_MIPS5900
+      && GET_MODE_CLASS (GET_MODE (branch_cmp[0])) == MODE_FLOAT)
+    FAIL;
+
   gen_conditional_move (operands);
   DONE;
 }")
@@ -10151,9 +10986,13 @@ move\\t%0,%z4\\n\\
 	(if_then_else:DI (match_dup 5)
 			 (match_operand:DI 2 "se_reg_or_0_operand" "")
 			 (match_operand:DI 3 "se_reg_or_0_operand" "")))]
-  "mips_isa >= 4"
+  "mips_isa >= 4 || TARGET_MIPS5900" ;; pattern-sanitize-r5900-3 CYGNUS LOCAL law
   "
 {
+  if (TARGET_MIPS5900
+      && GET_MODE_CLASS (GET_MODE (branch_cmp[0])) == MODE_FLOAT)
+    FAIL;
+
   gen_conditional_move (operands);
   DONE;
 }")
@@ -10416,27 +11255,3 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"branch")
    (set_attr "mode"	"none")
    (set_attr "length"	"2")])
-
-;; For the rare case where we need to load an address into a register
-;; that can not be recognized by the normal movsi/addsi instructions.
-;; I have no idea how many insns this can actually generate.  It should
-;; be rare, so over-estimating as 10 instructions should not have any
-;; real performance impact.
-(define_insn "leasi"
-  [(set (match_operand:SI 0 "register_operand" "=d")
-        (match_operand:SI 1 "address_operand" "p"))]
-  "Pmode == SImode"
-  "la %0,%a1"
-  [(set_attr "type"	"arith")
-   (set_attr "mode"	"SI")
-   (set_attr "length"	"10")])
-
-;; Similarly for targets where we have 64bit pointers.
-(define_insn "leadi"
-  [(set (match_operand:DI 0 "register_operand" "=d")
-        (match_operand:DI 1 "address_operand" "p"))]
-  "Pmode == DImode"
-  "la %0,%a1"
-  [(set_attr "type"	"arith")
-   (set_attr "mode"	"DI")
-   (set_attr "length"	"10")])

@@ -1,0 +1,132 @@
+This file holds the entries of the gcc/ChangeLog of GCC 2.9-ee-991111b
+(gnu-ee-binutils-gcc-1.1) for the files this tree takes from that tree
+(the top-level config.sub, and gcc/config/mips/abi64.h, elf.h, elf5900.h,
+elf64.h, mips.c, mips.h, mips.md and t-r5900) that GCC 2.95.2's
+gcc/ChangeLog does not have.  Some entries also name files that were
+not taken, such as gcc/config.sub and other targets' files.
+
+1999-11-10  Nick Clifton  <nickc@cygnus.com>
+
+	* config/mips/mips.md (slt_sf): Do not use c.olt.s instruction
+	for r5900.
+	(sle_sf): Do not use c.ole.s instruction for r5900.
+	(sgt_sf): Do not use c.olt.s instruction for r5900.
+	(sge_sf): Do not use c.ole.s instruction for r5900.
+
+Tue Nov  2 15:46:17 1999  Andrew Haley  <aph@cygnus.com>
+
+	* config/mips/mips.md (mul_acc_si_elim): New pattern and splitter
+	to cope with register elimination of multiply/accumulate operands.
+
+Mon Sep 20 09:55:19 1999  Nick Clifton  <nickc@cygnus.com>
+
+	* config/mips/mips.md (movti_internal): Fix r5900 version to cope
+	with sign extending into 128 bits.
+
+Thu Sep 16 13:12:02 1999  Nick Clifton  <nickc@cygnus.com>
+
+	* config/mips/mips.c (save_restore_insns): Save topmost sequence
+	whilst checking function insns.  Patch developed by Kiyoshi
+	Murakami <murakami@rd.scei.sony.co.jp>
+
+Wed Jul 14 10:43:55 1999  Gavin Romig-Koch  <gavin@cygnus.com>
+
+	* config/mips/mips.c (reg_or_mem_or_0_operand): Renamed to 
+	movti_operand.  Allow any CONST_INT and integer CONST_DOUBLEs.
+	(print_operand) : Add 'L' and 'M' for const_double.
+	* config/mips/mips.h (reg_or_mem_or_0_operand): Renamed.
+	(PREDICATE_CODES): Rename reg_or_mem_or_0_operand.  Add CONST_DOUBLE
+	to the list of codes for movti_operand.
+	* config/mips/mips.md (movti): Don't force TImode constants into
+	memory.
+	(movti_internal): Rename reg_or_mem_or_0_operand.  Handle various
+	kinds of CONST_INTs and integer CONST_DOUBLEs.
+
+Thu Jun 17 14:11:39 1999  Jeffrey A Law  (law@cygnus.com)
+
+        * loop.c (move_movables): Note issues with replacing REGs with
+        SUBREGs.
+        * mips.h (GO_IF_LEGITIMATE_ADDRESS): Handle SUBREGs properly.
+
+Tue May 25 00:14:04 1999  Jeffrey A Law  (law@cygnus.com)
+
+	* mips/elf5900.h (RETURN_IN_MEMORY): Handle ABI_O64.
+	Correctly handle returning aligned structures in
+	reigsters.
+
+Wed May 19 23:53:38 1999  Jeffrey A Law  (law@cygnus.com)
+
+	* mips.h (ENCODE_SECTION_INFO): Do not perform GP optimizations
+	on variables in specific sections other than .sbss and .sdata.
+
+Tue Mar 30 00:52:25 1999  Jeffrey A Law  <law@cygnus.com>
+
+	* mips.md (movdf_internal2): Do not use when TARGET_64BIT.
+	(movdf_internal2a): New pattern, similar to movdf_internal2, but
+	for 64bit targets.
+
+Tue Mar 16 10:54:40 1999  Gavin Romig-Koch  <gavin@cygnus.com>
+
+	* invoke.texi: Add -mlong32 documentation.
+	* config/mips/mips.h (mips_explicit_type_size_string): New.
+	(TARGET_SWITCHES): Add 'long32'.
+	(TARGET_OPTIONS): Add 'explicit-type-size'.
+	(CC1_SPECS): Set -mexplicit-type-size.
+        (LONG_MAX_SPEC): Change a use of 'no-long64' to 'long32'.
+	* config/mips/abi64.h (LONG_MAX_SPEC): Same.  Add 'mabi=32'.
+	* config/mips/mips.c (mips_explicit_type_size_string): New.
+	(override_options): Use it.
+	* config/mips/osfrose.h (CC1_SPECS): Set -mexplicit-type-size.
+
+	* config/mips/mips.h (SUBTARGET_CPP_SIZE_SPEC): 
+	Pointer size now depends on both size longs and size of GP
+	registers.
+
+Tue Mar 16 10:21:40 1999  Gavin Romig-Koch  <gavin@cygnus.com>
+
+	* config/mips/iris.h (CTORS_SECTION_ASM_OP,DTORS_SECTION_ASM_OP,
+	dtors_section): Use Pmode == DImode rather than TARGET_LONG64.
+	* config/mips/mips.c (override_options): Allow -mlong64 and
+	-mint64 with -mips2 or less.
+	* config/mips/mips.h (MASK_LONG64): Fix comment.
+	(POINTER_SIZE): Use Pmode == DImode rather than TARGET_LONG64.
+	(Pmode): Make Pmode the smaller of longs or gp registers.
+	* invoke.texi: Note the new size for pointers.
+
+Wed Sep  9 01:32:01 1998  David S. Miller  <davem@pierdol.cobaltmicro.com>
+
+	Add preliminary native sparcv9 Solaris support.
+	* configure.in: Recognize sparv9-*-solaris2*
+	* configure: rebuilt
+	* config.sub: Recognize sparcv9 just like sparc64.
+	* config/sparc/sol2-c1.asm config/sparc/sol2-ci.asm
+	config/sparc/sol2-cn.asm: Macroize so it can be shared between
+	32-bit and 64-bit Solaris systems.
+	* config/sparc/t-sol2: Assemble those with cpp.
+	* config/sparc/sparc.h (TARGET_CPU_sparcv9): New alias for v9.
+	(*TF*_LIBCALL): If ARCH64 use V9 names.
+	* config/sparc/{xm-sysv4-64,sol2-sld-64}.h: New	files.
+
+Sat Sep  5 13:40:24 1998  Krister Walfridsson  <cato@df.lth.se>
+
+	* configure.in: Removed references to the removed file
+	* config/xm-netbsd.h. Use ${cpu_type}/xm-netbsd.h for
+	* arm*-*-netbsd* and ns32k-*-netbsd*.
+	* config/i386/xm-netbsd.h: Removed unnecessary file.
+	* config/m68k/xm-netbsd.h: Likewise.
+	* config/sparc/xm-netbsd.h: Likewise.
+	* config/mips/xm-netbsd.h: Likewise.
+
+Mon Jul 27 11:43:54 1998  Stan Cox  <scox@cygnus.com>
+
+	* longlong.h (count_leading_zeros): Sparclite scan instruction was
+	being invoked incorrectly.
+
+	* i386.c (ix86_prologue): Added SUBTARGET_PROLOGUE invocation.
+	* i386/cygwin32.h (STARTFILE_SPEC, LIB_SPEC, SUBTARGET_PROLOGUE): 
+	Add -pg support. 
+	* i386/win32.h: New file.  Hybrid mingw32.h/cygwin32.h configuration.
+	* configure.in: Added i[34567]86-*-win32
+	* config.sub: Ditto.
+	* configure: Rebuilt.
+	
