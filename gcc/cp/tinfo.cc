@@ -43,7 +43,9 @@ std::type_info::
 bool std::type_info::
 operator== (const std::type_info& arg) const
 {
-  return (&arg == this) || (strcmp (name (), arg.name ()) == 0);
+	char* ch1 = (char*) name ();
+	char* ch2 = (char*) arg.name ();
+  return (&arg == this) || (strcmp (ch1, ch2) == 0);
 }
 
 extern "C" void

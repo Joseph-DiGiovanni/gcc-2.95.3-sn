@@ -21,6 +21,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/profile.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: profile.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* ??? Really should not put insns inside of LIBCALL sequences, when putting
    insns after a call, should look for the insn setting the retval, and
    insert the insns after that one.  */
@@ -149,12 +175,12 @@ static int total_num_never_executed;
 static int total_num_branches;
 
 /* Forward declarations.  */
-static void init_arc PROTO((struct adj_list *, int, int, rtx));
-static void find_spanning_tree PROTO((int));
-static void expand_spanning_tree PROTO((int));
-static void fill_spanning_tree PROTO((int));
-static void init_arc_profiler PROTO((void));
-static void output_arc_profiler PROTO((int, rtx));
+static void init_arc (struct adj_list *, int, int, rtx);
+static void find_spanning_tree (int);
+static void expand_spanning_tree (int);
+static void fill_spanning_tree (int);
+static void init_arc_profiler (void);
+static void output_arc_profiler (int, rtx);
 
 #ifndef LONG_TYPE_SIZE
 #define LONG_TYPE_SIZE BITS_PER_WORD

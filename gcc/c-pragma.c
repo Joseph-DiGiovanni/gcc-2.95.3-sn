@@ -18,6 +18,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-pragma.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-pragma.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "rtl.h"
@@ -51,8 +77,8 @@ typedef struct align_stack
 
 static struct align_stack * alignment_stack = NULL;
 
-static int  push_alignment PROTO((int, tree));
-static int  pop_alignment  PROTO((tree));
+static int  push_alignment (int, tree);
+static int  pop_alignment  (tree);
 
 /* Push an alignment value onto the stack.  */
 static int

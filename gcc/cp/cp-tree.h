@@ -18,6 +18,46 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/cp-tree.h $
+ *
+ *  Last Modified 
+ *  $Date: 23/08/02 16:42 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: cp-tree.h $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 30/05/02   Time: 13:29
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 6/11/01    Time: 18:31
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Dave - anon structures
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 29/05/01   Time: 14:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #ifndef _CP_TREE_H
 #define _CP_TREE_H
@@ -354,6 +394,9 @@ extern tree intDI_type_node, unsigned_intDI_type_node;
 extern tree intTI_type_node, unsigned_intTI_type_node;
 #endif
 
+// SN-Phil: PS mods
+extern tree signed_PS_type_node ;
+
 extern tree java_byte_type_node;
 extern tree java_short_type_node;
 extern tree java_int_type_node;
@@ -566,6 +609,15 @@ extern int flag_permissive;
 
 extern int flag_access_control;
 
+// SN-Phil: if non-zero, warns when GCC promotes doubles
+extern int warn_double_promotion;
+
+// SN-Phil: check new flag
+// Even though GNU expects an allocation error in new to throw an exception, many
+// C++ books and users expect that it can return NULL. This flag when true states
+// we should check for new returning null (i.e. dont setup vtables etc)
+
+extern int flag_check_new ;
 
 /* C++ language-specific tree codes.  */
 #define DEFTREECODE(SYM, NAME, TYPE, LENGTH) SYM,
@@ -700,7 +752,8 @@ struct lang_type
       unsigned const_needs_init : 1;
       unsigned ref_needs_init : 1;
       unsigned has_const_assign_ref : 1;
-      unsigned anon_union : 1;
+      //unsigned anon_union : 1;
+	  unsigned anon_aggr : 1;
 
       unsigned has_nonpublic_ctor : 2;
       unsigned has_nonpublic_assign_ref : 2;
@@ -743,6 +796,7 @@ struct lang_type
       unsigned is_partial_instantiation : 1;
       unsigned has_mutable : 1;
       unsigned com_interface : 1;
+	  unsigned anon_union: 1;
       /* When adding a flag here, consider whether or not it ought to
 	 apply to a template instance if it applies to the template.
 	 If so, make sure to copy it in instantiate_class_template!  */
@@ -750,7 +804,7 @@ struct lang_type
       /* The MIPS compiler gets it wrong if this struct also
 	 does not fill out to a multiple of 4 bytes.  Add a
 	 member `dummy' with new bits if you go over the edge.  */
-      unsigned dummy : 10;
+      unsigned dummy : 9;
     } type_flags;
 
   int vsize;
@@ -1768,6 +1822,7 @@ extern int flag_new_for_scope;
    specified in its declaration.  */
 #define DECL_THIS_STATIC(NODE) (DECL_LANG_FLAG_6(NODE))
 
+#if 0 //SN-Dave (anon union)
 /* Nonzero in FUNCTION_DECL means it is really an operator.
    Just used to communicate formatting information to dbxout.c.  */
 #define DECL_OPERATOR(NODE) (DECL_LANG_SPECIFIC(NODE)->decl_flags.operator_attr)
@@ -1784,6 +1839,35 @@ extern int flag_new_for_scope;
   (TYPE_LANG_SPECIFIC (NODE)->type_flags.anon_union = 1)
 
 #define UNKNOWN_TYPE LANG_TYPE
+#endif //SN-Dave
+
+//SN-Dave
+#define ANON_UNION_P(NODE) (DECL_NAME (NODE) == 0)
+
+/* Nonzero if TYPE is an anonymous union type.  We have to use a flag for
+   this because "A union for which objects or pointers are declared is not
+   an anonymous union" [class.union].  */
+#define ANON_UNION_TYPE_P(NODE)				\
+  (TYPE_LANG_SPECIFIC (NODE)				\
+   && TYPE_LANG_SPECIFIC (NODE)->type_flags.anon_union)
+#define SET_ANON_UNION_TYPE_P(NODE)				\
+  (TYPE_LANG_SPECIFIC (NODE)->type_flags.anon_union = 1)
+
+
+
+#define DECL_OPERATOR(NODE) (DECL_LANG_SPECIFIC(NODE)->decl_flags.operator_attr)
+  
+ /* Nonzero if TYPE is an anonymous union or struct type.  We have to use a
+    flag for this because "A union for which objects or pointers are
+    declared is not an anonymous union" [class.union].  */
+#define ANON_AGGR_TYPE_P(NODE)				\
+   (TYPE_LANG_SPECIFIC (NODE)				\
+    && TYPE_LANG_SPECIFIC (NODE)->type_flags.anon_aggr)
+#define SET_ANON_AGGR_TYPE_P(NODE)			\
+   (TYPE_LANG_SPECIFIC (NODE)->type_flags.anon_aggr = 1)
+  
+#define UNKNOWN_TYPE LANG_TYPE
+//End SN-Dave
 
 /* Define fields and accessors for nodes representing declared names.  */
 
@@ -2890,7 +2974,10 @@ extern int in_function_p			PROTO((void));
 extern void replace_defarg			PROTO((tree, tree));
 extern void print_other_binding_stack		PROTO((struct binding_level *));
 extern void revert_static_member_fn             PROTO((tree*, tree*, tree*));
-extern void fixup_anonymous_union               PROTO((tree));
+//SN-Dave anon
+//extern void fixup_anonymous_union               PROTO((tree));
+extern void fixup_anonymous_aggr               PROTO((tree));
+//End
 extern int check_static_variable_definition     PROTO((tree, tree));
 extern void push_local_binding                  PROTO((tree, tree, int));
 extern int push_class_binding                   PROTO((tree, tree));

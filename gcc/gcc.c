@@ -21,6 +21,27 @@ Boston, MA 02111-1307, USA.
 This paragraph is here to try to keep Sun CC from dying.
 The number of chars here seems crucial!!!!  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/gcc.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: gcc.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This program is the user interface to the C compiler and possibly to
 other compilers.  It is used because compilation is a complicated procedure
 which involves running several programs and passing temporary files between

@@ -283,8 +283,9 @@ do {				 				\
 #undef WCHAR_TYPE
 #define WCHAR_TYPE "long int"
 
+// SN-Phil: short wchar mod
 #undef WCHAR_TYPE_SIZE
-#define WCHAR_TYPE_SIZE BITS_PER_WORD
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 /* This causes trouble, because it requires the host machine
    to support ANSI C.  */
@@ -466,8 +467,8 @@ do {									\
    The definitions say how to change sections to the .init and .fini
    sections.  This is the same for all known svr4 assemblers.  */
 
-#define INIT_SECTION_ASM_OP	".section\t.init"
-#define FINI_SECTION_ASM_OP	".section\t.fini"
+/*#define INIT_SECTION_ASM_OP	".section\t.init"
+#define FINI_SECTION_ASM_OP	".section\t.fini"*/
 
 /* A default list of other sections which we might be "in" at any given
    time.  For targets that use additional sections (e.g. .tdesc) you
@@ -580,10 +581,14 @@ do {									\
 
 #define MAKE_DECL_ONE_ONLY(DECL) (DECL_WEAK (DECL) = 1)
 #define UNIQUE_SECTION_P(DECL) (DECL_ONE_ONLY (DECL))
+// SN-Phil: added sensing of unique small data
 #define UNIQUE_SECTION(DECL,RELOC)				\
 do {								\
   int len;							\
   char *name, *string, *prefix;					\
+  rtx sym_ref = XEXP (DECL_RTL (DECL), 0);    \
+  char* symStr = XSTR (sym_ref, 0) ;   \
+  int sdata = (*symStr == '@') ;    \
 								\
   name = IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (DECL));	\
 								\
@@ -591,11 +596,19 @@ do {								\
     {								\
       prefix = ".";                                             \
       if (TREE_CODE (DECL) == FUNCTION_DECL)			\
-	prefix = ".text.";					\
+        prefix = ".text.";					\
       else if (DECL_READONLY_SECTION (DECL, RELOC))		\
-	prefix = ".rodata.";					\
+        if (sdata)  \
+          prefix = ".sdata2.";					\
+        else                      \
+          prefix = ".rodata.";					\
       else							\
-	prefix = ".data.";					\
+      {                   \
+        if (sdata)    \
+          prefix = ".sdata." ;   \
+        else                    \
+          prefix = ".data.";					\
+      } ;  \
     }								\
   else if (TREE_CODE (DECL) == FUNCTION_DECL)			\
     prefix = ".gnu.linkonce.t.";				\

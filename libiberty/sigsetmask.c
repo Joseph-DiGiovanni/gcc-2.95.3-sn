@@ -3,6 +3,27 @@
    Contributed by Cygnus Support.
    This file is in the public doamin. */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/libiberty/sigsetmask.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:09 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: sigsetmask.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:09
+ * Created in $/Dolphin/gnu tools/gcc/libiberty
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Set the current signal mask to the set provided, and return the 
    previous value */
 

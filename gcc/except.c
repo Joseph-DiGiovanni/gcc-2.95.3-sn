@@ -19,6 +19,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/except.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: except.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* An exception is an event that can be signaled from within a
    function. This event can then be "caught" or "trapped" by the
@@ -389,6 +415,7 @@ Boston, MA 02111-1307, USA.  */
 
 
 #include "config.h"
+#include "system.h"
 #include "defaults.h"
 #include "eh-common.h"
 #include "system.h"
@@ -515,24 +542,24 @@ static rtx last_rethrow_symbol = NULL_RTX;
 
 /* Prototypes for local functions.  */
 
-static void push_eh_entry	PROTO((struct eh_stack *));
-static struct eh_entry * pop_eh_entry		PROTO((struct eh_stack *));
-static void enqueue_eh_entry	PROTO((struct eh_queue *, struct eh_entry *));
-static struct eh_entry * dequeue_eh_entry	PROTO((struct eh_queue *));
-static rtx call_get_eh_context	PROTO((void));
-static void start_dynamic_cleanup		PROTO((tree, tree));
-static void start_dynamic_handler		PROTO((void));
-static void expand_rethrow	PROTO((rtx));
-static void output_exception_table_entry	PROTO((FILE *, int));
-static int can_throw		PROTO((rtx));
-static rtx scan_region		PROTO((rtx, int, int *));
-static void eh_regs		PROTO((rtx *, rtx *, rtx *, int));
-static void set_insn_eh_region	PROTO((rtx *, int));
+static void push_eh_entry	(struct eh_stack *);
+static struct eh_entry * pop_eh_entry		(struct eh_stack *);
+static void enqueue_eh_entry	(struct eh_queue *, struct eh_entry *);
+static struct eh_entry * dequeue_eh_entry	(struct eh_queue *);
+static rtx call_get_eh_context	(void);
+static void start_dynamic_cleanup		(tree, tree);
+static void start_dynamic_handler		(void);
+static void expand_rethrow	(rtx);
+static void output_exception_table_entry	(FILE *, int);
+static int can_throw		(rtx);
+static rtx scan_region		(rtx, int, int *);
+static void eh_regs		(rtx *, rtx *, rtx *, int);
+static void set_insn_eh_region	(rtx *, int);
 #ifdef DONT_USE_BUILTIN_SETJMP
-static void jumpif_rtx		PROTO((rtx, rtx));
+static void jumpif_rtx		(rtx, rtx);
 #endif
 
-rtx expand_builtin_return_addr	PROTO((enum built_in_function, int, rtx));
+rtx expand_builtin_return_addr	(enum built_in_function, int, rtx);
 
 /* Various support routines to manipulate the various data structures
    used by the exception handling code.  */

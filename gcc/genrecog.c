@@ -19,6 +19,27 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/genrecog.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: genrecog.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This program is used to produce insn-recog.c, which contains
    a function called `recog' plus its subroutines.
    These functions contain a decision tree

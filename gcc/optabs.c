@@ -19,6 +19,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/optabs.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: optabs.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "toplev.h"
@@ -243,28 +269,28 @@ enum insn_code setcc_gen_code[NUM_RTX_CODE];
 enum insn_code movcc_gen_code[NUM_MACHINE_MODES];
 #endif
 
-static int add_equal_note	PROTO((rtx, rtx, enum rtx_code, rtx, rtx));
-static rtx widen_operand	PROTO((rtx, enum machine_mode,
-				       enum machine_mode, int, int));
-static int expand_cmplxdiv_straight PROTO((rtx, rtx, rtx, rtx,
+static int add_equal_note	(rtx, rtx, enum rtx_code, rtx, rtx);
+static rtx widen_operand	(rtx, enum machine_mode,
+				       enum machine_mode, int, int);
+static int expand_cmplxdiv_straight (rtx, rtx, rtx, rtx,
 					   rtx, rtx, enum machine_mode,
 					   int, enum optab_methods,
-					   enum mode_class, optab));
-static int expand_cmplxdiv_wide PROTO((rtx, rtx, rtx, rtx,
+					   enum mode_class, optab);
+static int expand_cmplxdiv_wide (rtx, rtx, rtx, rtx,
 				       rtx, rtx, enum machine_mode,
 				       int, enum optab_methods,
-				       enum mode_class, optab));
-static enum insn_code can_fix_p	PROTO((enum machine_mode, enum machine_mode,
-				       int, int *));
-static enum insn_code can_float_p PROTO((enum machine_mode, enum machine_mode,
-					 int));
-static rtx ftruncify	PROTO((rtx));
-static optab init_optab	PROTO((enum rtx_code));
-static void init_libfuncs PROTO((optab, int, int, const char *, int));
-static void init_integral_libfuncs PROTO((optab, const char *, int));
-static void init_floating_libfuncs PROTO((optab, const char *, int));
+				       enum mode_class, optab);
+static enum insn_code can_fix_p	(enum machine_mode, enum machine_mode,
+				       int, int *);
+static enum insn_code can_float_p (enum machine_mode, enum machine_mode,
+					 int);
+static rtx ftruncify	(rtx);
+static optab init_optab	(enum rtx_code);
+static void init_libfuncs (optab, int, int, const char *, int);
+static void init_integral_libfuncs (optab, const char *, int);
+static void init_floating_libfuncs (optab, const char *, int);
 #ifdef HAVE_conditional_trap
-static void init_traps PROTO((void));
+static void init_traps (void);
 #endif
 
 /* Add a REG_EQUAL note to the last insn in SEQ.  TARGET is being set to

@@ -18,6 +18,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/emit-rtl.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: emit-rtl.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Middle-to-low level generation of rtx code and insns.
 
@@ -245,9 +271,9 @@ extern int rtx_equal_function_value_matters;
 extern char *emit_filename;
 extern int emit_lineno;
 
-static rtx make_jump_insn_raw		PROTO((rtx));
-static rtx make_call_insn_raw		PROTO((rtx));
-static rtx find_line_note		PROTO((rtx));
+static rtx make_jump_insn_raw		(rtx);
+static rtx make_call_insn_raw		(rtx);
+static rtx find_line_note		(rtx);
 
 rtx
 gen_rtx_CONST_INT (mode, arg)

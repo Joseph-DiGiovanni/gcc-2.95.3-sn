@@ -16,6 +16,27 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/include/ansidecl.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 12:58 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: ansidecl.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 12:58
+ * Created in $/Dolphin/gnu tools/gcc/include
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* ANSI and traditional C compatibility macros
 
    ANSI C is assumed if __STDC__ is #defined.
@@ -104,7 +125,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #define	LONG_DOUBLE	long double
 
 #ifndef IN_GCC
-#define	AND		,
+//#define AND             ,
 #define	NOARGS		void
 #define	VOLATILE	volatile
 #define	SIGNED		signed
@@ -118,9 +139,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
 /* These are obsolete.  Do not use.  */
 #ifndef IN_GCC
-#define CONST				const
+//#define CONST				const
 #define DOTS				, ...
-#define PROTO(type, name, arglist)	type name arglist
+//#define PROTO(type, name, arglist)	type name arglist
 #define EXFUN(name, proto)		name proto
 #define DEFUN(name, arglist, args)	name(args)
 #define DEFUN_VOID(name)		name(void)
@@ -133,7 +154,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #define	LONG_DOUBLE	double
 
 #ifndef IN_GCC
-#define	AND		;
+//#define	AND		;
 #define	NOARGS
 #define	VOLATILE
 #define	SIGNED
@@ -150,9 +171,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
 /* These are obsolete.  Do not use.  */
 #ifndef IN_GCC
-#define CONST
+//#define CONST
 #define DOTS
-#define PROTO(type, name, arglist)	type name ()
+//#define PROTO(type, name, arglist)      type name ()
 #define EXFUN(name, proto)		name()
 #define DEFUN(name, arglist, args)	name arglist args;
 #define DEFUN_VOID(name)		name()

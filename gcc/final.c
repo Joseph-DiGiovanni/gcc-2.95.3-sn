@@ -18,6 +18,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/final.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:41 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: final.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:41
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mode subreg fix
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/09/01    Time: 12:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed LCOM not checking SDA attribute
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This is the final pass of the compiler.
    It looks at the rtl code for a function and outputs assembler code.
@@ -290,21 +326,21 @@ static struct bb_str **sbb_tail	= &sbb_head;	/* Ptr to store next bb str */
 static int sbb_label_num	= 0;		/* Last label used */
 
 #ifdef HAVE_ATTR_length
-static int asm_insn_count	PROTO((rtx));
+static int asm_insn_count	(rtx);
 #endif
-static void profile_function	PROTO((FILE *));
-static void profile_after_prologue PROTO((FILE *));
-static void add_bb		PROTO((FILE *));
-static int add_bb_string	PROTO((const char *, int));
-static void output_source_line	PROTO((FILE *, rtx));
-static rtx walk_alter_subreg	PROTO((rtx));
-static void output_asm_name	PROTO((void));
-static void output_operand	PROTO((rtx, int));
+static void profile_function	(FILE *);
+static void profile_after_prologue (FILE *);
+static void add_bb		(FILE *);
+static int add_bb_string	(const char *, int);
+static void output_source_line	(FILE *, rtx);
+static rtx walk_alter_subreg	(rtx);
+static void output_asm_name	(void);
+static void output_operand	(rtx, int);
 #ifdef LEAF_REGISTERS
-static void leaf_renumber_regs	PROTO((rtx));
+static void leaf_renumber_regs	(rtx);
 #endif
 #ifdef HAVE_cc0
-static int alter_cond		PROTO((rtx));
+static int alter_cond		(rtx);
 #endif
 
 extern char *getpwd ();
@@ -478,8 +514,9 @@ end_final (filename)
 					      BIGGEST_ALIGNMENT);
 #else
 #ifdef ASM_OUTPUT_ALIGNED_LOCAL
+// SN-Phil: added declsda to call
 	    ASM_OUTPUT_ALIGNED_LOCAL (asm_out_file, name, size,
-				      BIGGEST_ALIGNMENT);
+				      BIGGEST_ALIGNMENT, 0);
 #else
 	    ASM_OUTPUT_LOCAL (asm_out_file, name, size, rounded);
 #endif
@@ -3088,7 +3125,11 @@ alter_subreg (x)
       REGNO (x) = ALTER_HARD_SUBREG(GET_MODE (x), SUBREG_WORD (x),
 				    GET_MODE (y), REGNO (y));
 #else
-      REGNO (x) = REGNO (y) + SUBREG_WORD (x);
+      // SN-Phil: catch PSmode subreg here, its in the same register really, not the next
+      if ( GET_MODE(y) == PSmode )
+        REGNO (x) = REGNO (y) ;
+      else
+        REGNO (x) = REGNO (y) + SUBREG_WORD (x);
 #endif
       /* This field has a different meaning for REGs and SUBREGs.  Make sure
 	 to clear it!  */

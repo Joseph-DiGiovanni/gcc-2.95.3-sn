@@ -19,6 +19,42 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/local-alloc.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:40 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: local-alloc.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:40
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Converted to use heap rather than alloca
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Register debug mod
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Allocation of hard register numbers to pseudo registers is done in
    two passes.  In this pass we consider only regs that are born and
    die once within one basic block.  We do this one basic block at a
@@ -72,6 +108,9 @@ Boston, MA 02111-1307, USA.  */
 #include "output.h"
 #include "toplev.h"
 
+// SN-Phil: regs debug
+extern int reg_alloc_count[FIRST_PSEUDO_REGISTER];
+
 /* Next quantity number available for allocation.  */
 
 static int next_qty;
@@ -240,31 +279,31 @@ static rtx *reg_equiv_init_insns;
 /* Nonzero if we recorded an equivalence for a LABEL_REF.  */
 static int recorded_label_ref;
 
-static void alloc_qty		PROTO((int, enum machine_mode, int, int));
-static void validate_equiv_mem_from_store PROTO((rtx, rtx));
-static int validate_equiv_mem	PROTO((rtx, rtx, rtx));
-static int contains_replace_regs PROTO((rtx, char *));
-static int memref_referenced_p	PROTO((rtx, rtx));
-static int memref_used_between_p PROTO((rtx, rtx, rtx));
-static void update_equiv_regs	PROTO((void));
-static void no_equiv		PROTO((rtx, rtx));
-static void block_alloc		PROTO((int));
-static int qty_sugg_compare    	PROTO((int, int));
-static int qty_sugg_compare_1	PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static int qty_compare    	PROTO((int, int));
-static int qty_compare_1	PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static int combine_regs		PROTO((rtx, rtx, int, int, rtx, int));
-static int reg_meets_class_p	PROTO((int, enum reg_class));
-static void update_qty_class	PROTO((int, int));
-static void reg_is_set		PROTO((rtx, rtx));
-static void reg_is_born		PROTO((rtx, int));
-static void wipe_dead_reg	PROTO((rtx, int));
-static int find_free_reg	PROTO((enum reg_class, enum machine_mode,
-				       int, int, int, int, int));
-static void mark_life		PROTO((int, enum machine_mode, int));
-static void post_mark_life	PROTO((int, enum machine_mode, int, int, int));
-static int no_conflict_p	PROTO((rtx, rtx, rtx));
-static int requires_inout	PROTO((const char *));
+static void alloc_qty		(int, enum machine_mode, int, int);
+static void validate_equiv_mem_from_store (rtx, rtx);
+static int validate_equiv_mem	(rtx, rtx, rtx);
+static int contains_replace_regs (rtx, char *);
+static int memref_referenced_p	(rtx, rtx);
+static int memref_used_between_p (rtx, rtx, rtx);
+static void update_equiv_regs	(void);
+static void no_equiv		(rtx, rtx);
+static void block_alloc		(int);
+static int qty_sugg_compare    	(int, int);
+static int qty_sugg_compare_1	(const GENERIC_PTR, const GENERIC_PTR);
+static int qty_compare    	(int, int);
+static int qty_compare_1	(const GENERIC_PTR, const GENERIC_PTR);
+static int combine_regs		(rtx, rtx, int, int, rtx, int);
+static int reg_meets_class_p	(int, enum reg_class);
+static void update_qty_class	(int, int);
+static void reg_is_set		(rtx, rtx);
+static void reg_is_born		(rtx, int);
+static void wipe_dead_reg	(rtx, int);
+static int find_free_reg	(enum reg_class, enum machine_mode,
+				       int, int, int, int, int);
+static void mark_life		(int, enum machine_mode, int);
+static void post_mark_life	(int, enum machine_mode, int, int, int);
+static int no_conflict_p	(rtx, rtx, rtx);
+static int requires_inout	(const char *);
 
 /* Allocate a new quantity (new within current basic block)
    for register number REGNO which is born at index BIRTH
@@ -324,25 +363,26 @@ local_alloc ()
      See the declarations of these variables, above,
      for what they mean.  */
 
-  qty_phys_reg = (short *) alloca (max_qty * sizeof (short));
+  // SN-Phil: converted to xmalloc, too prone to stack overflow on huge functions
+  qty_phys_reg = (short *) xmalloc (max_qty * sizeof (short));
   qty_phys_copy_sugg
-    = (HARD_REG_SET *) alloca (max_qty * sizeof (HARD_REG_SET));
-  qty_phys_num_copy_sugg = (short *) alloca (max_qty * sizeof (short));
-  qty_phys_sugg = (HARD_REG_SET *) alloca (max_qty * sizeof (HARD_REG_SET));
-  qty_phys_num_sugg = (short *) alloca (max_qty * sizeof (short));
-  qty_birth = (int *) alloca (max_qty * sizeof (int));
-  qty_death = (int *) alloca (max_qty * sizeof (int));
-  qty_first_reg = (int *) alloca (max_qty * sizeof (int));
-  qty_size = (int *) alloca (max_qty * sizeof (int));
+    = (HARD_REG_SET *) xmalloc (max_qty * sizeof (HARD_REG_SET));
+  qty_phys_num_copy_sugg = (short *) xmalloc (max_qty * sizeof (short));
+  qty_phys_sugg = (HARD_REG_SET *) xmalloc (max_qty * sizeof (HARD_REG_SET));
+  qty_phys_num_sugg = (short *) xmalloc (max_qty * sizeof (short));
+  qty_birth = (int *) xmalloc (max_qty * sizeof (int));
+  qty_death = (int *) xmalloc (max_qty * sizeof (int));
+  qty_first_reg = (int *) xmalloc (max_qty * sizeof (int));
+  qty_size = (int *) xmalloc (max_qty * sizeof (int));
   qty_mode
-    = (enum machine_mode *) alloca (max_qty * sizeof (enum machine_mode));
-  qty_n_calls_crossed = (int *) alloca (max_qty * sizeof (int));
+    = (enum machine_mode *) xmalloc (max_qty * sizeof (enum machine_mode));
+  qty_n_calls_crossed = (int *) xmalloc (max_qty * sizeof (int));
   qty_min_class
-    = (enum reg_class *) alloca (max_qty * sizeof (enum reg_class));
+    = (enum reg_class *) xmalloc (max_qty * sizeof (enum reg_class));
   qty_alternate_class
-    = (enum reg_class *) alloca (max_qty * sizeof (enum reg_class));
-  qty_n_refs = (int *) alloca (max_qty * sizeof (int));
-  qty_changes_size = (char *) alloca (max_qty * sizeof (char));
+    = (enum reg_class *) xmalloc (max_qty * sizeof (enum reg_class));
+  qty_n_refs = (int *) xmalloc (max_qty * sizeof (int));
+  qty_changes_size = (char *) xmalloc (max_qty * sizeof (char));
 
   reg_qty = (int *) xmalloc (max_regno * sizeof (int));
   reg_offset = (char *) xmalloc (max_regno * sizeof (char));
@@ -413,6 +453,23 @@ local_alloc ()
       alloca (0);
 #endif
     }
+
+  // SN-Phil: free the xmalloced stuff
+  free(qty_phys_reg) ;
+  free(qty_phys_copy_sugg) ;
+  free(qty_phys_num_copy_sugg) ;
+  free(qty_phys_sugg) ;
+  free(qty_phys_num_sugg) ;
+  free(qty_birth) ;
+  free(qty_death) ;
+  free(qty_first_reg) ;
+  free(qty_size) ;
+  free(qty_mode) ;
+  free(qty_n_calls_crossed) ;
+  free(qty_min_class) ;
+  free(qty_alternate_class) ;
+  free(qty_n_refs) ;
+  free(qty_changes_size) ;
 
   free (reg_qty);
   free (reg_offset);
@@ -2055,6 +2112,10 @@ find_free_reg (class, mode, qty, accept_call_clobbered, just_try_suggested,
 	      /* Mark that this register is in use between its birth and death
 		 insns.  */
 	      post_mark_life (regno, mode, 1, born_index, dead_index);
+
+    // SN-Phil: regs debug
+    reg_alloc_count[regno]++;
+
 	      return regno;
 	    }
 #ifndef REG_ALLOC_ORDER

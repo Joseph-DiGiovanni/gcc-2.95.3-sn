@@ -1,5 +1,26 @@
 // RTTI support internals for -*- C++ -*-
 // Copyright (C) 1994, 1995, 1996, 1998 Free Software Foundation
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/tinfo.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:53 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: tinfo.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "typeinfo"
 

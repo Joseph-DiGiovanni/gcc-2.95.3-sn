@@ -20,6 +20,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/reorg.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: reorg.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Instruction reorganization pass.
 
    This pass runs after register allocation and final jump
@@ -175,50 +201,50 @@ static int *uid_to_ruid;
 /* Highest valid index in `uid_to_ruid'.  */
 static int max_uid;
 
-static int stop_search_p		PROTO((rtx, int));
-static int resource_conflicts_p		PROTO((struct resources *,
-					       struct resources *));
-static int insn_references_resource_p	PROTO((rtx, struct resources *, int));
-static int insn_sets_resource_p		PROTO((rtx, struct resources *, int));
-static rtx find_end_label		PROTO((void));
-static rtx emit_delay_sequence		PROTO((rtx, rtx, int));
-static rtx add_to_delay_list		PROTO((rtx, rtx));
-static rtx delete_from_delay_slot	PROTO((rtx));
-static void delete_scheduled_jump	PROTO((rtx));
-static void note_delay_statistics	PROTO((int, int));
-static rtx optimize_skip		PROTO((rtx));
-static int get_jump_flags		PROTO((rtx, rtx));
-static int rare_destination		PROTO((rtx));
-static int mostly_true_jump		PROTO((rtx, rtx));
-static rtx get_branch_condition		PROTO((rtx, rtx));
-static int condition_dominates_p	PROTO((rtx, rtx));
-static int redirect_with_delay_slots_safe_p PROTO ((rtx, rtx, rtx));
-static int redirect_with_delay_list_safe_p PROTO ((rtx, rtx, rtx));
-static int check_annul_list_true_false	PROTO ((int, rtx));
-static rtx steal_delay_list_from_target PROTO((rtx, rtx, rtx, rtx,
+static int stop_search_p		(rtx, int);
+static int resource_conflicts_p		(struct resources *,
+					       struct resources *);
+static int insn_references_resource_p	(rtx, struct resources *, int);
+static int insn_sets_resource_p		(rtx, struct resources *, int);
+static rtx find_end_label		(void);
+static rtx emit_delay_sequence		(rtx, rtx, int);
+static rtx add_to_delay_list		(rtx, rtx);
+static rtx delete_from_delay_slot	(rtx);
+static void delete_scheduled_jump	(rtx);
+static void note_delay_statistics	(int, int);
+static rtx optimize_skip		(rtx);
+static int get_jump_flags		(rtx, rtx);
+static int rare_destination		(rtx);
+static int mostly_true_jump		(rtx, rtx);
+static rtx get_branch_condition		(rtx, rtx);
+static int condition_dominates_p	(rtx, rtx);
+static int redirect_with_delay_slots_safe_p (rtx, rtx, rtx);
+static int redirect_with_delay_list_safe_p (rtx, rtx, rtx);
+static int check_annul_list_true_false	(int, rtx);
+static rtx steal_delay_list_from_target (rtx, rtx, rtx, rtx,
 					       struct resources *,
 					       struct resources *,
 					       struct resources *,
-					       int, int *, int *, rtx *));
-static rtx steal_delay_list_from_fallthrough PROTO((rtx, rtx, rtx, rtx,
+					       int, int *, int *, rtx *);
+static rtx steal_delay_list_from_fallthrough (rtx, rtx, rtx, rtx,
 						    struct resources *,
 						    struct resources *,
 						    struct resources *,
-						    int, int *, int *));
-static void try_merge_delay_insns	PROTO((rtx, rtx));
-static rtx redundant_insn		PROTO((rtx, rtx, rtx));
-static int own_thread_p			PROTO((rtx, rtx, int));
-static void update_block		PROTO((rtx, rtx));
-static int reorg_redirect_jump		PROTO((rtx, rtx));
-static void update_reg_dead_notes	PROTO((rtx, rtx));
-static void fix_reg_dead_note		PROTO((rtx, rtx));
-static void update_reg_unused_notes	PROTO((rtx, rtx));
-static void fill_simple_delay_slots	PROTO((int));
-static rtx fill_slots_from_thread	PROTO((rtx, rtx, rtx, rtx, int, int,
-					       int, int, int *, rtx));
-static void fill_eager_delay_slots	PROTO((void));
-static void relax_delay_slots		PROTO((rtx));
-static void make_return_insns		PROTO((rtx));
+						    int, int *, int *);
+static void try_merge_delay_insns	(rtx, rtx);
+static rtx redundant_insn		(rtx, rtx, rtx);
+static int own_thread_p			(rtx, rtx, int);
+static void update_block		(rtx, rtx);
+static int reorg_redirect_jump		(rtx, rtx);
+static void update_reg_dead_notes	(rtx, rtx);
+static void fix_reg_dead_note		(rtx, rtx);
+static void update_reg_unused_notes	(rtx, rtx);
+static void fill_simple_delay_slots	(int);
+static rtx fill_slots_from_thread	(rtx, rtx, rtx, rtx, int, int,
+					       int, int, int *, rtx);
+static void fill_eager_delay_slots	(void);
+static void relax_delay_slots		(rtx);
+static void make_return_insns		(rtx);
 
 /* Return TRUE if this insn should stop the search for insn to fill delay
    slots.  LABELS_P indicates that labels should terminate the search.

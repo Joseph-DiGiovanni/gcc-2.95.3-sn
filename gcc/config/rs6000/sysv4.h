@@ -19,6 +19,114 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/sysv4.h $
+ *
+ *  Last Modified 
+ *  $Date: 26/09/02 11:39 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: sysv4.h $
+ * 
+ * *****************  Version 18  *****************
+ * User: Phil         Date: 26/09/02   Time: 11:39
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed hard coding target multiple flag even if specified on command
+ * line
+ * 
+ * *****************  Version 17  *****************
+ * User: Phil         Date: 9/09/02    Time: 17:05
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed multi_byte not preset on
+ * 
+ * *****************  Version 16  *****************
+ * User: Phil         Date: 28/01/02   Time: 12:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * short wchar mod
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 3/09/01    Time: 12:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed LCOM not checking SDA attribute
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 23/07/01   Time: 13:27
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SN data parameter mods
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 16/07/01   Time: 17:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Inline copy mods
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 5/07/01    Time: 14:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed to new 'safe-sda' options
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 3/07/01    Time: 17:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Option for alignment based section names
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 27/06/01   Time: 16:52
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Made FP consts in sdata 2 default
+ * 
+ * *****************  Version 9  *****************
+ * User: Dave         Date: 29/05/01   Time: 14:05
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 30/04/01   Time: 15:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Put fp reg saves back to always inline until runtime can be sorted.
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 26/04/01   Time: 17:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Removed '_l' suffix on fpr save runtime names
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 19/04/01   Time: 17:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed definition so that only upto 4 fpregs saved inline in function
+ * entry/exit, else library routine called.
+ * 
+ * *****************  Version 5  *****************
+ * User: Dave         Date: 19/04/01   Time: 12:22
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * changed the way global constructors get called so that now it's the
+ * same as mips
+ * 
+ * *****************  Version 4  *****************
+ * User: Dave         Date: 11/04/01   Time: 17:51
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Load Multiple Restored
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 2/04/01    Time: 11:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Add MASK_MULTIPLE to target definitions
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 30/03/01   Time: 11:18
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Hardwired the correct target override options in for Dolphin
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Small data support types */
 enum rs6000_sdata_type {
   SDATA_NONE,			/* no small data support */
@@ -62,6 +170,13 @@ extern enum rs6000_sdata_type rs6000_sdata;
    (to get around not having conditional compilation in the md file)  */
 #define	TARGET_ELF		1
 
+// SN-Phil: MULTI_BYTE
+#define MULTIBYTE_CHARS 1
+
+//SN Dave
+#define INVOKE__main 1
+//End Dave
+
 /* Note, V.4 no longer uses a normal TOC, so make -mfull-toc, be just
    the same as -mminimal-toc.  */
 #undef	SUBTARGET_SWITCHES
@@ -103,15 +218,30 @@ extern enum rs6000_sdata_type rs6000_sdata;
 /* This is meant to be redefined in the host dependent files */
 #define EXTRA_SUBTARGET_SWITCHES
 
+//SN Dave - we need default char to be signed by default.
+#define DEFAULT_SIGNED_CHAR 1
+
 /* Default ABI to use */
-#define RS6000_ABI_NAME "sysv"
+//SN Sys - Dave - use eabi as target name
+#define RS6000_ABI_NAME "eabi"
 
 /* Strings provided by SUBTARGET_OPTIONS */
 extern const char *rs6000_abi_name;
 extern const char *rs6000_sdata_name;
 
+// SN-Phil: inline struct copy mods
+extern const char *rs6000_inline_copy_str ;
+extern int         rs6000_inline_copy ;
+
+// SN-Phil: sn data mods
+extern const char *rs6000_sndata_str ;
+
+// SN-Phil: inline struct copy mods
+// SN-Phil: SN data areas mods
 #define SUBTARGET_OPTIONS						\
   { "call-",  &rs6000_abi_name},					\
+  { "inline-copy=", &rs6000_inline_copy_str },    \
+  { "sndata=", &rs6000_sndata_str},               \
   { "sdata=", &rs6000_sdata_name}
 
 /* Max # of bytes for variables to automatically be put into the .sdata
@@ -132,6 +262,56 @@ extern int g_switch_set;		/* whether -G xx was passed.  */
    The macro SUBTARGET_OVERRIDE_OPTIONS is provided for subtargets, to
    get control.  */
 
+#define	MASK_MULTIPLE		0x00001000
+#define	MASK_MULTIPLE_SET	0x00002000
+
+
+/* Dave - Hardwire these for dolphin (GameCube) */
+// SN-Phil: inline struct copy mods
+// SN-Phil: sn data mods
+// SN-Phil: dont hard wire multiple if its been set
+#define SUBTARGET_OVERRIDE_OPTIONS					\
+do {									\
+  if (!g_switch_set)							\
+      g_switch_value = SDATA_DEFAULT_SIZE;				\
+  rs6000_sdata = SDATA_EABI; \
+	rs6000_sdata_name = "eabi"; \
+	target_flags |= MASK_EABI;					\
+    if (!TARGET_MULTIPLE_SET) target_flags |= MASK_MULTIPLE;		\
+	rs6000_current_abi = ABI_V4;				\
+  if (rs6000_inline_copy_str == 0)    \
+    rs6000_inline_copy = 24 ;        \
+  else                                \
+  {                        \
+    rs6000_inline_copy = atoi(rs6000_inline_copy_str) ;  \
+    if ( (rs6000_inline_copy % 4) != 0 ) \
+    {     \
+      error ("-minline-copy must be multiple of 4 bytes.");   \
+      rs6000_inline_copy = 0 ;    \
+    } ;    \
+  } ; \
+  if ( rs6000_sndata_str != 0)          \
+  {                                     \
+    int numSNData;                 \
+    numSNData = atoi(rs6000_sndata_str); \
+    if ( numSNData > 0 )                \
+    {                                   \
+      if (numSNData < 30-14)            \
+      {                                 \
+        while ( numSNData > 0 )         \
+        {                               \
+          fixed_regs[13+numSNData] = 1; \
+          numSNData-- ;                 \
+        };                              \
+      }                                 \
+      else                              \
+        error("-msndata must be in range 0..16") ;  \
+    } ;                                 \
+  };                                    \
+}  while (0)
+
+
+#if 0
 #define SUBTARGET_OVERRIDE_OPTIONS					\
 do {									\
   if (!g_switch_set)							\
@@ -262,6 +442,7 @@ do {									\
     flag_pic = 2;							\
 									\
 } while (0)
+#endif
 
 /* Default ABI to compile code for */
 #define DEFAULT_ABI rs6000_current_abi
@@ -276,7 +457,7 @@ do {									\
 #define TARGET_DEFAULT (MASK_POWERPC | MASK_NEW_MNEMONICS)
 
 #undef PROCESSOR_DEFAULT
-#define PROCESSOR_DEFAULT PROCESSOR_PPC601
+#define PROCESSOR_DEFAULT PROCESSOR_PPC750
 
 /* System V.4 uses register 13 as a pointer to the small data area,
    so it is not available to the normal user.  */
@@ -323,7 +504,10 @@ do {									\
 
 /* Define cutoff for using external functions to save floating point.
    Currently on V.4, always use inline stores */
+// SN-Phil: Changed to only do up to 4 fpregs inline, then call library
+// SN-Phil: .. and removed again until runtime can be sorted
 #undef	FP_SAVE_INLINE
+//#define FP_SAVE_INLINE(FIRST_REG) ((FIRST_REG)>=(64-4)&&(FIRST_REG)<64)
 #define FP_SAVE_INLINE(FIRST_REG) ((FIRST_REG) < 64)
 
 /* Don't generate XCOFF debugging information.  */
@@ -366,13 +550,15 @@ do {									\
 #undef	SAVE_FP_PREFIX
 #undef	SAVE_FP_SUFFIX
 #define	SAVE_FP_PREFIX "_savefpr_"
-#define SAVE_FP_SUFFIX "_l"
+// SN-Phil: Rmoved _l suffix
+#define SAVE_FP_SUFFIX ""
 
 /* Prefix and suffix to use to restoring floating point */
 #undef	RESTORE_FP_PREFIX
 #undef	RESTORE_FP_SUFFIX
 #define	RESTORE_FP_PREFIX "_restfpr_"
-#define RESTORE_FP_SUFFIX "_l"
+// SN-Phil: Removed _l suffix
+#define RESTORE_FP_SUFFIX ""
 
 /* Type used for ptrdiff_t, as a string used in a declaration.  */
 #undef	PTRDIFF_TYPE
@@ -383,8 +569,9 @@ do {									\
 #define WCHAR_TYPE "long int"
 
 /* Width of wchar_t in bits.  */
-#undef	WCHAR_TYPE_SIZE
-#define WCHAR_TYPE_SIZE 32
+// SN-Phil: short wchar mod
+#undef WCHAR_TYPE_SIZE
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 /* Make int foo : 8 not cause structures to be aligned to an int boundary */
 
@@ -425,11 +612,11 @@ do {									\
 #undef BSS_SECTION_ASM_OP
 #define BSS_SECTION_ASM_OP	"\t.section\t\".bss\""
 
-#undef INIT_SECTION_ASM_OP
-#define INIT_SECTION_ASM_OP "\t.section\t\".init\",\"ax\""
+/*#undef INIT_SECTION_ASM_OP
+#define INIT_SECTION_ASM_OP "\t.section\t\".init\",\"ax\""*/
 
-#undef FINI_SECTION_ASM_OP
-#define FINI_SECTION_ASM_OP "\t.section\t\".fini\",\"ax\""
+/*#undef FINI_SECTION_ASM_OP
+#define FINI_SECTION_ASM_OP "\t.section\t\".fini\",\"ax\""*/
 
 #define TOC_SECTION_ASM_OP "\t.section\t\".got\",\"aw\""
 
@@ -451,22 +638,58 @@ do {									\
 
 /* Besides the usual ELF sections, we need a toc section.  */
 #undef EXTRA_SECTIONS
-#define EXTRA_SECTIONS in_const, in_ctors, in_dtors, in_toc, in_sdata, in_sdata2, in_sbss, in_init, in_fini
+//#define EXTRA_SECTIONS in_const, in_ctors, in_dtors, in_toc, in_sdata, in_sdata2, in_sbss, in_init, in_fini
 
+#define EXTRA_SECTIONS in_const, in_ctors, in_dtors, in_toc, in_sdata, in_sdata2, in_sbss
+
+// SN-Phil: align-named sections
 #undef EXTRA_SECTION_FUNCTIONS
 #define EXTRA_SECTION_FUNCTIONS						\
   CONST_SECTION_FUNCTION						\
+  CONST_ASECTION_FUNCTION						\
   CTORS_SECTION_FUNCTION						\
   DTORS_SECTION_FUNCTION						\
   TOC_SECTION_FUNCTION							\
   SDATA_SECTION_FUNCTION						\
   SDATA2_SECTION_FUNCTION						\
-  SBSS_SECTION_FUNCTION							\
+  SDATA2_ASECTION_FUNCTION          \
+  SBSS_SECTION_FUNCTION						/*	\
   INIT_SECTION_FUNCTION							\
-  FINI_SECTION_FUNCTION
+  FINI_SECTION_FUNCTION*/
 
 extern void toc_section (), sdata_section (), sdata2_section ();
 extern void sbss_section ();
+// SN-Phil: align-named sections
+extern void const_asection() , sdata2_asection () ;
+
+#undef CONST_SECTION_FUNCTION
+#define CONST_SECTION_FUNCTION						\
+void									\
+const_section ()							\
+{									\
+  if (!USE_CONST_SECTION)						\
+    text_section();							\
+  else if (in_section != in_const)					\
+    {									\
+      fprintf (asm_out_file, "%s\n", CONST_SECTION_ASM_OP);		\
+      in_section = in_const; in_align = 0 ;		\
+    }									\
+}
+
+// SN-Phil: align-named sections
+#define CONST_ASECTION_FUNCTION						\
+void									\
+const_asection (int align)							\
+{									\
+  if (!USE_CONST_SECTION)						\
+    text_section();							\
+  else \
+    if ((in_section != in_const) || (in_align != align))\
+    {									\
+      fprintf (asm_out_file, "\t.section\t\".rodata.lit%d\"\n", align/8);		\
+      in_section = in_const; in_align = align ;	\
+    }									\
+}
 
 #define TOC_SECTION_FUNCTION						\
 void									\
@@ -529,9 +752,21 @@ sdata2_section ()							\
 {									\
   if (in_section != in_sdata2)						\
     {									\
-      in_section = in_sdata2;						\
+      in_section = in_sdata2;	in_align = 0 ;	\
       fprintf (asm_out_file, "%s\n", SDATA2_SECTION_ASM_OP);		\
     }									\
+}
+
+// SN-Phil: align-named sections
+#define SDATA2_ASECTION_FUNCTION						\
+void									\
+sdata2_asection (int align)							\
+{									\
+  if ((in_section != in_sdata2) || (in_align != align)) \
+  {									\
+    in_section = in_sdata2; in_align = align ;	\
+    fprintf (asm_out_file, "\t.section\t\".sdata2.lit%d\",\"a\"\n",align/8);		\
+  }									\
 }
 
 #define SBSS_SECTION_FUNCTION						\
@@ -545,7 +780,35 @@ sbss_section ()								\
     }									\
 }
 
-#define INIT_SECTION_FUNCTION						\
+//Dave - Introduce these ctors/dtors_section's for use in output constructor/destructor
+
+#undef CTORS_SECTION_ASM_OP
+#define CTORS_SECTION_ASM_OP	".section\t.ctors"
+#define CTORS_SECTION_FUNCTION						\
+void									\
+ctors_section ()							\
+{									\
+  if (in_section != in_ctors)						\
+    {									\
+      fprintf (asm_out_file, "%s\n", CTORS_SECTION_ASM_OP);		\
+      in_section = in_ctors;						\
+    }									\
+}
+
+#undef DTORS_SECTION_ASM_OP
+#define DTORS_SECTION_ASM_OP	".section\t.dtors"
+#define DTORS_SECTION_FUNCTION						\
+void									\
+dtors_section ()							\
+{									\
+  if (in_section != in_dtors)						\
+    {									\
+      fprintf (asm_out_file, "%s\n", DTORS_SECTION_ASM_OP);		\
+      in_section = in_dtors;						\
+    }									\
+}
+
+/*#define INIT_SECTION_FUNCTION						\
 void									\
 init_section ()								\
 {									\
@@ -565,7 +828,7 @@ fini_section ()								\
       in_section = in_fini;						\
       fprintf (asm_out_file, "%s\n", FINI_SECTION_ASM_OP);		\
     }									\
-}
+}*/
 
 /* A C statement or statements to switch to the appropriate section
    for output of RTX in mode MODE.  You can assume that RTX is some
@@ -586,8 +849,9 @@ extern void rs6000_select_rtx_section (), rs6000_select_section ();
    or a constant of some sort.  RELOC indicates whether forming
    the initial value of DECL requires link-time relocations.  */
 
+// SN-Phil: align-named sections
 #undef SELECT_SECTION
-#define SELECT_SECTION(DECL,RELOC) rs6000_select_section (DECL, RELOC)
+#define SELECT_SECTION(DECL,RELOC,ALIGN) rs6000_select_section (DECL, RELOC,ALIGN)
 
 /* Return non-zero if this entry is to be written into the constant pool
    in a special way.  We do so if this is a SYMBOL_REF, LABEL_REF or a CONST
@@ -702,10 +966,11 @@ extern int rs6000_pic_labelno;
 #endif
 
 #undef ASM_OUTPUT_ALIGNED_LOCAL
-#define ASM_OUTPUT_ALIGNED_LOCAL(FILE, NAME, SIZE, ALIGN)		\
+// SN-Phil: Added decl and test for SDA attribute
+#define ASM_OUTPUT_ALIGNED_LOCAL(FILE, NAME, SIZE, ALIGN, DECLSDA)		\
 do {									\
   if (rs6000_sdata != SDATA_NONE && (SIZE) > 0				\
-      && (SIZE) <= g_switch_value)					\
+      && (((SIZE) <= g_switch_value) || DECLSDA))					\
     {									\
       sbss_section ();							\
       ASM_OUTPUT_ALIGN (FILE, exact_log2 (ALIGN / BITS_PER_UNIT));	\
@@ -727,10 +992,11 @@ do {									\
 } while (0)
 
 /* Describe how to emit uninitialized external linkage items  */
+// SN-Phil: added declsda to local call
 #define ASM_OUTPUT_ALIGNED_BSS(FILE, DECL, NAME, SIZE, ALIGN)		\
 do {									\
   ASM_GLOBALIZE_LABEL (FILE, NAME);					\
-  ASM_OUTPUT_ALIGNED_LOCAL (FILE, NAME, SIZE, ALIGN);			\
+  ASM_OUTPUT_ALIGNED_LOCAL (FILE, NAME, SIZE, ALIGN, DECL_SDA((DECL)));			\
 } while (0)
 
 /* Switch  Recognition by gcc.c.  Add -G xx support */
@@ -811,7 +1077,7 @@ do {									\
 /* Allow stabs and dwarf, for now, make stabs the default debugging type,
    not dwarf since G++ doesn't support dwarf. */
 #undef	PREFERRED_DEBUGGING_TYPE
-#define PREFERRED_DEBUGGING_TYPE DBX_DEBUG
+#define PREFERRED_DEBUGGING_TYPE DWARF_DEBUG
 
 #define	DBX_DEBUGGING_INFO
 #define	DWARF_DEBUGGING_INFO
@@ -911,6 +1177,8 @@ do {									\
     }									\
 } while (0)
 
+
+//Dave - change init/fini_section to ctors/dtors_section
 #undef ASM_OUTPUT_CONSTRUCTOR
 #define ASM_OUTPUT_CONSTRUCTOR(FILE,NAME)				\
   do {									\
@@ -922,7 +1190,7 @@ do {									\
       }									\
     else								\
       {									\
-	init_section ();						\
+	ctors_section ();						\
 	fputs ("\tbl ", FILE);						\
 	assemble_name (FILE, NAME);					\
       }									\
@@ -942,12 +1210,13 @@ do {									\
       }									\
     else								\
       {									\
-	fini_section ();						\
+	dtors_section ();						\
 	fputs ("\tbl ", FILE);						\
 	assemble_name (FILE, NAME);					\
       }									\
     fputs ("\n", FILE);							\
   } while (0)
+//End Dave
 
 /* But, to make this work, we have to output the stabs for the function
    name *first*...  */

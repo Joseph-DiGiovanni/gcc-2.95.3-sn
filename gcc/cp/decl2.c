@@ -19,6 +19,66 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/decl2.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 14:12 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: decl2.c $
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * byte bool switch
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:01
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * force link once flag
+ * 
+ * *****************  Version 7  *****************
+ * User: Dave         Date: 2/10/02    Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 4/07/02    Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * No static dtors mod
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 19/06/02   Time: 12:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Retro fix from GCC3 to ensure class statics get debug data
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * added anon unions
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Process declarations and symbol lookup for C front end.
    Also constructs types; the standard scalar types at initialization,
@@ -67,35 +127,35 @@ typedef struct priority_info_s {
   int destructions_p;
 } *priority_info;
 
-static tree get_sentry PROTO((tree));
-static void mark_vtable_entries PROTO((tree));
-static void grok_function_init PROTO((tree, tree));
-static int finish_vtable_vardecl PROTO((tree *, void *));
-static int prune_vtable_vardecl PROTO((tree *, void *));
-static int finish_sigtable_vardecl PROTO((tree *, void *));
-static int is_namespace_ancestor PROTO((tree, tree));
-static void add_using_namespace PROTO((tree, tree, int));
-static tree ambiguous_decl PROTO((tree, tree, tree,int));
-static tree build_anon_union_vars PROTO((tree, tree*, int, int));
-static int acceptable_java_type PROTO((tree));
-static void output_vtable_inherit PROTO((tree));
-static void start_objects PROTO((int, int));
-static void finish_objects PROTO((int, int));
-static tree merge_functions PROTO((tree, tree));
-static tree decl_namespace PROTO((tree));
-static tree validate_nonmember_using_decl PROTO((tree, tree *, tree *));
-static void do_nonmember_using_decl PROTO((tree, tree, tree, tree,
-					   tree *, tree *));
-static void start_static_storage_duration_function PROTO((void));
-static int generate_inits_for_priority PROTO((splay_tree_node, void *));
-static void finish_static_storage_duration_function PROTO((void));
-static priority_info get_priority_info PROTO((int));
-static void do_static_initialization PROTO((tree, tree, tree, int));
-static void do_static_destruction PROTO((tree, tree, int));
-static void do_static_initialization_and_destruction PROTO((tree, tree));
-static void generate_ctor_or_dtor_function PROTO((int, int));
+static tree get_sentry (tree);
+static void mark_vtable_entries (tree);
+static void grok_function_init (tree, tree);
+static int finish_vtable_vardecl (tree *, void *);
+static int prune_vtable_vardecl (tree *, void *);
+static int finish_sigtable_vardecl (tree *, void *);
+static int is_namespace_ancestor (tree, tree);
+static void add_using_namespace (tree, tree, int);
+static tree ambiguous_decl (tree, tree, tree,int);
+static tree build_anon_union_vars (tree, tree*, int, int);
+static int acceptable_java_type (tree);
+static void output_vtable_inherit (tree);
+static void start_objects (int, int);
+static void finish_objects (int, int);
+static tree merge_functions (tree, tree);
+static tree decl_namespace (tree);
+static tree validate_nonmember_using_decl (tree, tree *, tree *);
+static void do_nonmember_using_decl (tree, tree, tree, tree,
+					   tree *, tree *);
+static void start_static_storage_duration_function (void);
+static int generate_inits_for_priority (splay_tree_node, void *);
+static void finish_static_storage_duration_function (void);
+static priority_info get_priority_info (int);
+static void do_static_initialization (tree, tree, tree, int);
+static void do_static_destruction (tree, tree, int);
+static void do_static_initialization_and_destruction (tree, tree);
+static void generate_ctor_or_dtor_function (int, int);
 static int generate_ctor_and_dtor_functions_for_priority
-                                  PROTO((splay_tree_node, void *));
+                                  (splay_tree_node, void *);
 extern int current_class_depth;
 
 /* A list of virtual function tables we must make sure to write out.  */
@@ -223,6 +283,10 @@ int warn_long_long = 1;
    has no friends.  */
 
 int warn_ctor_dtor_privacy = 1;
+
+// SN-Phil: Nonzero means no static dtors
+
+int flag_no_static_dtors = 0 ;
 
 /* True if we want to implement vtables using "thunks".
    The default is off.  */
@@ -382,6 +446,9 @@ int flag_this_is_variable;
 
 int write_virtuals;
 
+//SN-Dave : flag_short_wchar
+extern int flag_short_wchar;
+
 /* Nonzero means we should attempt to elide constructors when possible.  */
 
 int flag_elide_constructors = 1;
@@ -397,7 +464,7 @@ int flag_default_inline = 1;
 
 /* Controls whether compiler generates 'type descriptor' that give
    run-time type information.  */
-int flag_rtti = 1;
+int flag_rtti = 0;
 
 /* Nonzero if we wish to output cross-referencing information
    for the GNU class browser.  */
@@ -495,6 +562,8 @@ lang_f_options[] =
   {"short-enums", &flag_short_enums, 1},
   {"short-double", &flag_short_double, 1},
   {"cond-mismatch", &flag_cond_mismatch, 1},
+  //SN-Dave: add -fshort-wchar to C++
+  {"short-wchar", &flag_short_wchar, 1},
   {"asm", &flag_no_asm, 0},
   {"builtin", &flag_no_builtin, 0},
 
@@ -524,6 +593,12 @@ lang_f_options[] =
   {"repo", &flag_use_repository, 1},
   {"rtti", &flag_rtti, 1},
   {"squangle", &flag_do_squangling, 1},
+  // SN-Phil: no static dtors feature
+  {"static-dtors", &flag_no_static_dtors, 0},
+  // SN-Phil: no static dtors feature
+  {"force-link-once", &flag_force_link_once, 1},
+  // SN-Phil: byte bool
+  {"byte-bool", &byte_bools, 1},
   {"stats", &flag_detailed_statistics, 1},
   {"strict-prototype", &flag_strict_prototype, 1},
   {"this-is-variable", &flag_this_is_variable, 1},
@@ -726,6 +801,9 @@ lang_decode_option (argc, argv)
 	warn_nonvdtor = setting;
       else if (!strcmp (p, "extern-inline"))
 	warn_extern_inline = setting;
+//SN-Phil: Warn about promoting doubles
+      else if (!strcmp (p, "promote-doubles"))
+        warn_double_promotion = setting;
       else if (!strcmp (p, "reorder"))
 	warn_reorder = setting;
       else if (!strcmp (p, "synth"))
@@ -893,6 +971,16 @@ grok_x_components (specs)
 
   /* The only case where we need to do anything additional here is an
      anonymous union field, e.g.: `struct S { union { int i; }; };'.  */
+//SN-Dave anon
+  if (t == NULL_TREE || !ANON_AGGR_TYPE_P (t))
+    return;
+
+  fixup_anonymous_aggr (t);
+  finish_member_declaration (build_lang_field_decl (FIELD_DECL,
+						    NULL_TREE,
+						    t));
+
+#if 0
   if (t == NULL_TREE || !ANON_UNION_TYPE_P (t))
     return;
 
@@ -900,6 +988,7 @@ grok_x_components (specs)
   finish_member_declaration (build_lang_field_decl (FIELD_DECL,
 						    NULL_TREE,
 						    t)); 
+#endif
 
   /* Ignore any inline function definitions in the anonymous union
      since an anonymous union may not have function members.  */
@@ -1225,7 +1314,7 @@ delete_sanity (exp, size, doing_vec, use_global_delete)
     }
 
   /* Deleting ptr to void is undefined behaviour [expr.delete/3].  */
-  if (TREE_CODE (TREE_TYPE (type)) == VOID_TYPE)
+  if ( (TREE_CODE (TREE_TYPE (type)) == VOID_TYPE) && pedantic == 1)
     cp_warning ("`%T' is not a pointer-to-object type", type);
   
   /* An array can't have been allocated by new, so complain.  */
@@ -2158,6 +2247,12 @@ build_anon_union_vars (anon_decl, elems, static_p, external_p)
   tree main_decl = NULL_TREE;
   tree field;
 
+   /* Rather than write the code to handle the non-union case,
+      just give an error.  */
+  if (TREE_CODE (type) != UNION_TYPE)
+     error ("anonymous struct not inside named type");
+
+
   for (field = TYPE_FIELDS (type); 
        field != NULL_TREE; 
        field = TREE_CHAIN (field))
@@ -2179,7 +2274,9 @@ build_anon_union_vars (anon_decl, elems, static_p, external_p)
 	cp_pedwarn_at ("protected member `%#D' in anonymous union", field);
 
       if (DECL_NAME (field) == NULL_TREE
-	  && TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+		  //SN-Dave - anon
+	  //&& TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+  	  && ANON_AGGR_TYPE_P (TREE_TYPE (field)))
 	{
 	  decl = build_anon_union_vars (field, elems, static_p, external_p);
 	  if (!decl)
@@ -2211,7 +2308,9 @@ build_anon_union_vars (anon_decl, elems, static_p, external_p)
 	TREE_ASM_WRITTEN (decl) = 1;
       
       if (DECL_NAME (field) == NULL_TREE
-	  && TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+		  //SN-Dave anon
+  	  && ANON_AGGR_TYPE_P (TREE_TYPE (field)))
+	  //&& TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
 	/* The remainder of the processing was already done in the
 	   recursive call.  */
 	continue;
@@ -3318,6 +3417,10 @@ do_static_destruction (decl, sentry, priority)
   rtx new_insns;
   priority_info pi;
 
+  // SN-Phil: test no dtors
+  if ( flag_no_static_dtors )
+    return ;
+  
   /* If we don't need a destructor, there's nothing to do.  */
   if (!TYPE_NEEDS_DESTRUCTOR (TREE_TYPE (decl)))
     return;
@@ -3462,6 +3565,10 @@ generate_ctor_or_dtor_function (constructor_p, priority)
   tree arguments;
   size_t i;
 
+  // SN-Phil:test no dtors
+  if ( flag_no_static_dtors && (!constructor_p))
+    return ; 
+  
   /* We use `I' to indicate initialization and `D' to indicate
      destruction.  */
   if (constructor_p)
@@ -3734,6 +3841,11 @@ finish_file ()
   /* Now, issue warnings about static, but not defined, functions,
      etc.  */
   walk_namespaces (wrapup_globals_for_namespace, /*data=*/&reconsider);
+
+  // SN-Phil: retro-fix from GCC3, ensure statics get debug data
+  if (pending_statics)
+    check_global_declarations (&VARRAY_TREE (pending_statics, 0),
+			       pending_statics_used);
 
   finish_repo ();
 

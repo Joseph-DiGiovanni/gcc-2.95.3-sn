@@ -20,6 +20,27 @@ License along with libiberty; see the file COPYING.LIB.  If
 not, write to the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/libiberty/cplus-dem.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:09 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: cplus-dem.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:09
+ * Created in $/Dolphin/gnu tools/gcc/libiberty
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file exports two functions; cplus_mangle_opname and cplus_demangle.
 
    This file imports xmalloc and xrealloc, which are like malloc and

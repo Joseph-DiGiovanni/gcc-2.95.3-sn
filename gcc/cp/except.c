@@ -21,6 +21,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/except.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: except.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -44,24 +70,24 @@ tree builtin_return_address_fndecl;
 
 /* A couple of backend routines from m88k.c */
 
-static void push_eh_cleanup PROTO((void));
-static tree build_eh_type_type PROTO((tree));
-static tree build_eh_type PROTO((tree));
-static void expand_end_eh_spec PROTO((tree));
-static tree call_eh_info PROTO((void));
-static void push_eh_info PROTO((void));
-static tree get_eh_info PROTO((void));
-static tree get_eh_value PROTO((void));
+static void push_eh_cleanup (void);
+static tree build_eh_type_type (tree);
+static tree build_eh_type (tree);
+static void expand_end_eh_spec (tree);
+static tree call_eh_info (void);
+static void push_eh_info (void);
+static tree get_eh_info (void);
+static tree get_eh_value (void);
 #if 0
-static tree get_eh_type PROTO((void));
-static tree get_eh_caught PROTO((void));
-static tree get_eh_handlers PROTO((void));
+static tree get_eh_type (void);
+static tree get_eh_caught (void);
+static tree get_eh_handlers (void);
 #endif
-static tree do_pop_exception PROTO((void));
-static void process_start_catch_block PROTO((tree, tree));
-static tree build_eh_type_type_ref PROTO((tree));
-static tree build_terminate_handler PROTO((void));
-static tree alloc_eh_object PROTO((tree));
+static tree do_pop_exception (void);
+static void process_start_catch_block (tree, tree);
+static tree build_eh_type_type_ref (tree);
+static tree build_terminate_handler (void);
+static tree alloc_eh_object (tree);
 
 #if 0
 /* This is the startup, and finish stuff per exception table.  */

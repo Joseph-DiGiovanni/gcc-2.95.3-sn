@@ -17,6 +17,27 @@ Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Written by Per Bothner <bothner@cygnus.com>, July 1993.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/scan-decls.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:52 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: scan-decls.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "hconfig.h"
 #include "system.h"
 #include "cpplib.h"

@@ -20,6 +20,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/spew.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: spew.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file is the type analyzer for GNU C++.  To debug it, define SPEW_DEBUG
    when compiling parse.c and spew.c.  */
 
@@ -46,16 +72,16 @@ struct token  {
   YYSTYPE	yylval;
 };
 
-static int do_aggr PROTO((void));
-static int probe_obstack PROTO((struct obstack *, tree, unsigned int));
-static void scan_tokens PROTO((unsigned int));
+static int do_aggr (void);
+static int probe_obstack (struct obstack *, tree, unsigned int);
+static void scan_tokens (unsigned int);
 
 #ifdef SPEW_DEBUG
-static int num_tokens PROTO((void));
-static struct token *nth_token PROTO((int));
-static void add_token PROTO((struct token *));
-static void consume_token PROTO((void));
-static int debug_yychar PROTO((int));
+static int num_tokens (void);
+static struct token *nth_token (int);
+static void add_token (struct token *);
+static void consume_token (void);
+static int debug_yychar (int);
 #endif
 
 /* From lex.c: */

@@ -17,6 +17,77 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/caller-save.c $
+ *
+ *  Last Modified 
+ *  $Date: 6/08/02 10:21 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: caller-save.c $
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 6/08/02    Time: 10:21
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * LN10350 - Fixed caller-save 'forgetting' ps mode regs
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 10/07/02   Time: 11:18
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix to caller save to not abort on large frames when generating PSmode
+ * memref copy
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 21/06/02   Time: 16:54
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added -ps-nodf feature
+ * Fixed caller-save getting save mem mode wrong for ps
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 6/11/01    Time: 17:35
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed abort on PS-mode caller-save scanning 
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 17/05/01   Time: 12:29
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed abort if caller-save activated when optmisation off
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 16/05/01   Time: 16:30
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Improved PS mode caller-save
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 16/05/01   Time: 16:07
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
+// SN-Phil: PS mods
+//
+// This module has quite extensive mods for paired single mode. When 
+// targeting PS mode we generate caller-save for all floating point
+// registers containing PS mode values. However, the standard routines 
+// expect a register only have one save/resore mode. Thus the dirty 
+// 'addon' of PSmode as an extension of the floating point regs caller 
+// saves.
 
 #include "config.h"
 #include "system.h"
@@ -66,6 +137,18 @@ static enum insn_code
 static enum insn_code 
   reg_restore_code[FIRST_PSEUDO_REGISTER][MAX_MOVE_MAX / MIN_UNITS_PER_WORD + 1];
 
+// SN-Phil: PS MODS
+/* We duplicate the save and restore insn code/mem tables here for the special case of
+   saving a PS mode float. GNU really does not like the concept that two cases of the
+   same width data in a register can take two different insns to move. */
+static rtx 
+  ps_regno_save_mem[FIRST_PSEUDO_REGISTER];
+static enum insn_code 
+  ps_reg_save_code[FIRST_PSEUDO_REGISTER];
+static enum insn_code 
+  ps_reg_restore_code[FIRST_PSEUDO_REGISTER];
+
+
 /* Set of hard regs currently residing in save area (during insn scan).  */
 
 static HARD_REG_SET hard_regs_saved;
@@ -82,16 +165,23 @@ static HARD_REG_SET referenced_regs;
    instruction.  */
 static HARD_REG_SET this_insn_sets;
 
+// SN-Phil: PS MODS
+/* Computed by mark_referenced_regs, all PS regs referenced in a given
+   insn.  */
+static HARD_REG_SET ps_regs;
 
-static void mark_set_regs		PROTO((rtx, rtx));
-static void mark_referenced_regs	PROTO((rtx));
-static int insert_save			PROTO((struct insn_chain *, int, int,
-					       HARD_REG_SET *));
-static int insert_restore		PROTO((struct insn_chain *, int, int,
-					       int));
-static void insert_one_insn		PROTO((struct insn_chain *, int,
-					       enum insn_code, rtx));
+
+static void mark_set_regs		(rtx, rtx);
+static void mark_referenced_regs	(rtx);
+static int insert_save			(struct insn_chain *, int, int,
+					       HARD_REG_SET *);
+static int insert_restore		(struct insn_chain *, int, int,
+					       int);
+static void insert_one_insn		(struct insn_chain *, int,
+					       enum insn_code, rtx);
 
+
+
 /* Initialize for caller-save.
 
    Look at all the hard registers that are used by a call and for which
@@ -100,7 +190,12 @@ static void insert_one_insn		PROTO((struct insn_chain *, int,
    Ensure that we can find a mode to save the register and that there is a 
    simple insn to save and restore the register.  This latter check avoids
    problems that would occur if we tried to save the MQ register of some
-   machines directly into memory.  */
+   machines directly into memory.  
+
+   SN-Phil: PS MODS
+
+   For PS mode compilations we flag all floating-point regs as call_used for
+   this init (but only PS outside 'call_used_regs' are later saved. */
 
 void
 init_caller_save ()
@@ -116,22 +211,35 @@ init_caller_save ()
      we can't have the register live over calls.  */
 
   for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
+  {
+    if (    (call_used_regs[i] || (TARGET_PS_CALLSAVE && FP_REGNO_P(i)))
+         && (!call_fixed_regs[i]) )
     {
-      if (call_used_regs[i] && ! call_fixed_regs[i])
-	{
-	  for (j = 1; j <= MOVE_MAX_WORDS; j++)
-	    {
-	      regno_save_mode[i][j] = HARD_REGNO_CALLER_SAVE_MODE (i, j);
-	      if (regno_save_mode[i][j] == VOIDmode && j == 1)
-		{
-		  call_fixed_regs[i] = 1;
-		  SET_HARD_REG_BIT (call_fixed_reg_set, i);
-		}
-	    }
-	}
-      else
-	regno_save_mode[i][1] = VOIDmode;
+      for (j = 1; j <= MOVE_MAX_WORDS; j++)
+      {
+        regno_save_mode[i][j] = HARD_REGNO_CALLER_SAVE_MODE (i, j);
+
+        // SN-Phil: BUG WITH PPC REGISTER MODE IMPLEMENTATION
+        // The PPC back end declares that FP regs can also contain DImode. This causes
+        // the line above to find DImode as compatible with the FP regs. However later 
+        // when the insns fail the contraints, we ended up setting all caller-save FP
+        // regs as 'fixed'. This prevents any usage of caller-save mode on the PPC.
+        // The kludge below hardwires the FP regs back into a floating point mode as
+        // touching the 'DImode'ness of them in the backend has broken too many things in 
+        // the past.
+        if ( FP_REGNO_P(i) && (regno_save_mode[i][j]==DImode) )
+          regno_save_mode[i][j] = DFmode ;
+
+        if (regno_save_mode[i][j] == VOIDmode && j == 1)
+        {
+          call_fixed_regs[i] = 1;
+          SET_HARD_REG_BIT (call_fixed_reg_set, i);
+        } ;
+      }
     }
+    else
+      regno_save_mode[i][1] = VOIDmode;
+  }
 
   /* The following code tries to approximate the conditions under which
      we can easily save and restore a register without scratch registers or
@@ -154,17 +262,17 @@ init_caller_save ()
   addr_reg = gen_rtx_REG (Pmode, i);
 
   for (offset = 1 << (HOST_BITS_PER_INT / 2); offset; offset >>= 1)
-    {
-      address = gen_rtx_PLUS (Pmode, addr_reg, GEN_INT (offset));
+  {
+    address = gen_rtx_PLUS (Pmode, addr_reg, GEN_INT (offset));
 
-      for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
-	if (regno_save_mode[i][1] != VOIDmode
-	  && ! strict_memory_address_p (regno_save_mode[i][1], address))
-	  break;
+    for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
+    if (regno_save_mode[i][1] != VOIDmode
+      && ! strict_memory_address_p (regno_save_mode[i][1], address))
+      break;
 
-      if (i == FIRST_PSEUDO_REGISTER)
-	break;
-    }
+    if (i == FIRST_PSEUDO_REGISTER)
+      break;
+  }
 
   /* If we didn't find a valid address, we must use register indirect.  */
   if (offset == 0)
@@ -178,39 +286,54 @@ init_caller_save ()
   for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
     for (j = 1; j <= MOVE_MAX_WORDS; j++)
       if (regno_save_mode[i][j] != VOIDmode)
+      {
+        rtx mem = gen_rtx_MEM (regno_save_mode[i][j], address);
+        rtx reg = gen_rtx_REG (regno_save_mode[i][j], i);
+        rtx savepat = gen_rtx_SET (VOIDmode, mem, reg);
+        rtx restpat = gen_rtx_SET (VOIDmode, reg, mem);
+        rtx saveinsn = emit_insn (savepat);
+        rtx restinsn = emit_insn (restpat);
+        int ok;
+
+        reg_save_code[i][j] = recog_memoized (saveinsn);
+        reg_restore_code[i][j] = recog_memoized (restinsn);
+
+        /* Now extract both insns and see if we can meet their
+           constraints.  */
+        ok = (reg_save_code[i][j] != (enum insn_code)-1
+           && reg_restore_code[i][j] != (enum insn_code)-1);
+        if (ok)
         {
-	  rtx mem = gen_rtx_MEM (regno_save_mode[i][j], address);
-	  rtx reg = gen_rtx_REG (regno_save_mode[i][j], i);
-	  rtx savepat = gen_rtx_SET (VOIDmode, mem, reg);
-	  rtx restpat = gen_rtx_SET (VOIDmode, reg, mem);
-	  rtx saveinsn = emit_insn (savepat);
-	  rtx restinsn = emit_insn (restpat);
-	  int ok;
+          extract_insn (saveinsn);
+          ok = constrain_operands (1);
+          extract_insn (restinsn);
+          ok &= constrain_operands (1);
+        }
+  
+        // SN-Phil: PS MODS, we now create a duplicate set of insns for PSmode
+        // (we assume constraints are ok)
+        if (TARGET_PS_CALLSAVE && FP_REGNO_P(i))
+        {
+          mem = gen_rtx_MEM (PSmode, address);
+          reg = gen_rtx_REG (PSmode, i);
+          savepat = gen_rtx_SET (VOIDmode, mem, reg);
+          restpat = gen_rtx_SET (VOIDmode, reg, mem);
+          saveinsn = emit_insn (savepat);
+          restinsn = emit_insn (restpat);
 
-	  reg_save_code[i][j] = recog_memoized (saveinsn);
-	  reg_restore_code[i][j] = recog_memoized (restinsn);
+          ps_reg_save_code[i] = recog_memoized (saveinsn);
+          ps_reg_restore_code[i] = recog_memoized (restinsn);
+        } ;
 
-	  /* Now extract both insns and see if we can meet their
-             constraints.  */
-	  ok = (reg_save_code[i][j] != (enum insn_code)-1
-		&& reg_restore_code[i][j] != (enum insn_code)-1);
-	  if (ok)
-	    {
-	      extract_insn (saveinsn);
-	      ok = constrain_operands (1);
-	      extract_insn (restinsn);
-	      ok &= constrain_operands (1);
-	    }
-
-	  if (! ok)
-	    {
-	      regno_save_mode[i][j] = VOIDmode;
-	      if (j == 1)
-		{
-		  call_fixed_regs[i] = 1;
-		  SET_HARD_REG_BIT (call_fixed_reg_set, i);
-		}
-	    }
+        if (! ok)
+        {
+          regno_save_mode[i][j] = VOIDmode;
+          if (j == 1)
+          {
+            call_fixed_regs[i] = 1;
+            SET_HARD_REG_BIT (call_fixed_reg_set, i);
+          }
+        }
       }
 
   end_sequence ();
@@ -261,70 +384,90 @@ setup_save_areas ()
   /* Find and record all call-used hard-registers in this function.  */
   CLEAR_HARD_REG_SET (hard_regs_used);
   for (i = FIRST_PSEUDO_REGISTER; i < max_regno; i++)
+  {
     if (reg_renumber[i] >= 0 && REG_N_CALLS_CROSSED (i) > 0)
-      {
-	int regno = reg_renumber[i];
-	int endregno 
-	  = regno + HARD_REGNO_NREGS (regno, GET_MODE (regno_reg_rtx[i]));
-	int nregs = endregno - regno;
+    {
+      int regno = reg_renumber[i];
+      int endregno = regno + HARD_REGNO_NREGS (regno, GET_MODE (regno_reg_rtx[i]));
+      int nregs = endregno - regno;
 
-	for (j = 0; j < nregs; j++)
-	  {
-	    if (call_used_regs[regno+j]) 
-	      SET_HARD_REG_BIT (hard_regs_used, regno+j);
-	  }
+      for (j = 0; j < nregs; j++)
+      {
+// SN-Phil: PS MODS
+        if (call_used_regs[regno+j] || (TARGET_PS_CALLSAVE && FP_REGNO_P(regno+j)) )
+          SET_HARD_REG_BIT (hard_regs_used, regno+j);
       }
+    }
+  } ;
 
   /* Now run through all the call-used hard-registers and allocate
      space for them in the caller-save area.  Try to allocate space
      in a manner which allows multi-register saves/restores to be done.  */
 
   for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
+  {
     for (j = MOVE_MAX_WORDS; j > 0; j--)
+    {
+      int do_save = 1;
+
+      /* If no mode exists for this size, try another.  Also break out
+         if we have already saved this hard register.  */
+      if (regno_save_mode[i][j] == VOIDmode || regno_save_mem[i][1] != 0)
+        continue;
+
+      /* See if any register in this group has been saved.  */
+      for (k = 0; k < j; k++)
       {
-	int do_save = 1;
+        if (regno_save_mem[i + k][1])
+        {
+          do_save = 0;
+          break;
+        }
+      } ;
+      if (! do_save)
+        continue;
 
-	/* If no mode exists for this size, try another.  Also break out
-	   if we have already saved this hard register.  */
-	if (regno_save_mode[i][j] == VOIDmode || regno_save_mem[i][1] != 0)
-	  continue;
+      for (k = 0; k < j; k++)
+      {
+        if (! TEST_HARD_REG_BIT (hard_regs_used, i + k))
+        {
+          do_save = 0;
+          break;
+        }
+      } ;
+      if (! do_save)
+        continue;
 
-	/* See if any register in this group has been saved.  */
-	for (k = 0; k < j; k++)
-	  if (regno_save_mem[i + k][1])
-	    {
-	      do_save = 0;
-	      break;
-	    }
-	if (! do_save)
-	  continue;
+      /* We have found an acceptable mode to store in.  */
+      regno_save_mem[i][j]
+        = assign_stack_local (regno_save_mode[i][j],
+                              GET_MODE_SIZE (regno_save_mode[i][j]), 0);
 
-	for (k = 0; k < j; k++)
-	  if (! TEST_HARD_REG_BIT (hard_regs_used, i + k))
-	    {
-	      do_save = 0;
-	      break;
-	    }
-	if (! do_save)
-	  continue;
+      // SN-Phil: PS mods
+      if (TARGET_PS_CALLSAVE && FP_REGNO_P(i))
+      {
+        // create a duplicate save for possible ps mode regs
+        // (cant call change_address here as it aborts on reload in progress and ps offset too large
+        // and we might not even be using this reference 
+//      ps_regno_save_mem[i] = change_address(regno_save_mem[i][j],PSmode,0) ;
+        ps_regno_save_mem[i] = gen_rtx_MEM (PSmode, XEXP (regno_save_mem[i][j], 0));
+        RTX_UNCHANGING_P (ps_regno_save_mem[i]) = RTX_UNCHANGING_P (regno_save_mem[i][j]);
+        MEM_COPY_ATTRIBUTES (ps_regno_save_mem[i], regno_save_mem[i][j]);
+      } ;
 
-	/* We have found an acceptable mode to store in.  */
-	regno_save_mem[i][j]
-	  = assign_stack_local (regno_save_mode[i][j],
-				GET_MODE_SIZE (regno_save_mode[i][j]), 0);
+      /* Setup single word save area just in case...  */
+      for (k = 0; k < j; k++)
+      {
+        /* This should not depend on WORDS_BIG_ENDIAN.
+           The order of words in regs is the same as in memory.  */
+        rtx temp = gen_rtx_MEM (regno_save_mode[i+k][1], 
+                                XEXP (regno_save_mem[i][j], 0));
 
-	/* Setup single word save area just in case...  */
-	for (k = 0; k < j; k++)
-	  {
-	    /* This should not depend on WORDS_BIG_ENDIAN.
-	       The order of words in regs is the same as in memory.  */
-	    rtx temp = gen_rtx_MEM (regno_save_mode[i+k][1], 
-				    XEXP (regno_save_mem[i][j], 0));
-
-	    regno_save_mem[i+k][1] 
-	      = adj_offsettable_operand (temp, k * UNITS_PER_WORD);
-	  }
+        regno_save_mem[i+k][1] 
+          = adj_offsettable_operand (temp, k * UNITS_PER_WORD);
       }
+    }
+  } ;
 }
 
 /* Find the places where hard regs are live across calls and save them.  */
@@ -334,130 +477,146 @@ save_call_clobbered_regs ()
   struct insn_chain *chain, *next;
 
   CLEAR_HARD_REG_SET (hard_regs_saved);
+  // SN-Phil: PS MODS
+  CLEAR_HARD_REG_SET (ps_regs) ;
   n_regs_saved = 0;
 
   for (chain = reload_insn_chain; chain != 0; chain = next)
+  {
+    rtx insn = chain->insn;
+    enum rtx_code code = GET_CODE (insn);
+
+    next = chain->next;
+
+    if (chain->is_caller_save_insn)
+      abort ();
+
+    if (GET_RTX_CLASS (code) == 'i')
     {
-      rtx insn = chain->insn;
-      enum rtx_code code = GET_CODE (insn);
+      /* If some registers have been saved, see if INSN references
+         any of them.  We must restore them before the insn if so.  */
 
-      next = chain->next;
+      if (n_regs_saved)
+      {
+        int regno;
 
-      if (chain->is_caller_save_insn)
-	abort ();
+        if (code == JUMP_INSN)
+        /* Restore all registers if this is a JUMP_INSN.  */
+          COPY_HARD_REG_SET (referenced_regs, hard_regs_saved);
+        else
+        {
+          CLEAR_HARD_REG_SET (referenced_regs);
+          mark_referenced_regs (PATTERN (insn));
+          AND_HARD_REG_SET (referenced_regs, hard_regs_saved);
+        }
 
-      if (GET_RTX_CLASS (code) == 'i')
-	{
-	  /* If some registers have been saved, see if INSN references
-	     any of them.  We must restore them before the insn if so.  */
+        for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+          if (TEST_HARD_REG_BIT (referenced_regs, regno))
+            regno += insert_restore (chain, 1, regno, MOVE_MAX_WORDS);
+      }
 
-	  if (n_regs_saved)
-	    {
-	      int regno;
+      // SN-Phil: PS MODS
+      if (TARGET_PS_CALLSAVE)
+        note_stores (PATTERN (insn), mark_set_regs);  // accumulate PS mode regs
 
-	      if (code == JUMP_INSN)
-		/* Restore all registers if this is a JUMP_INSN.  */
-		COPY_HARD_REG_SET (referenced_regs, hard_regs_saved);
-	      else
-		{
-		  CLEAR_HARD_REG_SET (referenced_regs);
-		  mark_referenced_regs (PATTERN (insn));
-		  AND_HARD_REG_SET (referenced_regs, hard_regs_saved);
-		}
+      if (code == CALL_INSN)
+      {
+        rtx x;
+        int regno, nregs;
+        HARD_REG_SET hard_regs_to_save;
 
-	      for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
-		if (TEST_HARD_REG_BIT (referenced_regs, regno))
-		  regno += insert_restore (chain, 1, regno, MOVE_MAX_WORDS);
-	    }
+        /* Use the register life information in CHAIN to compute which
+           regs are live before the call.  */
+        REG_SET_TO_HARD_REG_SET (hard_regs_to_save, chain->live_before);
+        compute_use_by_pseudos (&hard_regs_to_save, chain->live_before);
 
-	  if (code == CALL_INSN)
-	    {
-	      rtx x;
-	      int regno, nregs;
-	      HARD_REG_SET hard_regs_to_save;
+        /* Record all registers set in this call insn.  These don't need
+           to be saved.  */
+        CLEAR_HARD_REG_SET (this_insn_sets);
+        note_stores (PATTERN (insn), mark_set_regs);
 
-	      /* Use the register life information in CHAIN to compute which
-		 regs are live before the call.  */
-	      REG_SET_TO_HARD_REG_SET (hard_regs_to_save, chain->live_before);
-	      compute_use_by_pseudos (&hard_regs_to_save, chain->live_before);
+        /* Compute which hard regs must be saved before this call.  */
+        AND_COMPL_HARD_REG_SET (hard_regs_to_save, call_fixed_reg_set);
+        AND_COMPL_HARD_REG_SET (hard_regs_to_save, this_insn_sets);
+        AND_COMPL_HARD_REG_SET (hard_regs_to_save, hard_regs_saved);
+        // SN-Phil: PS MODS
+        if (TARGET_PS_CALLSAVE)    // include all PS FP regs in call used
+        {
+          HARD_REG_SET call_used_and_ps_reg_set ;
+          COPY_HARD_REG_SET(call_used_and_ps_reg_set,call_used_reg_set) ;
+          IOR_HARD_REG_SET(call_used_and_ps_reg_set,ps_regs) ;
+          AND_HARD_REG_SET (hard_regs_to_save, call_used_and_ps_reg_set);
+        }
+        else    // just call used
+        {
+          AND_HARD_REG_SET (hard_regs_to_save, call_used_reg_set);
+        } ;
 
-	      /* Record all registers set in this call insn.  These don't need
-		 to be saved.  */
-	      CLEAR_HARD_REG_SET (this_insn_sets);
-	      note_stores (PATTERN (insn), mark_set_regs);
+        /* Registers used for function parameters need not be saved.  */
+        for (x = CALL_INSN_FUNCTION_USAGE (insn); x != 0; x = XEXP (x, 1))
+        {
+          rtx y;
 
-	      /* Compute which hard regs must be saved before this call.  */
-	      AND_COMPL_HARD_REG_SET (hard_regs_to_save, call_fixed_reg_set);
-	      AND_COMPL_HARD_REG_SET (hard_regs_to_save, this_insn_sets);
-	      AND_COMPL_HARD_REG_SET (hard_regs_to_save, hard_regs_saved);
-	      AND_HARD_REG_SET (hard_regs_to_save, call_used_reg_set);
+          if (GET_CODE (XEXP (x, 0)) != USE)
+            continue;
+          y = XEXP (XEXP (x, 0), 0);
+          if (GET_CODE (y) != REG)
+            abort ();
+          regno = REGNO (y);
+          if (REGNO (y) >= FIRST_PSEUDO_REGISTER)
+            abort ();
+          nregs = HARD_REGNO_NREGS (regno, GET_MODE (y));
+          while (nregs-- > 0)
+            CLEAR_HARD_REG_BIT (hard_regs_to_save, regno + nregs);
+        }
 
-	      /* Registers used for function parameters need not be saved.  */
-	      for (x = CALL_INSN_FUNCTION_USAGE (insn); x != 0;
-		   x = XEXP (x, 1))
-		{
-		  rtx y;
+        /* Neither do registers for which we find a death note.  */
+        for (x = REG_NOTES (insn); x != 0; x = XEXP (x, 1))
+        {
+          rtx y = XEXP (x, 0);
 
-		  if (GET_CODE (XEXP (x, 0)) != USE)
-		    continue;
-		  y = XEXP (XEXP (x, 0), 0);
-		  if (GET_CODE (y) != REG)
-		    abort ();
-		  regno = REGNO (y);
-		  if (REGNO (y) >= FIRST_PSEUDO_REGISTER)
-		    abort ();
-		  nregs = HARD_REGNO_NREGS (regno, GET_MODE (y));
-		  while (nregs-- > 0)
-		    CLEAR_HARD_REG_BIT (hard_regs_to_save, regno + nregs);
-		}
+          if (REG_NOTE_KIND (x) != REG_DEAD)
+            continue;
+          if (GET_CODE (y) != REG)
+            abort ();
+          regno = REGNO (y);
 
-	      /* Neither do registers for which we find a death note.  */
-	      for (x = REG_NOTES (insn); x != 0; x = XEXP (x, 1))
-		{
-		  rtx y = XEXP (x, 0);
+          if (regno >= FIRST_PSEUDO_REGISTER)
+            regno = reg_renumber[regno];
+          if (regno < 0)
+            continue;
+          nregs = HARD_REGNO_NREGS (regno, GET_MODE (y));
+          while (nregs-- > 0)
+            CLEAR_HARD_REG_BIT (hard_regs_to_save, regno + nregs);		  
+        }
 
-		  if (REG_NOTE_KIND (x) != REG_DEAD)
-		    continue;
-		  if (GET_CODE (y) != REG)
-		    abort ();
-		  regno = REGNO (y);
+        for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+          if (TEST_HARD_REG_BIT (hard_regs_to_save, regno))
+            regno += insert_save (chain, 1, regno, &hard_regs_to_save);
 
-		  if (regno >= FIRST_PSEUDO_REGISTER)
-		    regno = reg_renumber[regno];
-		  if (regno < 0)
-		    continue;
-		  nregs = HARD_REGNO_NREGS (regno, GET_MODE (y));
-		  while (nregs-- > 0)
-		    CLEAR_HARD_REG_BIT (hard_regs_to_save, regno + nregs);		  
-		}
-		
-	      for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
-		if (TEST_HARD_REG_BIT (hard_regs_to_save, regno))
-		  regno += insert_save (chain, 1, regno, &hard_regs_to_save);
+        /* Must recompute n_regs_saved.  */
+        n_regs_saved = 0;
+        for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+          if (TEST_HARD_REG_BIT (hard_regs_saved, regno))
+            n_regs_saved++;
+      }
+    }
 
-	      /* Must recompute n_regs_saved.  */
-	      n_regs_saved = 0;
-	      for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
-		if (TEST_HARD_REG_BIT (hard_regs_saved, regno))
-		  n_regs_saved++;
-	    }
-	}
+    if (chain->next == 0 || chain->next->block > chain->block)
+    {
+      int regno;
+      /* At the end of the basic block, we must restore any registers that
+         remain saved.  If the last insn in the block is a JUMP_INSN, put
+         the restore before the insn, otherwise, put it after the insn.  */
 
-      if (chain->next == 0 || chain->next->block > chain->block)
-	{
-	  int regno;
-	  /* At the end of the basic block, we must restore any registers that
-	     remain saved.  If the last insn in the block is a JUMP_INSN, put
-	     the restore before the insn, otherwise, put it after the insn.  */
-
-	  if (n_regs_saved)
-	    for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
-	      if (TEST_HARD_REG_BIT (hard_regs_saved, regno))
-		regno += insert_restore (chain, GET_CODE (insn) == JUMP_INSN,
-					 regno, MOVE_MAX_WORDS);
-	}
-    }  
-}
+      if (n_regs_saved)
+        for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+          if (TEST_HARD_REG_BIT (hard_regs_saved, regno))
+            regno += insert_restore ( chain, GET_CODE (insn) == JUMP_INSN,
+                                      regno, MOVE_MAX_WORDS);
+    }
+  }
+} ;
 
 /* Here from note_stores when an insn stores a value in a register.
    Set the proper bit or bits in this_insn_sets.  All pseudos that have
@@ -485,7 +644,14 @@ mark_set_regs (reg, setter)
   endregno = regno + HARD_REGNO_NREGS (regno, mode);
 
   for (i = regno; i < endregno; i++)
+  {
     SET_HARD_REG_BIT (this_insn_sets, i);
+    // SN-Phil: PS MODS
+    if ( TARGET_PS_CALLSAVE && mode == PSmode)
+      SET_HARD_REG_BIT (ps_regs, i) ;
+    else
+      CLEAR_HARD_REG_BIT(ps_regs, i) ;
+  } ;
 }
 
 /* Walk X and record all referenced registers in REFERENCED_REGS.  */
@@ -500,51 +666,60 @@ mark_referenced_regs (x)
   if (code == SET)
     mark_referenced_regs (SET_SRC (x));
   if (code == SET || code == CLOBBER)
-    {
-      x = SET_DEST (x);
-      code = GET_CODE (x);
-      if (code == REG || code == PC || code == CC0
-	  || (code == SUBREG && GET_CODE (SUBREG_REG (x)) == REG))
-	return;
-    }
+  {
+    x = SET_DEST (x);
+    code = GET_CODE (x);
+    if (code == REG || code == PC || code == CC0
+    || (code == SUBREG && GET_CODE (SUBREG_REG (x)) == REG))
+      return;
+  }
   if (code == MEM || code == SUBREG)
-    {
-      x = XEXP (x, 0);
-      code = GET_CODE (x);
-    }
+  {
+    x = XEXP (x, 0);
+    code = GET_CODE (x);
+  }
 
   if (code == REG)
-    {
-      int regno = REGNO (x);
-      int hardregno = (regno < FIRST_PSEUDO_REGISTER ? regno
-		       : reg_renumber[regno]);
+  {
+    int regno = REGNO (x);
+    int hardregno = (regno < FIRST_PSEUDO_REGISTER ? regno : reg_renumber[regno]);
+    // SN-Phil: PS MODS
+    enum machine_mode regmode = GET_MODE(x) ;
 
-      if (hardregno >= 0)
-	{
-	  int nregs = HARD_REGNO_NREGS (hardregno, GET_MODE (x));
-	  while (nregs-- > 0)
-	    SET_HARD_REG_BIT (referenced_regs, hardregno + nregs);
-	}
-      /* If this is a pseudo that did not get a hard register, scan its
-	 memory location, since it might involve the use of another
-	 register, which might be saved.  */
-      else if (reg_equiv_mem[regno] != 0)
-	mark_referenced_regs (XEXP (reg_equiv_mem[regno], 0));
-      else if (reg_equiv_address[regno] != 0)
-	mark_referenced_regs (reg_equiv_address[regno]);
-      return;
+    if (hardregno >= 0)
+    {
+      int nregs = HARD_REGNO_NREGS (hardregno, GET_MODE (x));
+      while (nregs-- > 0)
+      {
+        SET_HARD_REG_BIT (referenced_regs, hardregno + nregs);
+        // SN-Phil: PS MODS
+        if (TARGET_PS_CALLSAVE && regmode == PSmode)  // if its a PSmode, flag it
+          SET_HARD_REG_BIT (ps_regs, hardregno + nregs) ;
+        else
+          CLEAR_HARD_REG_BIT(ps_regs, hardregno + nregs) ;
+      } ;
     }
+    /* If this is a pseudo that did not get a hard register, scan its
+       memory location, since it might involve the use of another
+       register, which might be saved.  */
+    else if (reg_equiv_mem[regno] != 0)
+      mark_referenced_regs (XEXP (reg_equiv_mem[regno], 0));
+    else if (reg_equiv_address[regno] != 0)
+      mark_referenced_regs (reg_equiv_address[regno]);
+    return;
+  }
 
   fmt = GET_RTX_FORMAT (code);
   for (i = GET_RTX_LENGTH (code) - 1; i >= 0; i--)
-    {
-      if (fmt[i] == 'e')
-	mark_referenced_regs (XEXP (x, i));
-      else if (fmt[i] == 'E')
-	for (j = XVECLEN (x, i) - 1; j >= 0; j--)
-	  mark_referenced_regs (XVECEXP (x, i, j));
-    }
+  {
+    if (fmt[i] == 'e')
+      mark_referenced_regs (XEXP (x, i));
+    else if (fmt[i] == 'E')
+      for (j = XVECLEN (x, i) - 1; j >= 0; j--)
+        mark_referenced_regs (XVECEXP (x, i, j));
+  }
 }
+
 
 /* Insert a sequence of insns to restore.  Place these insns in front of
    CHAIN if BEFORE_P is nonzero, behind the insn otherwise.  MAXRESTORE is
@@ -579,46 +754,61 @@ insert_restore (chain, before_p, regno, maxrestore)
      step in debugging such problems.  */
 
   if (regno_save_mem[regno][1] == 0)
-    abort ();
+    if (TARGET_PS_CALLSAVE)
+      return 0 ;
+    else
+      abort ();
 
   /* Get the pattern to emit and update our status.
 
      See if we can restore `maxrestore' registers at once.  Work
      backwards to the single register case.  */
   for (i = maxrestore; i > 0; i--)
+  {
+    int j, k;
+    int ok = 1;
+
+    if (regno_save_mem[regno][i] == 0)
+      continue;
+
+    for (j = 0; j < i; j++)
+      if (! TEST_HARD_REG_BIT (hard_regs_saved, regno + j))
+      {
+        ok = 0;
+        break;
+      }
+    /* Must do this one restore at a time */
+    if (! ok)
+      continue;
+
+    // SN-Phil: PS MODS
+    if ( TARGET_PS_CALLSAVE && TEST_HARD_REG_BIT(ps_regs,regno) )
     {
-      int j, k;
-      int ok = 1;
-
-      if (regno_save_mem[regno][i] == 0)
-	continue;
-
-      for (j = 0; j < i; j++)
-	if (! TEST_HARD_REG_BIT (hard_regs_saved, regno + j))
-	  {
-	    ok = 0;
-	    break;
-	  }
-      /* Must do this one restore at a time */
-      if (! ok)
-	continue;
-
       pat = gen_rtx_SET (VOIDmode,
-			 gen_rtx_REG (GET_MODE (regno_save_mem[regno][i]), 
-				      regno), 
-			 regno_save_mem[regno][i]);
-      code = reg_restore_code[regno][i];
-
-      /* Clear status for all registers we restored.  */
-      for (k = 0; k < i; k++)
-	{
-	  CLEAR_HARD_REG_BIT (hard_regs_saved, regno + k);
-	  n_regs_saved--;
-	}
-
-      numregs = i;
-      break;
+                         gen_rtx_REG (PSmode, 
+                         regno), 
+                         ps_regno_save_mem[regno]);
+      code = ps_reg_restore_code[regno] ;
     }
+    else    // not PSmode
+    {
+      pat = gen_rtx_SET (VOIDmode,
+                         gen_rtx_REG (GET_MODE (regno_save_mem[regno][i]), 
+                         regno), 
+                         regno_save_mem[regno][i]);
+      code = reg_restore_code[regno][i];
+    }
+
+    /* Clear status for all registers we restored.  */
+    for (k = 0; k < i; k++)
+    {
+      CLEAR_HARD_REG_BIT (hard_regs_saved, regno + k);
+      n_regs_saved--;
+    }
+
+    numregs = i;
+    break;
+  }
 
   insert_one_insn (chain, before_p, code, pat);
 
@@ -646,45 +836,58 @@ insert_save (chain, before_p, regno, to_save)
      for this common case and abort here instead.  This will remove one
      step in debugging such problems.  */
 
+  // SN-Phil: This is now legal for PS_MODE
   if (regno_save_mem[regno][1] == 0)
-    abort ();
+    if (TARGET_PS_CALLSAVE)
+      return 0 ;
+    else
+      abort ();
 
   /* Get the pattern to emit and update our status.
 
      See if we can save several registers with a single instruction.  
      Work backwards to the single register case.  */
   for (i = MOVE_MAX_WORDS; i > 0; i--)
+  {
+    int j, k;
+    int ok = 1;
+    if (regno_save_mem[regno][i] == 0)
+      continue;
+
+    for (j = 0; j < i; j++)
+      if (! TEST_HARD_REG_BIT (*to_save, regno + j))
+      {
+        ok = 0;
+        break;
+      }
+    /* Must do this one save at a time */
+    if (! ok)
+      continue;
+
+    // SN-Phil: PS MODS   
+    if ( TEST_HARD_REG_BIT(ps_regs,regno) )
     {
-      int j, k;
-      int ok = 1;
-      if (regno_save_mem[regno][i] == 0)
-	continue;
-
-      for (j = 0; j < i; j++)
-	if (! TEST_HARD_REG_BIT (*to_save, regno + j))
-	  {
-	    ok = 0;
-	    break;
-	  }
-      /* Must do this one save at a time */
-      if (! ok)
-	continue;
-
-      pat = gen_rtx_SET (VOIDmode, regno_save_mem[regno][i],
-			 gen_rtx_REG (GET_MODE (regno_save_mem[regno][i]),
-				      regno));
-      code = reg_save_code[regno][i];
-
-      /* Set hard_regs_saved for all the registers we saved.  */
-      for (k = 0; k < i; k++)
-	{
-	  SET_HARD_REG_BIT (hard_regs_saved, regno + k);
-	  n_regs_saved++;
-	}
-
-      numregs = i;
-      break;
+      pat = gen_rtx_SET (VOIDmode, ps_regno_save_mem[regno],
+                         gen_rtx_REG (PSmode,regno));
+      code = ps_reg_save_code[regno];
     }
+    else  // not PSmode
+    {
+      pat = gen_rtx_SET (VOIDmode, regno_save_mem[regno][i],
+                         gen_rtx_REG (GET_MODE (regno_save_mem[regno][i]),regno));
+      code = reg_save_code[regno][i];
+    }
+
+    /* Set hard_regs_saved for all the registers we saved.  */
+    for (k = 0; k < i; k++)
+    {
+      SET_HARD_REG_BIT (hard_regs_saved, regno + k);
+      n_regs_saved++;
+    }
+
+    numregs = i;
+    break;
+  }
 
   insert_one_insn (chain, before_p, code, pat);
 
@@ -718,38 +921,38 @@ insert_one_insn (chain, before_p, code, pat)
 
   new = new_insn_chain ();
   if (before_p)
-    {
-      new->prev = chain->prev;
-      if (new->prev != 0)
-	new->prev->next = new;
-      else
-	reload_insn_chain = new;
+  {
+    new->prev = chain->prev;
+    if (new->prev != 0)
+      new->prev->next = new;
+    else
+      reload_insn_chain = new;
 
-      chain->prev = new;
-      new->next = chain;
-      new->insn = emit_insn_before (pat, insn);
-      /* ??? It would be nice if we could exclude the already / still saved
-	 registers from the live sets.  */
-      COPY_REG_SET (new->live_before, chain->live_before);
-      COPY_REG_SET (new->live_after, chain->live_before);
-      if (chain->insn == BLOCK_HEAD (chain->block))
-	BLOCK_HEAD (chain->block) = new->insn;
-    }
+    chain->prev = new;
+    new->next = chain;
+    new->insn = emit_insn_before (pat, insn);
+    /* ??? It would be nice if we could exclude the already / still saved
+       registers from the live sets.  */
+    COPY_REG_SET (new->live_before, chain->live_before);
+    COPY_REG_SET (new->live_after, chain->live_before);
+    if (chain->block && (chain->insn == BLOCK_HEAD (chain->block)))
+      BLOCK_HEAD (chain->block) = new->insn;
+  }
   else
-    {
-      new->next = chain->next;
-      if (new->next != 0)
-	new->next->prev = new;
-      chain->next = new;
-      new->prev = chain;
-      new->insn = emit_insn_after (pat, insn);
-      /* ??? It would be nice if we could exclude the already / still saved
-	 registers from the live sets, and observe REG_UNUSED notes.  */
-      COPY_REG_SET (new->live_before, chain->live_after);
-      COPY_REG_SET (new->live_after, chain->live_after);
-      if (chain->insn == BLOCK_END (chain->block))
-	BLOCK_END (chain->block) = new->insn;
-    }
+  {
+    new->next = chain->next;
+    if (new->next != 0)
+      new->next->prev = new;
+    chain->next = new;
+    new->prev = chain;
+    new->insn = emit_insn_after (pat, insn);
+    /* ??? It would be nice if we could exclude the already / still saved
+       registers from the live sets, and observe REG_UNUSED notes.  */
+    COPY_REG_SET (new->live_before, chain->live_after);
+    COPY_REG_SET (new->live_after, chain->live_after);
+    if (chain->insn == BLOCK_END (chain->block))
+      BLOCK_END (chain->block) = new->insn;
+  }
   new->block = chain->block;
   new->is_caller_save_insn = 1;
 

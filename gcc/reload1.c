@@ -19,6 +19,48 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/reload1.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:39 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: reload1.c $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:39
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixes for PS subreg reloads
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 16/08/02   Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed not checking for nodf in conjunction with ps-float when
+ * caller-saving
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 15/05/01   Time: 15:22
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 
@@ -372,83 +414,83 @@ struct hard_reg_n_uses
   unsigned int uses;
 };
 
-static void maybe_fix_stack_asms	PROTO((void));
-static void calculate_needs_all_insns	PROTO((int));
-static void calculate_needs		PROTO((struct insn_chain *));
-static void find_reload_regs		PROTO((struct insn_chain *chain,
-					       FILE *));
-static void find_tworeg_group		PROTO((struct insn_chain *, int,
-					       FILE *));
-static void find_group			PROTO((struct insn_chain *, int,
-					       FILE *));
-static int possible_group_p		PROTO((struct insn_chain *, int));
-static void count_possible_groups	PROTO((struct insn_chain *, int));
-static int modes_equiv_for_class_p	PROTO((enum machine_mode,
+static void maybe_fix_stack_asms	(void);
+static void calculate_needs_all_insns	(int);
+static void calculate_needs		(struct insn_chain *);
+static void find_reload_regs		(struct insn_chain *chain,
+					       FILE *);
+static void find_tworeg_group		(struct insn_chain *, int,
+					       FILE *);
+static void find_group			(struct insn_chain *, int,
+					       FILE *);
+static int possible_group_p		(struct insn_chain *, int);
+static void count_possible_groups	(struct insn_chain *, int);
+static int modes_equiv_for_class_p	(enum machine_mode,
 					       enum machine_mode,
-					       enum reg_class));
-static void delete_caller_save_insns	PROTO((void));
+					       enum reg_class);
+static void delete_caller_save_insns	(void);
 
-static void spill_failure		PROTO((rtx));
-static void new_spill_reg		PROTO((struct insn_chain *, int, int,
-					       int, FILE *));
-static void maybe_mark_pseudo_spilled	PROTO((int));
-static void delete_dead_insn		PROTO((rtx));
-static void alter_reg  			PROTO((int, int));
-static void set_label_offsets		PROTO((rtx, rtx, int));
-static int eliminate_regs_in_insn	PROTO((rtx, int));
-static void update_eliminable_offsets	PROTO((void));
-static void mark_not_eliminable		PROTO((rtx, rtx));
-static void set_initial_elim_offsets	PROTO((void));
-static void verify_initial_elim_offsets	PROTO((void));
-static void set_initial_label_offsets	PROTO((void));
-static void set_offsets_for_label	PROTO((rtx));
-static void init_elim_table		PROTO((void));
-static void update_eliminables		PROTO((HARD_REG_SET *));
-static void spill_hard_reg		PROTO((int, FILE *, int));
-static int finish_spills		PROTO((int, FILE *));
-static void ior_hard_reg_set		PROTO((HARD_REG_SET *, HARD_REG_SET *));
-static void scan_paradoxical_subregs	PROTO((rtx));
-static int hard_reg_use_compare		PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static void count_pseudo		PROTO((struct hard_reg_n_uses *, int));
-static void order_regs_for_reload	PROTO((struct insn_chain *));
-static void reload_as_needed		PROTO((int));
-static void forget_old_reloads_1	PROTO((rtx, rtx));
-static int reload_reg_class_lower	PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static void mark_reload_reg_in_use	PROTO((int, int, enum reload_type,
-					       enum machine_mode));
-static void clear_reload_reg_in_use	PROTO((int, int, enum reload_type,
-					       enum machine_mode));
-static int reload_reg_free_p		PROTO((int, int, enum reload_type));
-static int reload_reg_free_for_value_p	PROTO((int, int, enum reload_type, rtx, rtx, int, int));
-static int reload_reg_reaches_end_p	PROTO((int, int, enum reload_type));
-static int allocate_reload_reg		PROTO((struct insn_chain *, int, int,
-					       int));
-static void choose_reload_regs		PROTO((struct insn_chain *));
-static void merge_assigned_reloads	PROTO((rtx));
-static void emit_reload_insns		PROTO((struct insn_chain *));
-static void delete_output_reload	PROTO((rtx, int, int));
-static void delete_address_reloads	PROTO((rtx, rtx));
-static void delete_address_reloads_1	PROTO((rtx, rtx, rtx));
-static rtx inc_for_reload		PROTO((rtx, rtx, rtx, int));
-static int constraint_accepts_reg_p	PROTO((const char *, rtx));
-static void reload_cse_regs_1		PROTO((rtx));
-static void reload_cse_invalidate_regno	PROTO((int, enum machine_mode, int));
-static int reload_cse_mem_conflict_p	PROTO((rtx, rtx));
-static void reload_cse_invalidate_mem	PROTO((rtx));
-static void reload_cse_invalidate_rtx	PROTO((rtx, rtx));
-static int reload_cse_regno_equal_p	PROTO((int, rtx, enum machine_mode));
-static int reload_cse_noop_set_p	PROTO((rtx, rtx));
-static int reload_cse_simplify_set	PROTO((rtx, rtx));
-static int reload_cse_simplify_operands	PROTO((rtx));
-static void reload_cse_check_clobber	PROTO((rtx, rtx));
-static void reload_cse_record_set	PROTO((rtx, rtx));
-static void reload_combine PROTO((void));
-static void reload_combine_note_use PROTO((rtx *, rtx));
-static void reload_combine_note_store PROTO((rtx, rtx));
-static void reload_cse_move2add PROTO((rtx));
-static void move2add_note_store PROTO((rtx, rtx));
+static void spill_failure		(rtx);
+static void new_spill_reg		(struct insn_chain *, int, int,
+					       int, FILE *);
+static void maybe_mark_pseudo_spilled	(int);
+static void delete_dead_insn		(rtx);
+static void alter_reg  			(int, int);
+static void set_label_offsets		(rtx, rtx, int);
+static int eliminate_regs_in_insn	(rtx, int);
+static void update_eliminable_offsets	(void);
+static void mark_not_eliminable		(rtx, rtx);
+static void set_initial_elim_offsets	(void);
+static void verify_initial_elim_offsets	(void);
+static void set_initial_label_offsets	(void);
+static void set_offsets_for_label	(rtx);
+static void init_elim_table		(void);
+static void update_eliminables		(HARD_REG_SET *);
+static void spill_hard_reg		(int, FILE *, int);
+static int finish_spills		(int, FILE *);
+static void ior_hard_reg_set		(HARD_REG_SET *, HARD_REG_SET *);
+static void scan_paradoxical_subregs	(rtx);
+static int hard_reg_use_compare		(const GENERIC_PTR, const GENERIC_PTR);
+static void count_pseudo		(struct hard_reg_n_uses *, int);
+static void order_regs_for_reload	(struct insn_chain *);
+static void reload_as_needed		(int);
+static void forget_old_reloads_1	(rtx, rtx);
+static int reload_reg_class_lower	(const GENERIC_PTR, const GENERIC_PTR);
+static void mark_reload_reg_in_use	(int, int, enum reload_type,
+					       enum machine_mode);
+static void clear_reload_reg_in_use	(int, int, enum reload_type,
+					       enum machine_mode);
+static int reload_reg_free_p		(int, int, enum reload_type);
+static int reload_reg_free_for_value_p	(int, int, enum reload_type, rtx, rtx, int, int);
+static int reload_reg_reaches_end_p	(int, int, enum reload_type);
+static int allocate_reload_reg		(struct insn_chain *, int, int,
+					       int);
+static void choose_reload_regs		(struct insn_chain *);
+static void merge_assigned_reloads	(rtx);
+static void emit_reload_insns		(struct insn_chain *);
+static void delete_output_reload	(rtx, int, int);
+static void delete_address_reloads	(rtx, rtx);
+static void delete_address_reloads_1	(rtx, rtx, rtx);
+static rtx inc_for_reload		(rtx, rtx, rtx, int);
+static int constraint_accepts_reg_p	(const char *, rtx);
+static void reload_cse_regs_1		(rtx);
+static void reload_cse_invalidate_regno	(int, enum machine_mode, int);
+static int reload_cse_mem_conflict_p	(rtx, rtx);
+static void reload_cse_invalidate_mem	(rtx);
+static void reload_cse_invalidate_rtx	(rtx, rtx);
+static int reload_cse_regno_equal_p	(int, rtx, enum machine_mode);
+static int reload_cse_noop_set_p	(rtx, rtx);
+static int reload_cse_simplify_set	(rtx, rtx);
+static int reload_cse_simplify_operands	(rtx);
+static void reload_cse_check_clobber	(rtx, rtx);
+static void reload_cse_record_set	(rtx, rtx);
+static void reload_combine (void);
+static void reload_combine_note_use (rtx *, rtx);
+static void reload_combine_note_store (rtx, rtx);
+static void reload_cse_move2add (rtx);
+static void move2add_note_store (rtx, rtx);
 #ifdef AUTO_INC_DEC
-static void add_auto_inc_notes PROTO((rtx, rtx));
+static void add_auto_inc_notes (rtx, rtx);
 #endif
 
 /* Initialize the reload pass once per compilation.  */
@@ -817,8 +859,8 @@ reload (first, global, dumpfile)
   for (i = FIRST_PSEUDO_REGISTER; i < max_regno; i++)
     if (reg_renumber[i] == -1 && REG_N_REFS (i) != 0)
       break;
-
-  if (i == max_regno && num_eliminable == 0 && ! caller_save_needed)
+// SN-Phil: PS MODS
+  if (i == max_regno && num_eliminable == 0 && ((!caller_save_needed)&&(!TARGET_PS_CALLSAVE)))
     {
       free (real_known_ptr);
       free (real_at_ptr);
@@ -938,14 +980,16 @@ reload (first, global, dumpfile)
 	      }
 	  }
 
-      if (caller_save_needed)
+// SN-Phil: PS MODS
+      if (caller_save_needed || TARGET_PS_CALLSAVE)
 	setup_save_areas ();
 
       /* If we allocated another stack slot, redo elimination bookkeeping.  */
       if (starting_frame_size != get_frame_size ())
 	continue;
 
-      if (caller_save_needed)
+// SN-Phil: PS MODS
+      if (caller_save_needed || TARGET_PS_CALLSAVE)
 	{
 	  save_call_clobbered_regs ();
 	  /* That might have allocated new insn_chain structures.  */
@@ -1001,9 +1045,9 @@ reload (first, global, dumpfile)
 
       if (! something_changed)
 	break;
-
-      if (caller_save_needed)
-	delete_caller_save_insns ();
+// SN-Phil: PS MODS
+      if (caller_save_needed || TARGET_PS_CALLSAVE)
+        delete_caller_save_insns ();
     }
 
   /* If global-alloc was run, notify it of any register eliminations we have
@@ -7713,6 +7757,7 @@ gen_reload (out, in, opnum, type)
 {
   rtx last = get_last_insn ();
   rtx tem;
+  int emitted = 0 ;   // reload has been emitted
 
   /* If IN is a paradoxical SUBREG, remove it and try to put the
      opposite SUBREG on OUT.  Likewise for a paradoxical SUBREG on OUT.  */
@@ -7752,6 +7797,7 @@ gen_reload (out, in, opnum, type)
      here.  The one listed above seems to work.
 
      ??? At some point, this whole thing needs to be rethought.  */
+
 
   if (GET_CODE (in) == PLUS
       && (GET_CODE (XEXP (in, 0)) == REG
@@ -7864,11 +7910,19 @@ gen_reload (out, in, opnum, type)
       gen_reload (out, op1, opnum, type);
       insn = emit_insn (gen_add2_insn (out, op0));
       REG_NOTES (insn) = gen_rtx_EXPR_LIST (REG_EQUIV, in, REG_NOTES (insn));
+      emitted = TRUE ;
     }
 
 #ifdef SECONDARY_MEMORY_NEEDED
   /* If we need a memory location to do the move, do it that way.  */
-  else if (GET_CODE (in) == REG && REGNO (in) < FIRST_PSEUDO_REGISTER
+  if (!emitted)
+  {
+    // SN-Phil: also catch subreg in for PSmode. 
+    if ( GET_CODE(in) == SUBREG && GET_MODE(in) == SFmode && REGNO(XEXP (in, 0)) < FIRST_PSEUDO_REGISTER )
+    {
+      in = alter_subreg(in) ;
+    } ; 
+    if (  GET_CODE (in) == REG  && REGNO (in) < FIRST_PSEUDO_REGISTER 
 	   && GET_CODE (out) == REG && REGNO (out) < FIRST_PSEUDO_REGISTER
 	   && SECONDARY_MEMORY_NEEDED (REGNO_REG_CLASS (REGNO (in)),
 				       REGNO_REG_CLASS (REGNO (out)),
@@ -7885,12 +7939,16 @@ gen_reload (out, in, opnum, type)
 
       gen_reload (loc, in, opnum, type);
       gen_reload (out, loc, opnum, type);
+      emitted = TRUE ;
     }
+  } ;
 #endif
-
   /* If IN is a simple operand, use gen_move_insn.  */
-  else if (GET_RTX_CLASS (GET_CODE (in)) == 'o' || GET_CODE (in) == SUBREG)
+  if (!emitted && GET_RTX_CLASS (GET_CODE (in)) == 'o' )
+  {
     emit_insn (gen_move_insn (out, in));
+    emitted = TRUE ;
+  } 
 
 #ifdef HAVE_reload_load_address
   else if (HAVE_reload_load_address)
@@ -7898,8 +7956,11 @@ gen_reload (out, in, opnum, type)
 #endif
 
   /* Otherwise, just write (set OUT IN) and hope for the best.  */
-  else
+  if (!emitted)
+  {
     emit_insn (gen_rtx_SET (VOIDmode, out, in));
+    emitted = TRUE ;
+  } ;
 
   /* Return the first insn emitted.
      We can not just return get_last_insn, because there may have
@@ -8757,7 +8818,9 @@ reload_cse_regs_1 (first)
 	    reload_cse_invalidate_mem (callmem);
 	}
 
-      
+      if ( GET_MODE(insn) == PSmode )
+        continue ; 
+
       /* Forget all the register values at a volatile asm.  */
       if (GET_CODE (insn) == INSN
 	  && GET_CODE (PATTERN (insn)) == ASM_OPERANDS
@@ -8987,6 +9050,10 @@ reload_cse_noop_set_p (set, insn)
   if (dreg >= 0 && dreg == sreg)
     return 1;
 
+  // SN-Phil:
+  if ( sreg >= FIRST_PSEUDO_REGISTER  )
+    return 0 ;
+  
   ret = 0;
   if (dreg >= 0)
     {
@@ -9145,7 +9212,10 @@ reload_cse_simplify_operands (insn)
 
   /* Figure out which alternative currently matches.  */
   if (! constrain_operands (1))
+  {
+    int code = GET_CODE(insn) ;
     fatal_insn_not_found (insn);
+  } ;
 
   alternative_reject = (int *) alloca (recog_n_alternatives * sizeof (int));
   alternative_nregs = (int *) alloca (recog_n_alternatives * sizeof (int));
@@ -10019,9 +10089,16 @@ reload_cse_move2add (first)
 	     register in the mode of REG.  */
 	  /* ??? We don't know how zero / sign extension is handled, hence
 	     we can't go from a narrower to a wider mode.  */
+    /* SN-Phil: 
+       In addition, for the NGC the following test has been altered to only perform this
+       optimisation when the mode sizes are the same. This fixes the case of a DI const load
+       being optimised into a zero SI mode parameter in a function call argument reg (aka the
+       Jeppe $4 bug).
+    */
 	  if (reg_set_luid[regno] > last_label_luid
 	     && (GET_MODE_SIZE (GET_MODE (reg))
-		 <= GET_MODE_SIZE (reg_mode[regno]))
+//		 <= GET_MODE_SIZE (reg_mode[regno]))
+  		 == GET_MODE_SIZE (reg_mode[regno]))  // SN-Phil: only allow same mode size
 	     && GET_CODE (reg_offset[regno]) == CONST_INT)
 	    {
 	      /* Try to transform (set (REGX) (CONST_INT A))

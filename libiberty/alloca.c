@@ -21,6 +21,27 @@
    allocating any.  It is a good idea to use alloca(0) in
    your main control loop, etc. to force garbage collection.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/libiberty/alloca.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:09 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: alloca.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:09
+ * Created in $/Dolphin/gnu tools/gcc/libiberty
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif

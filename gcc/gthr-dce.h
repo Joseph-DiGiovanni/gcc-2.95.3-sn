@@ -26,6 +26,27 @@ Boston, MA 02111-1307, USA.  */
    This exception does not however invalidate any other reasons why
    the executable file might be covered by the GNU General Public License.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/gthr-dce.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: gthr-dce.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifndef __gthr_dce_h
 #define __gthr_dce_h
 

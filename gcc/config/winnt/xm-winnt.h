@@ -48,8 +48,12 @@ Boston, MA 02111-1307, USA.  */
 #define EXECUTABLE_SUFFIX ".exe"
 #define PATH_SEPARATOR ';'
 
-#define DIR_SEPARATOR '\\'
-#define DIR_SEPARATOR_2 '/'
+// SN-Phil: Changed so '/' is default dir seperator (fixes STL paths)
+#define DIR_SEPARATOR '/'
+#define DIR_SEPARATOR_2 '\\'
+
+// SN-Phil: Set bigger file buffers
+#define IO_BUFFER_SIZE 16*1024
 
 /* Allows checks for drive names.  */
 #define HAVE_DOS_BASED_FILE_SYSTEM

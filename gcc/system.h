@@ -19,8 +19,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/system.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:52 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: system.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifndef __GCC_SYSTEM_H__
 #define __GCC_SYSTEM_H__
+
+#include "gansidecl.h"
+
 
 /* We must include stdarg.h/varargs.h before stdio.h. */
 #ifdef ANSI_PROTOTYPES
@@ -416,6 +440,10 @@ extern void fatal PVPROTO((const char *, ...)) ATTRIBUTE_PRINTF_1 ATTRIBUTE_NORE
    Although the __STDC__ case could be made to expand this via a layer
    of indirection, the traditional C case can not do so.  Therefore
    this behavior is not supported. */
+
+//Dave - force this behaviour
+#  define STRINGIFY(STRING) #STRING
+
 #ifndef STRINGIFY
 # if defined(HAVE_CPP_STRINGIFY) || (defined(__GNUC__) && defined(__STDC__))
 #  define STRINGIFY(STRING) #STRING

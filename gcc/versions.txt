@@ -1,0 +1,191 @@
+$Archive: /ReleaseNotes/unapproved/NGC/ProDG/Libraries/versions.txt $
+$Date: 22/04/03 14:07 $ by $Author: Dave $
+$NoKeywords: $
+---------------------------------------------------------
+------------------------- libstl ------------------------
+---------------------------------------------------------
+
+
+libstl v4 02/8/2002
+-------------------
+	. rebuilt using the <new> header which declares placement new inline.
+
+libstl v3 10/7/2002
+-------------------
+	. uses STLport 4.5.3 (which says it has bug fixes and big speed improvements)
+
+libstl v2 17/6/2002
+-------------------
+	. added to libraries folder
+	. small fix to improve printing speed and stability.
+
+---------------------------------------------------------
+------------------------ libgcc -------------------------
+---------------------------------------------------------
+
+libgcc v5 06/8/2002
+-------------------
+	. Added and correctly set up float fp-bit and dp-bit functions.
+
+libgcc v4 18/7/2002
+-------------------
+	. Exception handling fixed
+	. Exception handling now uses _register_malloc and _register_free
+
+libgcc v3 30/7/2001
+-------------------
+This was compiled using 3.3 tools and ngcas 1.0.4
+
+libgcc v2
+---------
+There is no libgcc v2.
+
+
+libgcc v1 13/7/2001
+-------------------
+Built with 3.2 tools
+
+---------------------------------------------------------
+-------------------------- libm -------------------------
+---------------------------------------------------------
+
+libm v 4 07/8/2002
+------------------
+	. Fixed up all the missing/mismatched functions
+	. removed some redundant function calls (used to be needed for multiple targeting).
+
+libm v 3 30/7/2001
+------------------
+More changes to assembler for function stripping.
+Built with 3.3 tools and ngcas version 1.0.4 
+
+libn v 2 26/7/2001
+------------------
+Rebuilt with 3.3 tools and ngcas 1.0.3 - Function stripping
+
+libm v1 13/7/2001
+-----------------
+Built with 3.2 tools
+Shipping libmieee.a (renamed to libm.a)
+Lots of SDA fixes.
+
+---------------------------------------------------------
+------------------------- libc --------------------------
+---------------------------------------------------------
+libc v 38 22/04/2003
+--------------------
+	. Removed exit() function for gamecube - use Nintendo implementation
+	. Added the thousands separator format character (') to vfprintf
+	. Fix to wcstok - went round once too many times.
+
+libc v 31 10/03/2002
+--------------------
+	. Wide char support re-written to make more optimal
+	. vfprintf revised for better float handling
+	. new wchar.h required (copy in libc v31 folder)
+
+libc v 23 04/10/2002
+--------------------
+	. Changed _snprintf and _snwprintf to ANSI snprintf and snwprintf
+
+libc v 22 02/10/2002
+--------------------
+	. Added _snprintf and _snwprintf.
+	. Now Shipping 2 byte and 4 byte wchar_t versions of libc, for use with -fshort-wchar and default respectively.
+
+libc v 21 06/9/2002
+-------------------
+	. Added NaN/Inf protection to fftoa (float to ASCII conversion).
+
+libc v 20 08/8/2002
+-------------------
+	. Removed unresolved symbols.
+
+libc v 19 07/8/2002
+-------------------
+	. Added functions to resolve symbols.
+
+libc v 18 06/8/2002
+-------------------
+	. Removed functions generating unresolved symbols
+	. Added functions to resolve symbols where applicable (back end w-char routine).
+
+libc v 17 31/7/2002
+-------------------
+	. Ancillary memory functions removed.
+
+libc v 16
+---------
+	. There is no v 16.
+
+libc v 15 25/7/2002
+-------------------
+	. Fixed nasty sprintf bug (was calling PCWrite).
+
+libc v 14 19/7/2002
+-------------------
+	. Mapped all internal heap useage to _register_malloc and _register_free
+	. Changed Weak linked warnings to show external malloc/free use and show call address of offending function.
+
+libc v 13 08/7/2002
+-------------------
+. added weak linked malloc, free, realloc, calloc to warn user to define their own functions.
+
+libc v 12 27/6/2002
+-------------------
+. added version number to lib
+. updated setbuf & setvbuf so malloc is only called from setbuf.
+
+libc v 11 17/6/2002
+-------------------
+. printf speed problem for devlink fixed.
+. introducing SN buffers for improving f-stream speed.
+. setbuf/setvbuf can also be used to provide user buffers.
+. STL works correctly with the library, although cout/cerr printing speeds are slow.
+
+libc v 10 08/4/2002
+-------------------
+. vfprintf now performs correct checking when distinguising between float and int usage.
+
+libc v 9 04/4/2002
+------------------
+. vfprintf no longer uses doubles/floats unless it needs to: the callback routines work once more.
+
+libc v 8 21/3/2002
+------------------
+. Made malloc, free and strdup weak so they can be overriden
+
+libc v 6 31/1/2002
+------------------
+. Removed calls to malloc from all stream functions
+
+libc v 5 30/1/2002
+------------------
+. cosmetic correction to %g printf format type
+. as used by factor 5.
+
+
+libc v 4 29/1/2002
+------------------
+. Remove malloc from all printf family of functions.
+. wire up all the streaming functions, fopen etc.
+
+libc v 3 30/7/2001
+------------------
+More changes to assembler for function stripping.
+
+Built with 3.3 tools and ngcas version 1.0.4 
+
+libc v 2 26/7/2001
+------------------
+Added vsnprintf.
+Rebuilt with 3.3 tools and ngcas 1.0.3 - Function stripping
+
+
+
+libc v 1 13/7/2001
+------------------
+Built with 3.2 tools.
+Some SDA fixes.
+
+

@@ -18,6 +18,87 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-common.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/07/02 14:00 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-common.c $
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 3/07/02    Time: 14:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Ensure no alias for PSmode
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 6/12/01    Time: 16:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * noalias attribute mod
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 23/07/01   Time: 15:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SNDA attribute mods
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 5/07/01    Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SDA attribute mods
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 11/06/01   Time: 11:45
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Correct error message for PS mode
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 17/05/01   Time: 17:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Make fixed address on external vars an error
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 10/05/01   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mods
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 1/05/01    Time: 14:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed address attribute code to allow constant expressions
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 17:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added address attribute support for fixed location globals
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "tree.h"
@@ -37,13 +118,9 @@ cpp_options parse_options;
 static enum cpp_token cpp_token;
 #endif
 
-#ifndef WCHAR_TYPE_SIZE
-#ifdef INT_TYPE_SIZE
-#define WCHAR_TYPE_SIZE INT_TYPE_SIZE
-#else
-#define WCHAR_TYPE_SIZE	BITS_PER_WORD
-#endif
-#endif
+// SN-Phil: short wchar mod
+#undef WCHAR_TYPE_SIZE
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 extern struct obstack permanent_obstack;
 
@@ -51,23 +128,28 @@ extern struct obstack permanent_obstack;
    This is a count, since unevaluated expressions can nest.  */
 int skip_evaluation;
 
+// SN-Phil: ADDRESS ATTR MODS
+// SN-Phil: SDA ATTR MODS
+// SN-Phil: SNDA MODS
+// SN-Phil: NOALIAS MODS
 enum attrs {A_PACKED, A_NOCOMMON, A_COMMON, A_NORETURN, A_CONST, A_T_UNION,
 	    A_NO_CHECK_MEMORY_USAGE, A_NO_INSTRUMENT_FUNCTION,
 	    A_CONSTRUCTOR, A_DESTRUCTOR, A_MODE, A_SECTION, A_ALIGNED,
-	    A_UNUSED, A_FORMAT, A_FORMAT_ARG, A_WEAK, A_ALIAS};
+	    A_UNUSED, A_FORMAT, A_FORMAT_ARG, A_WEAK, A_ALIAS, 
+      A_ADDR, A_SDA, A_NOSDA, A_SNDA, A_NOALIAS };
 
 enum format_type { printf_format_type, scanf_format_type,
 		   strftime_format_type };
 
-static void declare_hidden_char_array	PROTO((const char *, const char *));
-static void add_attribute		PROTO((enum attrs, const char *,
-					       int, int, int));
-static void init_attributes		PROTO((void));
-static void record_function_format	PROTO((tree, tree, enum format_type,
-					       int, int));
-static void record_international_format	PROTO((tree, tree, int));
-static tree c_find_base_decl            PROTO((tree));
-static int default_valid_lang_attribute PROTO ((tree, tree, tree, tree));
+static void declare_hidden_char_array	(const char *, const char *);
+static void add_attribute		(enum attrs, const char *,
+					       int, int, int);
+static void init_attributes		(void);
+static void record_function_format	(tree, tree, enum format_type,
+					       int, int);
+static void record_international_format	(tree, tree, int);
+static tree c_find_base_decl            (tree);
+static int default_valid_lang_attribute (tree, tree, tree, tree);
 
 /* Keep a stack of if statements.  We record the number of compound
    statements seen up to the if keyword, as well as the line number
@@ -395,6 +477,15 @@ init_attributes ()
   add_attribute (A_ALIAS, "alias", 1, 1, 1);
   add_attribute (A_NO_INSTRUMENT_FUNCTION, "no_instrument_function", 0, 0, 1);
   add_attribute (A_NO_CHECK_MEMORY_USAGE, "no_check_memory_usage", 0, 0, 1);
+  // SN-Phil: ADDR ATTR MODS
+  add_attribute (A_ADDR, "address", 1, 1, 1);
+  // SN-Phil: SDA ATTR MODS
+  add_attribute (A_SDA, "sda", 0, 0, 1);
+  add_attribute (A_NOSDA, "nosda", 0, 0, 1);
+  // SN-Phil: SNDA mods
+  add_attribute (A_SNDA, "snda", 0, 0, 1) ;
+  // SN-Phil: NOALIAS mods
+  add_attribute (A_NOALIAS, "noalias", 0, 0, 1);
 }
 
 /* Default implementation of valid_lang_attribute, below.  By default, there
@@ -629,12 +720,14 @@ decl_attributes (node, attributes, prefix_attributes)
 		  if (!strcmp (p, GET_MODE_NAME (j)))
 		    mode = (enum machine_mode) j;
 
-	      if (mode == VOIDmode)
-		error ("unknown machine mode `%s'", p);
-	      else if (0 == (typefm = type_for_mode (mode,
-						     TREE_UNSIGNED (type))))
-		error ("no data type for mode `%s'", p);
-	      else
+    if (mode == VOIDmode)
+      error ("unknown machine mode `%s'", p);
+    else if (0 == (typefm = type_for_mode (mode,TREE_UNSIGNED (type))))
+      error ("no data type for mode `%s'", p);
+// SN-Phil: PS MODS
+    else if ( (mode == PSmode) && !(TARGET_PS_FLOAT) )
+      error ("use of paired single mode illegal without -mps-float enabled") ;
+    else
 		{
 		  TREE_TYPE (decl) = type = typefm;
 		  DECL_SIZE (decl) = 0;
@@ -642,6 +735,21 @@ decl_attributes (node, attributes, prefix_attributes)
 		}
 	    }
 	  break;
+
+// SN-Phil: SNDA mods
+  case A_SNDA:
+    if (TREE_CODE (decl) == VAR_DECL
+        && current_function_decl != NULL_TREE
+        && ! TREE_STATIC (decl))
+      error_with_decl (decl,"snda attribute cannot be specified for local variables");
+      /* The decl may have already been given a section attribute from a previous declaration.  Ensure they match.  */
+    else 
+      if (DECL_SECTION_NAME (decl) != NULL_TREE
+          && strcmp (TREE_STRING_POINTER (DECL_SECTION_NAME (decl)),".sdata.snda") != 0)
+        error_with_decl (node,"snda section of `%s' conflicts with previous declaration");
+      else
+        DECL_SECTION_NAME (decl) = build_string (strlen(".sdata.snda"),".sdata.snda");
+    break ;
 
 	case A_SECTION:
 #ifdef ASM_OUTPUT_SECTION_NAME
@@ -673,7 +781,93 @@ decl_attributes (node, attributes, prefix_attributes)
 #endif
 	  break;
 
-	case A_ALIGNED:
+// SN-Phil: ADDR ATTR MODS
+// address attribute: sets a fixed address for a global variable
+    case A_ADDR:
+    {
+      tree addr_expr = TREE_VALUE(args) ;
+      /* Strip any NOPs of any kind.  */
+      while (TREE_CODE (addr_expr) == NOP_EXPR
+          || TREE_CODE (addr_expr) == CONVERT_EXPR
+          || TREE_CODE (addr_expr) == NON_LVALUE_EXPR)
+        addr_expr = TREE_OPERAND (addr_expr, 0);
+
+      if (TREE_CODE (addr_expr) != INTEGER_CST)
+      {
+        error ("requested address is not a constant");
+        continue;
+      } ;
+      
+      if (TREE_CODE (decl) == VAR_DECL)
+      {
+        if (TREE_CODE (decl) == VAR_DECL
+            && current_function_decl != NULL_TREE
+            && ! TREE_STATIC (decl))
+          error_with_decl (decl,"address attribute cannot be specified for local variables");
+        /* The decl may have already been given a address attribute from
+           a previous declaration.  Ensure they match.  */
+        else 
+          if ( DECL_ADDR_ATTR (decl) != NULL_TREE && 
+               ( TREE_INT_CST_LOW(DECL_ADDR_ATTR (decl)) != TREE_INT_CST_LOW(addr_expr) )
+             )
+            error_with_decl (node, "address of `%s' conflicts with previous declaration");
+          else
+            if ( DECL_EXTERNAL(decl))
+              error_with_decl (node, "address attribute cannot be specified for external variables");
+            else
+            {
+              DECL_ADDR_ATTR (decl) = addr_expr;
+              DECL_COMMON(decl) = 0 ;   // remove from common
+            } ;
+      }
+      else
+        error_with_decl (node,"address attribute not allowed for `%s'");
+      break;
+    } ;
+// SN-Phil: ADDR ATTR MODS
+
+// SN-Phil: NOALIAS MODS
+    case A_NOALIAS:
+    {
+      DECL_NOALIAS(decl) = 1 ;
+      break ;
+    } ;
+// SN-Phil: NOALIAS MODS
+
+// SN-Phil: SDA ATTR MODS
+    case A_SDA:
+    {
+  	  if (TREE_CODE (decl) == VAR_DECL)
+      {
+        if (DECL_NOSDA(decl))
+          error_with_decl (node,"cannot have both sda and nosda attributes for `%s'");
+        else
+        {
+          DECL_SDA(decl) = 1 ;
+        } ;
+      }
+      else
+        error_with_decl (node,"sda attribute not allowed for `%s'");
+      break ;
+    } ;
+    case A_NOSDA:
+    {
+  	  if (TREE_CODE (decl) == VAR_DECL)
+      {
+        if (DECL_SDA(decl))
+          error_with_decl (node,"cannot have both sda and nosda attributes for `%s'");
+        else
+        {
+          DECL_NOSDA(decl) = 1 ;
+        } ;
+      }
+      else
+        error_with_decl (node,"nosda attribute not allowed for `%s'");
+      break ;
+    } ;
+// SN-Phil: SDA ATTR MODS
+
+  	case A_ALIGNED:
 	  {
 	    tree align_expr
 	      = (args ? TREE_VALUE (args)
@@ -2153,6 +2347,10 @@ type_for_mode (mode, unsignedp)
   if (mode == TYPE_MODE (build_pointer_type (integer_type_node)))
     return build_pointer_type (integer_type_node);
 
+// SN-Phil: PS mods
+  if (mode == TYPE_MODE (signed_PS_type_node))
+    return signed_PS_type_node ;
+
   return 0;
 }
 
@@ -3003,6 +3201,7 @@ c_apply_type_quals_to_decl (type_quals, decl)
      int type_quals;
      tree decl;
 {
+
   if (type_quals & TYPE_QUAL_CONST)
     TREE_READONLY (decl) = 1;
   if (type_quals & TYPE_QUAL_VOLATILE)
@@ -3112,6 +3311,7 @@ c_get_alias_set (t)
 
   if (t == error_mark_node)
     return 0;
+  
 
   type = (TREE_CODE_CLASS (TREE_CODE (t)) == 't')
     ? t : TREE_TYPE (t);
@@ -3119,8 +3319,16 @@ c_get_alias_set (t)
   if (type == error_mark_node)
     return 0;
 
+  // SN-Phil: PS mods
+  if ( TYPE_MODE(t) == PSmode )
+    return 0 ;      // no alias for vectors
+
   /* Deal with special cases first; for certain kinds of references
      we're interested in more than just the type.  */
+
+  // QAZ 
+  
+//	return new_alias_set ();
 
   if (TREE_CODE (t) == BIT_FIELD_REF)
     /* Perhaps reads and writes to this piece of data alias fields
@@ -3148,8 +3356,8 @@ c_get_alias_set (t)
       tree decl = c_find_base_decl (TREE_OPERAND (t, 0));
 
       if (decl && DECL_POINTER_ALIAS_SET_KNOWN_P (decl))
-	/* We use the alias set indicated in the declaration.  */
-	return DECL_POINTER_ALIAS_SET (decl);
+        /* We use the alias set indicated in the declaration.  */
+        return DECL_POINTER_ALIAS_SET (decl);
     }
 
   /* From here on, only the type matters.  */
@@ -3162,6 +3370,14 @@ c_get_alias_set (t)
        `enum E : 16' to `short'.  We want the real type of the
        bit-field in this case, not some the integral equivalent.  */
     type = DECL_BIT_FIELD_TYPE (TREE_OPERAND (t, 1));
+
+  //QAZ
+  {
+    if ( DECL_NOALIAS(t))
+      if (!DECL_POINTER_ALIAS_SET_KNOWN_P (t))
+        DECL_POINTER_ALIAS_SET(t) = new_alias_set() ;
+      return DECL_POINTER_ALIAS_SET(t) ;
+  } ;
 
   if (TYPE_ALIAS_SET_KNOWN_P (type))
     /* If we've already calculated the value, just return it.  */
@@ -3257,3 +3473,19 @@ c_get_alias_set (t)
 
   return TYPE_ALIAS_SET (type);
 }
+
+
+// SN-Phil: SNAPS
+
+/* Build tree nodes and builtin functions common to both C and C++ language
+   frontends.  */
+
+void
+c_common_nodes_and_builtins ()
+{
+  // init any MD defined builtins
+#ifdef MD_INIT_BUILTINS
+  MD_INIT_BUILTINS;
+#endif
+
+} ;

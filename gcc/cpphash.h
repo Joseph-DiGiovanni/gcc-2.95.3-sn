@@ -15,6 +15,27 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cpphash.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: cpphash.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* different kinds of things that can appear in the value field
    of a hash node. */
 union hashval

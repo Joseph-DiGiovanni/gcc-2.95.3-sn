@@ -18,6 +18,92 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/toplev.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 14:12 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: toplev.c $
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * byte bool switch
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:36
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * force link once flag
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 13/11/02   Time: 10:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix for size symbol table generation for local static boundless arrays
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 4/07/02    Time: 16:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * No static dtors mod
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 3/05/02    Time: 12:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Migrated opt-dwarf back from GCC 3
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 5/11/01    Time: 14:38
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed Japanese support
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 1/11/01    Time: 14:43
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added Japanese help splash
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Register debug mod
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 3/04/01    Time: 12:38
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added skeleton for compiler version output into debug info
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 3/04/01    Time: 11:15
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Patched to produce MSVC style errors and warnings.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This is the top level of cc1/c++.
    It parses command args, opens files, invokes the various passes
    in the proper order, and counts the time used by each.
@@ -73,6 +159,7 @@ Boston, MA 02111-1307, USA.  */
 #ifdef XCOFF_DEBUGGING_INFO
 #include "xcoffout.h"
 #endif
+
 
 #ifdef VMS
 /* The extra parameters substantially improve the I/O performance.  */
@@ -167,6 +254,12 @@ extern void regset_release_memory ();
 extern void print_rtl ();
 extern void print_rtl_with_bb ();
 
+// SN-Phil: debug regs mod
+extern void debug_regs_info () ;
+
+// SN-Phil: japanese support
+extern int host_is_japanese () ;
+
 void rest_of_decl_compilation ();
 void error_with_file_and_line PVPROTO((const char *file,
 				       int line, const char *s, ...));
@@ -184,52 +277,58 @@ void pedwarn_with_decl PVPROTO((tree decl, const char *s, ...));
 void pedwarn_with_file_and_line PVPROTO((const char *file,
 					 int line, const char *s, ...));
 void sorry PVPROTO((const char *s, ...));
-static void set_target_switch PROTO((const char *));
-static char *decl_name PROTO((tree, int));
-static void vmessage PROTO((const char *, const char *, va_list));
-static void v_message_with_file_and_line PROTO((const char *, int, int,
-						const char *, va_list));
-static void v_message_with_decl PROTO((tree, int, const char *, va_list));
-static void file_and_line_for_asm PROTO((rtx, char **, int *));
-static void v_error_with_file_and_line PROTO((const char *, int,
-					      const char *, va_list));
-static void v_error_with_decl PROTO((tree, const char *, va_list));
-static void v_error_for_asm PROTO((rtx, const char *, va_list));
-static void verror PROTO((const char *, va_list));
-static void vfatal PROTO((const char *, va_list)) ATTRIBUTE_NORETURN;
-static void v_warning_with_file_and_line PROTO ((const char *, int,
-						 const char *, va_list));
-static void v_warning_with_decl PROTO((tree, const char *, va_list));
-static void v_warning_for_asm PROTO((rtx, const char *, va_list));
-static void vwarning PROTO((const char *, va_list));
-static void vpedwarn PROTO((const char *, va_list));
-static void v_pedwarn_with_decl PROTO((tree, const char *, va_list));
-static void v_pedwarn_with_file_and_line PROTO((const char *, int,
-						const char *, va_list));
-static void vsorry PROTO((const char *, va_list));
-static void float_signal PROTO((int)) ATTRIBUTE_NORETURN;
-static void pipe_closed PROTO((int)) ATTRIBUTE_NORETURN;
+static void set_target_switch (const char *);
+static char *decl_name (tree, int);
+
+//Dave - For VSI (devstudio) error reporting
+char *filename_check;
+static int linenumber_check;
+//End Dave
+
+static void vmessage (const char *, const char *, va_list);
+static void v_message_with_file_and_line (const char *, int, int,
+						const char *, va_list);
+static void v_message_with_decl (tree, int, const char *, va_list);
+static void file_and_line_for_asm (rtx, char **, int *);
+static void v_error_with_file_and_line (const char *, int,
+					      const char *, va_list);
+static void v_error_with_decl (tree, const char *, va_list);
+static void v_error_for_asm (rtx, const char *, va_list);
+static void verror (const char *, va_list);
+static void vfatal (const char *, va_list) ATTRIBUTE_NORETURN;
+static void v_warning_with_file_and_line (const char *, int,
+						 const char *, va_list);
+static void v_warning_with_decl (tree, const char *, va_list);
+static void v_warning_for_asm (rtx, const char *, va_list);
+static void vwarning (const char *, va_list);
+static void vpedwarn (const char *, va_list);
+static void v_pedwarn_with_decl (tree, const char *, va_list);
+static void v_pedwarn_with_file_and_line (const char *, int,
+						const char *, va_list);
+static void vsorry (const char *, va_list);
+static void float_signal (int) ATTRIBUTE_NORETURN;
+static void pipe_closed (int) ATTRIBUTE_NORETURN;
 #ifdef ASM_IDENTIFY_LANGUAGE
 /* This might or might not be used in ASM_IDENTIFY_LANGUAGE. */
-static void output_lang_identify PROTO((FILE *)) ATTRIBUTE_UNUSED;
+static void output_lang_identify (FILE *)) ATTRIBUTE_UNUSED;
 #endif
-static void open_dump_file PROTO((const char *, const char *));
-static void close_dump_file PROTO((void (*) (FILE *, rtx), rtx));
-static void dump_rtl PROTO((const char *, tree, void (*) (FILE *, rtx), rtx));
-static void clean_dump_file PROTO((const char *));
-static void compile_file PROTO((char *));
-static void display_help PROTO ((void));
+static void open_dump_file (const char *, const char *);
+static void close_dump_file (void (*) (FILE *, rtx), rtx);
+static void dump_rtl (const char *, tree, void (*) (FILE *, rtx), rtx);
+static void clean_dump_file (const char *);
+static void compile_file (char *);
+static void display_help (void);
 
-static void print_version PROTO((FILE *, const char *));
-static int print_single_switch PROTO((FILE *, int, int, const char *,
+static void print_version (FILE *, const char *);
+static int print_single_switch (FILE *, int, int, const char *,
 				      const char *, const char *,
-				      const char *, const char *));
-static void print_switch_values PROTO((FILE *, int, int, const char *,
-				       const char *, const char *));
+				      const char *, const char *);
+static void print_switch_values (FILE *, int, int, const char *,
+				       const char *, const char *);
 
-void print_rtl_graph_with_bb PROTO ((const char *, const char *, rtx));
-void clean_graph_dump_file PROTO ((const char *, const char *));
-void finish_graph_dump_file PROTO ((const char *, const char *));
+void print_rtl_graph_with_bb (const char *, const char *, rtx);
+void clean_graph_dump_file (const char *, const char *);
+void finish_graph_dump_file (const char *, const char *);
 /* Length of line when printing switch values.  */
 #define MAX_LINE 75
 
@@ -315,6 +414,10 @@ enum graph_dump_types graph_dump_format;
 /* Name for output file of assembly code, specified with -o.  */
 
 char *asm_file_name;
+
+/* GIL: value of the -funroll-max nnn switch, default is 20 */
+extern int MAX_UNROLLED_INSNS = 20;
+
 
 /* Value of the -G xx switch, and whether it was passed or not.  */
 int g_switch_value;
@@ -432,6 +535,26 @@ int flag_signed_char;
 
 int flag_short_enums;
 
+// SN-Phil: short wchar mod
+
+int flag_short_wchar ;
+
+// SN-Phil: dwarf optimisation - <> 0 means optimise dwarf info
+
+int opt_dwarf = 0 ;
+
+// SN-Phil: warn if a constant is promoted to a double - nonzero if we want it
+int warn_double_promotion;
+
+// SN-Phil: set single float as default
+int flag_default_single_float = 0;
+
+// SN-Phil: force link_once
+int flag_force_link_once = 0 ;
+
+// SN-Phil: byte bool mod - <> 0 means byte size bools else pointer size
+int byte_bools = 0 ;
+
 /* Nonzero for -fcaller-saves: allocate values in regs that need to
    be saved across function calls, if that produces overall better code.
    Optional now, so people can test it.  */
@@ -492,6 +615,12 @@ int flag_expensive_optimizations;
    have jump optimize output of loop.  */
 
 int flag_thread_jumps;
+
+//Dave - For devstudio integration
+int devstudioflag = 0;
+
+//Dave - For compiler version
+int identify_compiler = 0;
 
 /* Nonzero enables strength-reduction in loop.c.  */
 
@@ -856,6 +985,13 @@ lang_independent_options f_options[] =
    "Perform a number of minor, expensive optimisations" },
   {"thread-jumps", &flag_thread_jumps, 1,
    "Perform jump threading optimisations"},
+//Dave - for devstudio warnings and errors
+  {"devstudio", &devstudioflag, 1,
+   "Produce errors and warnings in devstudio format"},
+//Can't use this till it's supported in sn assemblers.
+  {"compiler-id", &identify_compiler, 1,
+   "Add a compiler version ID into the assembly"},
+//End Dave
   {"strength-reduce", &flag_strength_reduce, 1,
    "Perform strength reduction optimisations" },
   {"unroll-loops", &flag_unroll_loops, 1,
@@ -918,6 +1054,10 @@ lang_independent_options f_options[] =
   {"sched-spec-load-dangerous",&flag_schedule_speculative_load_dangerous, 1,
    "Allow speculative motion of more loads" },
 #endif  /* HAIFA */
+// SN-Phil: default single float patch
+  {"default-single-float",&flag_default_single_float, 1,
+   "Any real constant will default to type float rather than double"},
+
   {"branch-count-reg",&flag_branch_on_count_reg, 1,
    "Replace add,compare,branch with branch on count reg"},
   {"pic", &flag_pic, 1,
@@ -1032,6 +1172,21 @@ documented_lang_options[] =
   { "-fno-short-double", "" },
   { "-fshort-enums", "Use the smallest fitting integer to hold enums"},
   { "-fno-short-enums", "" },
+// SN-Phil: short wchar mod
+  { "-fshort-wchar", "Override the underlying type for wchar_t to `unsigned short'"},
+  { "-fno-short-wchar", "" },
+// SN-Phil: opt dwarf mod
+  { "-fopt-dwarf", "Optimise dwarf debug info'"},
+  { "-fno-opt-dwarf", "" },
+// SN-Phil: no static dtor mod
+  { "-fstatic-dtor", "Generate static destructors'"},
+  { "-fno-static-dtor", "" },
+// SN-Phil: force link_once
+  { "-fforce-link-once", "Force link_once sections'"},
+  { "-fno-force-link-once", "" },
+// SN-Phil: byte bool
+  { "-fbyte-bool", "bool is byte sized'"},
+  { "-fno-byte-bool", "" },
 
   { "-Wall", "Enable most warning messages" },
   { "-Wbad-function-cast",
@@ -1050,6 +1205,10 @@ documented_lang_options[] =
   { "-Wno-comments", "" },
   { "-Wconversion", "Warn about possibly confusing type conversions" },
   { "-Wno-conversion", "" },
+  //SN-Phil: warn when we promote doubles
+  { "-Wpromote-doubles", "Warn when the compiler promotes a float to a double" },
+  { "-Wno-promote-doubles", "" },
+
   { "-Wformat", "Warn about printf format anomalies" },
   { "-Wno-format", "" },
   { "-Wimplicit-function-declaration",
@@ -1566,6 +1725,7 @@ void (*print_error_function) PROTO((const char *)) =
   that caused an error.  Called from all error and warning functions.
   We ignore the FILE parameter, as it cannot be relied upon.  */
 
+//Dave - This function changed for devstudio integration
 void
 report_error_function (file)
   const char *file ATTRIBUTE_UNUSED;
@@ -1574,25 +1734,37 @@ report_error_function (file)
 
   if (need_error_newline)
     {
-      fprintf (stderr, "\n");
+	  fprintf (stderr, "\n");
       need_error_newline = 0;
     }
 
   if (input_file_stack && input_file_stack->next != 0
       && input_file_stack_tick != last_error_tick)
-    {
+  {
       for (p = input_file_stack->next; p; p = p->next)
-	notice ((p == input_file_stack->next
-		 ?    "In file included from %s:%d"
-		 : ",\n                 from %s:%d"),
-		p->name, p->line);
-      fprintf (stderr, ":\n");
-      last_error_tick = input_file_stack_tick;
-    }
+		  if (devstudioflag)
+		  {
+			  notice ((p == input_file_stack->next
+				  ?    "In file included from %s(%d)"
+				  : ",\n                 from %s(%d) "),
+				  p->name, p->line);
+		  }
+		  else
+		  {
+			  notice ((p == input_file_stack->next
+				  ?    "In file included from %s:%d"
+				  : ",\n                 from %s:%d"),
+				  p->name, p->line);
+		  }
+		  
+		  fprintf (stderr, ":\n");
+		  last_error_tick = input_file_stack_tick;
+  }
 
   (*print_error_function) (input_filename);
 }
-
+//End Dave
+
 /* Print a message.  */
 
 static void
@@ -1644,20 +1816,67 @@ fnotice VPROTO((FILE *file, const char *msgid, ...))
 
 /* Report FILE and LINE (or program name), and optionally just WARN.  */
 
+//Dave - modified for devstudio errors/warnings
 static void
 report_file_and_line (file, line, warn)
-     char *file;
-     int line;
-     int warn;
+char *file;
+int line;
+int warn;
 {
-  if (file)
-    fprintf (stderr, "%s:%d: ", file, line);
-  else
-    fprintf (stderr, "%s: ", progname);
-
-  if (warn)
-    notice ("warning: ");
+	
+	if (devstudioflag)
+	{
+		int errornotice;
+		errornotice = 0;
+		
+		if (file)
+		{
+			if (warn != 1)
+			{
+				if (strcmp (file, filename_check))
+				{
+					strcpy (filename_check, file);
+					strcat (filename_check, "\0");
+					errornotice = 1;
+					linenumber_check = line;
+				}
+				else if (linenumber_check != line)
+				{
+					linenumber_check = line;
+					errornotice = 1;
+				}
+			}
+			
+			fprintf (stderr, "%s(%d) : ", file, line);
+			if (errornotice == 1)
+				notice ("error: ");
+		}
+		else
+			fprintf (stderr, "%s : ", progname);
+		
+	}
+	else
+	{
+		if (file)
+			fprintf (stderr, "%s:%d: ", file, line);
+		else
+			fprintf (stderr, "%s: ", progname);
+	}
+	
+#if 0 //Dave - the old code
+	if (file)
+		fprintf (stderr, "%s:%d: ", file, line);
+	else
+		fprintf (stderr, "%s: ", progname);
+#endif
+	
+	if (warn == 1)
+		notice ("warning: ");
+	if ( (warn == 2) && (devstudioflag) )
+		notice ("error: ");
+	
 }
+//End Dave.
 
 /* Print a message.  */
 
@@ -2211,20 +2430,39 @@ pedwarn_with_file_and_line VPROTO((const char *file, int line,
 
 /* Apologize for not implementing some feature.  */
 
+
+//Dave - modified for devstudio
 static void
 vsorry (msgid, ap)
-     const char *msgid;
-     va_list ap;
+const char *msgid;
+va_list ap;
 {
-  sorrycount++;
-  if (input_filename)
-    fprintf (stderr, "%s:%d: ", input_filename, lineno);
-  else
-    fprintf (stderr, "%s: ", progname);
-  notice ("sorry, not implemented: ");
-  vnotice (stderr, msgid, ap);
-  fputc ('\n', stderr);
+	sorrycount++;
+	if (input_filename)
+	{
+		if (devstudioflag)
+		{
+			fprintf (stderr, "%s(%d) : error :", input_filename, lineno);
+		}
+		else
+		{
+			fprintf (stderr, "%s:%d: ", input_filename, lineno);
+		}
+		// Dave - old bit.
+		// fprintf (stderr, "%s:%d: ", input_filename, lineno);
+	}
+	else
+	{
+		fprintf (stderr, "%s: ", progname);
+	}
+	
+	notice ("sorry, not implemented: ");
+	
+	vnotice (stderr, msgid, ap);
+	fputc ('\n', stderr);
+	
 }
+//End Dave.
 
 void
 sorry VPROTO((const char *msgid, ...))
@@ -3506,6 +3744,7 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
      int top_level;
      int at_end;
 {
+  tree save_last_assemble_variable_decl ;
   /* Declarations of variables, and of functions defined elsewhere.  */
 
 /* The most obvious approach, to put an #ifndef around where
@@ -3518,7 +3757,7 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
      but we need to treat them as if they were.  */
   if (TREE_STATIC (decl) || DECL_EXTERNAL (decl)
       || TREE_CODE (decl) == FUNCTION_DECL)
-    TIMEVAR (varconst_time,
+//    TIMEVAR (varconst_time,
 	     {
 	       make_decl_rtl (decl, asmspec, top_level);
 	       /* Initialized extern variable exists to be replaced
@@ -3534,13 +3773,34 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
 		 if (! (! at_end && top_level
 			&& (DECL_INITIAL (decl) == 0
 			    || DECL_INITIAL (decl) == error_mark_node)))
+                 {
+                   // SN-Phil: assemble_variable always clears last_assemble_variable_decl! save it
+                   save_last_assemble_variable_decl = last_assemble_variable_decl ;
 		   assemble_variable (decl, top_level, at_end, 0);
-	       if (decl == last_assemble_variable_decl)
-		 {
-		   ASM_FINISH_DECLARE_OBJECT (asm_out_file, decl,
-					      top_level, at_end);
-		 }
-	     });
+                 } ;
+	       if (decl == last_assemble_variable_decl ||
+                   decl == save_last_assemble_variable_decl )
+               {
+                 ASM_FINISH_DECLARE_OBJECT (asm_out_file, decl,
+                                            top_level, at_end);
+                 // SN-Phil: LN11103 -  Attempt to output size for forward declared local boundless array
+                 // We do it manually here rather than tinker with ASM_FINISH_DECLARE_OBJECT.
+                 if (    !size_directive_output 
+                      && DECL_SIZE(decl)
+                      && TREE_CODE (decl) != FUNCTION_DECL )
+                 {
+                    int size = int_size_in_bytes (TREE_TYPE (decl)) ;    // get size
+                    char *name = XSTR (XEXP (DECL_RTL (decl), 0), 0);    // and name
+                    size_directive_output = 1;
+                    fprintf (asm_out_file, "\t.size\t ");
+                    assemble_name (asm_out_file, name);
+                    putc (',', asm_out_file);
+                    fprintf (asm_out_file, HOST_WIDE_INT_PRINT_DEC,size);
+                    fputc ('\n', asm_out_file);
+                 } ;
+               } ;
+	     }
+//);
   else if (DECL_REGISTER (decl) && asmspec != 0)
     {
       if (decode_reg_name (asmspec) >= 0)
@@ -4494,12 +4754,22 @@ rest_of_compilation (decl)
   free_basic_block_vars (0);
 }
 
+
+
 static void
 display_help ()
 {
   int    undoc;
   unsigned long	 i;
   const char * lang;
+
+  // SN-Phil: check for japanese
+  if ( host_is_japanese() )
+  {
+#include "cc1jhelp.c"     // NB. DO NOT EDIT THIS FILE WITH MSDEV
+  }
+  else
+  {
   
 #ifndef USE_CPPLIB  
   printf ("Usage: %s input [switches]\n", progname);
@@ -4670,6 +4940,7 @@ display_help ()
 	    printf ("  They exist, but they are not documented.\n");
 	}
     }
+  } ;
 }
 
 /* Compare the user specified 'option' with the language
@@ -4769,6 +5040,12 @@ main (argc, argv)
 	 )
     --p;
   progname = p;
+
+//Dave - need these for devstudio errors
+ filename_check = malloc ( _MAX_PATH );
+ linenumber_check = 0;
+//end Dave
+
 
 #if defined (RLIMIT_STACK) && defined (HAVE_GETRLIMIT) && defined (HAVE_SETRLIMIT)
   /* Get rid of any avoidable limit on stack size.  */
@@ -5052,6 +5329,11 @@ main (argc, argv)
 		    break;
 		  }
 	    }
+	  /* GIL: make "-funroll-max=nnn" a legit option */
+	  else if (!strncmp (str, "funroll-max=", 12))
+	      MAX_UNROLLED_INSNS = atoi (str+12);
+	  /* End GIL */
+
 	  else if (str[0] == 'f')
 	    {
 	      register char *p = &str[1];
@@ -5438,6 +5720,10 @@ main (argc, argv)
     }
 
   compile_file (filename);
+
+  // SN-Phil: debug regs
+  if (TARGET_DEBUG_REGS)
+    debug_regs_info() ;
 
 #if !defined(OS2) && !defined(VMS) && (!defined(_WIN32) || defined (__CYGWIN__)) && !defined(__INTERIX)
   if (flag_print_mem)

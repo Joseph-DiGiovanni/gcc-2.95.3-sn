@@ -19,6 +19,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/stor-layout.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: stor-layout.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 
@@ -53,8 +79,8 @@ int maximum_field_alignment;
    May be overridden by front-ends.  */
 int set_alignment = 0;
 
-static tree layout_record	PROTO((tree));
-static void layout_union	PROTO((tree));
+static tree layout_record	(tree);
+static void layout_union	(tree);
 
 /* SAVE_EXPRs for sizes of types and decls, waiting to be expanded.  */
 

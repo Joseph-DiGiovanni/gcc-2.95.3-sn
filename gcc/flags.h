@@ -17,6 +17,47 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/flags.h $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 14:12 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: flags.h $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * byte bool switch
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * force link once flag
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 12:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Migrated opt-dwarf back from GCC 3
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/01/02   Time: 12:15
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * short wchar mod
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Name of the input .c file being compiled.  */
 extern char *main_input_filename;
@@ -181,6 +222,25 @@ extern int flag_signed_char;
 /* Nonzero means give an enum type only as many bytes as it needs.  */
 
 extern int flag_short_enums;
+
+// SN-Phil: short wchar mod
+
+/* Nonzero means make wide char type a short int */
+
+extern int flag_short_wchar ;
+
+// SN-Phil: opt dwarf
+
+/* Nonzero means optimise dwarf data */
+
+extern int opt_dwarf ;
+
+// SN-Phil: force link_once
+
+extern int flag_force_link_once ;
+
+// SN-Phil: byte bools
+extern int byte_bools ;
 
 /* Nonzero for -fcaller-saves: allocate values in regs that need to
    be saved across function calls, if that produces overall better code.

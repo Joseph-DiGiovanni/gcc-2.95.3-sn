@@ -17,6 +17,47 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/expr.c $
+ *
+ *  Last Modified 
+ *  $Date: 20/06/02 12:13 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: expr.c $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 20/06/02   Time: 12:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added code to allow float as subreg of PSmode
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/07/01    Time: 10:04
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added __sync intrinsic
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 
 #include "config.h"
@@ -157,50 +198,50 @@ struct clear_by_pieces
 extern struct obstack permanent_obstack;
 extern rtx arg_pointer_save_area;
 
-static rtx get_push_address	PROTO ((int));
+static rtx get_push_address	(int);
 
-static rtx enqueue_insn		PROTO((rtx, rtx));
-static void init_queue		PROTO((void));
-static int move_by_pieces_ninsns PROTO((unsigned int, int));
-static void move_by_pieces_1	PROTO((rtx (*) (rtx, ...), enum machine_mode,
-				       struct move_by_pieces *));
-static void clear_by_pieces	PROTO((rtx, int, int));
-static void clear_by_pieces_1	PROTO((rtx (*) (rtx, ...), enum machine_mode,
-				       struct clear_by_pieces *));
-static int is_zeros_p		PROTO((tree));
-static int mostly_zeros_p	PROTO((tree));
-static void store_constructor_field PROTO((rtx, int, int, enum machine_mode,
-					   tree, tree, int));
-static void store_constructor	PROTO((tree, rtx, int));
-static rtx store_field		PROTO((rtx, int, int, enum machine_mode, tree,
+static rtx enqueue_insn		(rtx, rtx);
+static void init_queue		(void);
+static int move_by_pieces_ninsns (unsigned int, int);
+static void move_by_pieces_1	(rtx (*) (rtx, ...), enum machine_mode,
+				       struct move_by_pieces *);
+static void clear_by_pieces	(rtx, int, int);
+static void clear_by_pieces_1	(rtx (*) (rtx, ...), enum machine_mode,
+				       struct clear_by_pieces *);
+static int is_zeros_p		(tree);
+static int mostly_zeros_p	(tree);
+static void store_constructor_field (rtx, int, int, enum machine_mode,
+					   tree, tree, int);
+static void store_constructor	(tree, rtx, int);
+static rtx store_field		(rtx, int, int, enum machine_mode, tree,
 				       enum machine_mode, int, int,
-				       int, int));
+				       int, int);
 static enum memory_use_mode
-  get_memory_usage_from_modifier PROTO((enum expand_modifier));
-static tree save_noncopied_parts PROTO((tree, tree));
-static tree init_noncopied_parts PROTO((tree, tree));
-static int safe_from_p		PROTO((rtx, tree, int));
-static int fixed_type_p		PROTO((tree));
-static rtx var_rtx		PROTO((tree));
-static int get_pointer_alignment PROTO((tree, unsigned));
-static tree string_constant	PROTO((tree, tree *));
-static tree c_strlen		PROTO((tree));
-static rtx get_memory_rtx	PROTO((tree));
-static rtx expand_builtin	PROTO((tree, rtx, rtx,
-				       enum machine_mode, int));
-static int apply_args_size	PROTO((void));
-static int apply_result_size	PROTO((void));
-static rtx result_vector	PROTO((int, rtx));
-static rtx expand_builtin_apply_args PROTO((void));
-static rtx expand_builtin_apply	PROTO((rtx, rtx, rtx));
-static void expand_builtin_return PROTO((rtx));
-static rtx expand_increment	PROTO((tree, int, int));
-static void preexpand_calls	PROTO((tree));
-static void do_jump_by_parts_greater PROTO((tree, int, rtx, rtx));
-static void do_jump_by_parts_equality PROTO((tree, rtx, rtx));
-static void do_jump_for_compare	PROTO((rtx, rtx, rtx));
-static rtx compare		PROTO((tree, enum rtx_code, enum rtx_code));
-static rtx do_store_flag	PROTO((tree, rtx, enum machine_mode, int));
+  get_memory_usage_from_modifier (enum expand_modifier);
+static tree save_noncopied_parts (tree, tree);
+static tree init_noncopied_parts (tree, tree);
+static int safe_from_p		(rtx, tree, int);
+static int fixed_type_p		(tree);
+static rtx var_rtx		(tree);
+static int get_pointer_alignment (tree, unsigned);
+static tree string_constant	(tree, tree *);
+static tree c_strlen		(tree);
+static rtx get_memory_rtx	(tree);
+static rtx expand_builtin	(tree, rtx, rtx,
+				       enum machine_mode, int);
+static int apply_args_size	(void);
+static int apply_result_size	(void);
+static rtx result_vector	(int, rtx);
+static rtx expand_builtin_apply_args (void);
+static rtx expand_builtin_apply	(rtx, rtx, rtx);
+static void expand_builtin_return (rtx);
+static rtx expand_increment	(tree, int, int);
+static void preexpand_calls	(tree);
+static void do_jump_by_parts_greater (tree, int, rtx, rtx);
+static void do_jump_by_parts_equality (tree, rtx, rtx);
+static void do_jump_for_compare	(rtx, rtx, rtx);
+static rtx compare		(tree, enum rtx_code, enum rtx_code);
+static rtx do_store_flag	(tree, rtx, enum machine_mode, int);
 
 /* Record for each mode whether we can move a register directly to or
    from an object of that mode in memory.  If we can't, we won't try
@@ -588,6 +629,21 @@ convert_move (to, from, unsignedp)
       emit_move_insn (to, from);
       return;
     }
+
+// SN-Phil: Allow subreg between NGC Paired Single and Floats
+  if ( (to_mode == PSmode) || (from_mode == PSmode))
+  {
+    if ( !((from_mode == SFmode) || (to_mode == SFmode)) ) 
+      fatal ("unsupported vector operation");	
+
+    if (to_mode == PSmode)
+      from = gen_rtx_SUBREG (to_mode, from, 0);
+    else
+      to = gen_rtx_SUBREG (from_mode, to, 0);
+
+    emit_move_insn (to, from);
+    return;
+  } ;
 
   if (to_real)
     {
@@ -8744,6 +8800,10 @@ expand_builtin (exp, target, subtarget, mode, ignore)
   enum machine_mode value_mode = TYPE_MODE (TREE_TYPE (exp));
   optab builtin_optab;
 
+  // SN-Phil: MMI+VU0
+  if ( DECL_FUNCTION_CODE (fndecl) >= END_BUILTINS )    // its an sn special
+    return gek_expand_builtin(exp, target, subtarget, mode, ignore) ;
+
   switch (DECL_FUNCTION_CODE (fndecl))
     {
     case BUILT_IN_ABS:
@@ -9669,6 +9729,11 @@ expand_builtin (exp, target, subtarget, mode, ignore)
 	  return const0_rtx;
 	}
 
+// SN:Phil - NGC specials
+    case BUILT_IN_SYNC:
+        emit_insn(gen_sync()) ;
+      return const0_rtx;
+//
     case BUILT_IN_TRAP:
 #ifdef HAVE_trap
       if (HAVE_trap)

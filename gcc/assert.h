@@ -1,3 +1,24 @@
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/assert.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:50 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: assert.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:50
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Allow this file to be included multiple times
    with different settings of NDEBUG.  */
 #undef assert

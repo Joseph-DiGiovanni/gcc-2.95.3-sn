@@ -15,6 +15,27 @@
  * WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/libiberty/random.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:09 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: random.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:09
+ * Created in $/Dolphin/gnu tools/gcc/libiberty
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /*
  * This is derived from the Berkeley source:
  *	@(#)random.c	5.5 (Berkeley) 7/6/88

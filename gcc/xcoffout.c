@@ -19,6 +19,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/xcoffout.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: xcoffout.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Output xcoff-format symbol table data.  The main functionality is contained
    in dbxout.c.  This file implements the sdbout-like parts of the xcoff
    interface.  Many functions are very similar to their counterparts in
@@ -115,8 +141,8 @@ char *xcoff_lastfile;
 #define ASM_OUTPUT_LBE(FILE,LINENUM,BLOCKNUM) \
   fprintf (FILE, "\t.eb\t%d\n", ABS_OR_RELATIVE_LINENO (LINENUM))
 
-static void assign_type_number		PROTO((tree, char *, int));
-static void xcoffout_block		PROTO((tree, int, tree));
+static void assign_type_number		(tree, char *, int);
+static void xcoffout_block		(tree, int, tree);
 
 /* Support routines for XCOFF debugging info.  */
 

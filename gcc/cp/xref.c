@@ -19,6 +19,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/xref.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: xref.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -121,15 +147,15 @@ static	tree		last_fndecl = NULL;
 /*	Forward definitions						*/
 /*									*/
 /************************************************************************/
-static	void		gen_assign PROTO((XREF_FILE, tree));
-static	XREF_FILE	find_file PROTO((const char *));
-static	const char *	filename PROTO((XREF_FILE));
-static	const char *	fctname PROTO((tree));
-static	const char *	declname PROTO((tree));
-static	void		simplify_type PROTO((char *));
-static	const char *	fixname PROTO((const char *, char *));
-static	void		open_xref_file PROTO((const char *));
-static  const char *	classname PROTO((tree));
+static	void		gen_assign (XREF_FILE, tree);
+static	XREF_FILE	find_file (const char *);
+static	const char *	filename (XREF_FILE);
+static	const char *	fctname (tree);
+static	const char *	declname (tree);
+static	void		simplify_type (char *);
+static	const char *	fixname (const char *, char *);
+static	void		open_xref_file (const char *);
+static  const char *	classname (tree);
 
 /* Start cross referencing.  FILE is the name of the file we xref.  */
 

@@ -20,6 +20,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/method.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: method.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * added anon unions
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 14/05/01   Time: 12:25
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #ifndef __GNUC__
 #define __inline
@@ -55,39 +91,39 @@ int static_labelno;
 static struct obstack scratch_obstack;
 static char *scratch_firstobj;
 
-static void icat PROTO((HOST_WIDE_INT));
-static void dicat PROTO((HOST_WIDE_INT, HOST_WIDE_INT));
-static int old_backref_index PROTO((tree));
-static int flush_repeats PROTO((int, tree));
-static void build_overload_identifier PROTO((tree));
-static void build_overload_nested_name PROTO((tree));
-static void build_overload_int PROTO((tree, int));
-static void build_overload_identifier PROTO((tree));
-static void build_qualified_name PROTO((tree));
-static void build_overload_value PROTO((tree, tree, int));
-static void issue_nrepeats PROTO((int, tree));
-static char *build_mangled_name PROTO((tree,int,int));
-static void process_modifiers PROTO((tree));
-static void process_overload_item PROTO((tree,int));
-static void do_build_assign_ref PROTO((tree));
-static void do_build_copy_constructor PROTO((tree));
-static tree largest_union_member PROTO((tree));
-static void build_template_template_parm_names PROTO((tree));
-static void build_template_parm_names PROTO((tree, tree));
-static void build_underscore_int PROTO((int));
-static void start_squangling PROTO((void));
-static void end_squangling PROTO((void));
-static int check_ktype PROTO((tree, int));
-static int issue_ktype PROTO((tree));
-static void build_overload_scope_ref PROTO((tree));
-static void build_mangled_template_parm_index PROTO((char *, tree));
+static void icat (HOST_WIDE_INT);
+static void dicat (HOST_WIDE_INT, HOST_WIDE_INT);
+static int old_backref_index (tree);
+static int flush_repeats (int, tree);
+static void build_overload_identifier (tree);
+static void build_overload_nested_name (tree);
+static void build_overload_int (tree, int);
+static void build_overload_identifier (tree);
+static void build_qualified_name (tree);
+static void build_overload_value (tree, tree, int);
+static void issue_nrepeats (int, tree);
+static char *build_mangled_name (tree,int,int);
+static void process_modifiers (tree);
+static void process_overload_item (tree,int);
+static void do_build_assign_ref (tree);
+static void do_build_copy_constructor (tree);
+static tree largest_union_member (tree);
+static void build_template_template_parm_names (tree);
+static void build_template_parm_names (tree, tree);
+static void build_underscore_int (int);
+static void start_squangling (void);
+static void end_squangling (void);
+static int check_ktype (tree, int);
+static int issue_ktype (tree);
+static void build_overload_scope_ref (tree);
+static void build_mangled_template_parm_index (char *, tree);
 #if HOST_BITS_PER_WIDE_INT >= 64
-static void build_mangled_C9x_name PROTO((int));
+static void build_mangled_C9x_name (int);
 #endif
-static int is_back_referenceable_type PROTO((tree));
-static int check_btype PROTO((tree));
-static void build_mangled_name_for_type PROTO((tree));
-static void build_mangled_name_for_type_with_Gcode PROTO((tree, int));
+static int is_back_referenceable_type (tree);
+static int check_btype (tree);
+static void build_mangled_name_for_type (tree);
+static void build_mangled_name_for_type_with_Gcode (tree, int);
 
 # define OB_INIT() (scratch_firstobj ? (obstack_free (&scratch_obstack, scratch_firstobj), 0) : 0)
 # define OB_PUTC(C) (obstack_1grow (&scratch_obstack, (C)))
@@ -1471,6 +1507,9 @@ process_overload_item (parmtype, extra_Gcode)
       else if (parmtype == float_type_node
 	       || parmtype == java_float_type_node)
         OB_PUTC ('f');
+// SN-Phil: PS MODS
+      else if (parmtype == signed_PS_type_node)
+        OB_PUTC('p') ;
       else my_friendly_abort (74);
       break;
 
@@ -2267,7 +2306,9 @@ do_build_copy_constructor (fndecl)
 		continue;
 	    }
 	  else if ((t = TREE_TYPE (field)) != NULL_TREE
-		   && ANON_UNION_TYPE_P (t)
+		   //&& ANON_UNION_TYPE_P (t)
+		   //SN-Dave anon
+		   && ANON_AGGR_TYPE_P (t)
 		   && TYPE_FIELDS (t) != NULL_TREE)
 	    {
 	      do
@@ -2286,7 +2327,7 @@ do_build_copy_constructor (fndecl)
 	  init = build_tree_list (NULL_TREE, init);
 
 	  current_member_init_list
-	    = tree_cons (DECL_NAME (field), init, current_member_init_list);
+	    = tree_cons (field, init, current_member_init_list);
 	}
       current_member_init_list = nreverse (current_member_init_list);
       current_base_init_list = nreverse (current_base_init_list);
@@ -2375,7 +2416,8 @@ do_build_assign_ref (fndecl)
 		continue;
 	    }
 	  else if ((t = TREE_TYPE (field)) != NULL_TREE
-		   && ANON_UNION_TYPE_P (t)
+		   //&& ANON_UNION_TYPE_P (t)
+		   && ANON_AGGR_TYPE_P (t) //SN-Dave anon
 		   && TYPE_FIELDS (t) != NULL_TREE)
 	    {
 	      do

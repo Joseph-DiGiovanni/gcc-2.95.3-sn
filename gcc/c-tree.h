@@ -18,6 +18,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-tree.h $
+ *
+ *  Last Modified 
+ *  $Date: 23/08/02 16:42 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-tree.h $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 19/04/01   Time: 16:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Paired Single mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifndef _C_TREE_H
 #define _C_TREE_H
 
@@ -279,6 +310,9 @@ extern tree wchar_type_node;
 extern tree boolean_type_node;
 extern tree boolean_true_node;
 extern tree boolean_false_node;
+
+// SN-Phil: PS mods
+extern tree signed_PS_type_node ;
 
 extern tree build_enumerator                    PROTO((tree, tree));
 /* Declare a predefined function.  Return the declaration.  */
@@ -547,6 +581,9 @@ extern int system_header_p;
 /* Nonzero enables objc features.  */
 
 extern int doing_objc_thang;
+
+// SN-Phil: if non-zero, warns when GCC promotes doubles
+extern int warn_double_promotion;
 
 /* In c-decl.c */
 extern void finish_incomplete_decl PROTO((tree));

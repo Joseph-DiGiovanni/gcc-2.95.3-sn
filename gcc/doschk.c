@@ -5,6 +5,27 @@
 **  - DJ Delorie
 */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/doschk.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: doschk.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file is not part of GCC.  */
 
 #include <stdio.h>

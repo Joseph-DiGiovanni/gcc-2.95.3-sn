@@ -28,6 +28,85 @@ Boston, MA 02111-1307, USA.  */
 #include "tree.h"
 #include "flags.h"
 
+/* Utility used only in this file.  */
+#define I386_PE_STRIP_ENCODING(SYM_NAME) \
+  ((SYM_NAME) + ((SYM_NAME)[0] == '@' ? 3 : 0))
+
+
+#define MASK_NOP_FUN_DLLIMPORT 0x20000 /* Ignore dllimport for functions */
+
+#define TARGET_NOP_FUN_DLLIMPORT (target_flags & MASK_NOP_FUN_DLLIMPORT)
+
+/* Max number of args passed in registers.  If this is more than 3, we will
+   have problems with ebx (register #4), since it is a caller save register and
+   is also used as the pic register in ELF.  So for now, don't allow more than
+   3 registers to be passed in registers.  */
+
+#define REGPARM_MAX 3
+
+
+int
+i386_valid_decl_attribute_p (decl, attributes, identifier, args)
+     tree decl ATTRIBUTE_UNUSED;
+     tree attributes ATTRIBUTE_UNUSED;
+     tree identifier ATTRIBUTE_UNUSED;
+     tree args ATTRIBUTE_UNUSED;
+{
+  return 0;
+}
+
+/* Return nonzero if IDENTIFIER with arguments ARGS is a valid machine specific
+   attribute for TYPE.  The attributes in ATTRIBUTES have previously been
+   assigned to TYPE.  */
+
+int
+i386_valid_type_attribute_p (type, attributes, identifier, args)
+     tree type;
+     tree attributes ATTRIBUTE_UNUSED;
+     tree identifier;
+     tree args;
+{
+  if (TREE_CODE (type) != FUNCTION_TYPE
+      && TREE_CODE (type) != METHOD_TYPE
+      && TREE_CODE (type) != FIELD_DECL
+      && TREE_CODE (type) != TYPE_DECL)
+    return 0;
+
+  /* Stdcall attribute says callee is responsible for popping arguments
+     if they are not variable.  */
+  if (is_attribute_p ("stdcall", identifier))
+    return (args == NULL_TREE);
+
+  /* Cdecl attribute says the callee is a normal C declaration. */
+  if (is_attribute_p ("cdecl", identifier))
+    return (args == NULL_TREE);
+
+  /* Regparm attribute specifies how many integer arguments are to be
+     passed in registers. */
+  if (is_attribute_p ("regparm", identifier))
+    {
+      tree cst;
+
+      if (! args || TREE_CODE (args) != TREE_LIST
+	  || TREE_CHAIN (args) != NULL_TREE
+	  || TREE_VALUE (args) == NULL_TREE)
+	return 0;
+
+      cst = TREE_VALUE (args);
+      if (TREE_CODE (cst) != INTEGER_CST)
+	return 0;
+
+      if (TREE_INT_CST_HIGH (cst) != 0
+	  || TREE_INT_CST_LOW (cst) < 0
+	  || TREE_INT_CST_LOW (cst) > REGPARM_MAX)
+	return 0;
+
+      return 1;
+    }
+
+  return 0;
+}
+
 /* i386/PE specific attribute support.
 
    i386/PE has two new attributes:
@@ -590,7 +669,7 @@ i386_pe_asm_file_end (file)
     }
 
   if (exports_head)
-    drectve_section ();
+    //drectve_section ();
   for (p = exports_head; p != NULL; p = p->next)
     {
       fprintf (file, "\t.ascii \" -export:%s\"\n",

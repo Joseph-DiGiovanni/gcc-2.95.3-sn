@@ -20,6 +20,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/sig.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: sig.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "obstack.h"
@@ -33,20 +59,20 @@ extern struct obstack *current_obstack;
 extern struct obstack permanent_obstack;
 extern struct obstack *saveable_obstack;
 
-static tree save_this PROTO((tree));
-static tree build_sptr_ref PROTO((tree));
-static tree build_member_function_pointer PROTO((tree));
-static void undo_casts PROTO((tree));
+static tree save_this (tree);
+static tree build_sptr_ref (tree);
+static tree build_member_function_pointer (tree);
+static void undo_casts (tree);
 static tree build_signature_pointer_or_reference_name
-	PROTO((tree, int, int));
+	(tree, int, int);
 static void build_signature_pointer_or_reference_decl
-	PROTO((tree, tree));
+	(tree, tree);
 static tree build_signature_pointer_or_reference_type 
-	PROTO((tree, int, int));
-static tree get_sigtable_name PROTO((tree, tree));
-static tree build_signature_table_constructor PROTO((tree, tree));
-static int match_method_types PROTO((tree, tree));
-static tree build_sigtable PROTO((tree, tree, tree));
+	(tree, int, int);
+static tree get_sigtable_name (tree, tree);
+static tree build_signature_table_constructor (tree, tree);
+static int match_method_types (tree, tree);
+static tree build_sigtable (tree, tree, tree);
 
 /* Used to help generate globally unique names for signature tables.  */
 

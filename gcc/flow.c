@@ -18,6 +18,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/flow.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: flow.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file contains the data flow analysis pass of the compiler.  It
    computes data flow information which tells combine_instructions
@@ -273,69 +299,69 @@ static rtx label_value_list;
 static bitmap uid_volatile;
 
 /* Forward declarations */
-static int count_basic_blocks		PROTO((rtx));
-static rtx find_basic_blocks_1		PROTO((rtx, rtx*));
-static void create_basic_block		PROTO((int, rtx, rtx, rtx));
-static void compute_bb_for_insn		PROTO((varray_type, int));
-static void clear_edges			PROTO((void));
-static void make_edges			PROTO((rtx, rtx*));
-static void make_edge			PROTO((basic_block, basic_block, int));
-static void make_label_edge		PROTO((basic_block, rtx, int));
-static void mark_critical_edges		PROTO((void));
+static int count_basic_blocks		(rtx);
+static rtx find_basic_blocks_1		(rtx, rtx*);
+static void create_basic_block		(int, rtx, rtx, rtx);
+static void compute_bb_for_insn		(varray_type, int);
+static void clear_edges			(void);
+static void make_edges			(rtx, rtx*);
+static void make_edge			(basic_block, basic_block, int);
+static void make_label_edge		(basic_block, rtx, int);
+static void mark_critical_edges		(void);
 
-static void commit_one_edge_insertion	PROTO((edge));
+static void commit_one_edge_insertion	(edge);
 
-static void delete_unreachable_blocks	PROTO((void));
-static void delete_eh_regions		PROTO((void));
-static int can_delete_note_p		PROTO((rtx));
-static void delete_insn_chain		PROTO((rtx, rtx));
-static int delete_block			PROTO((basic_block));
-static void expunge_block		PROTO((basic_block));
-static rtx flow_delete_insn		PROTO((rtx));
-static int can_delete_label_p		PROTO((rtx));
-static void merge_blocks_nomove		PROTO((basic_block, basic_block));
-static int merge_blocks			PROTO((edge,basic_block,basic_block));
-static void tidy_fallthru_edge		PROTO((edge,basic_block,basic_block));
-static void calculate_loop_depth	PROTO((rtx));
+static void delete_unreachable_blocks	(void);
+static void delete_eh_regions		(void);
+static int can_delete_note_p		(rtx);
+static void delete_insn_chain		(rtx, rtx);
+static int delete_block			(basic_block);
+static void expunge_block		(basic_block);
+static rtx flow_delete_insn		(rtx);
+static int can_delete_label_p		(rtx);
+static void merge_blocks_nomove		(basic_block, basic_block);
+static int merge_blocks			(edge,basic_block,basic_block);
+static void tidy_fallthru_edge		(edge,basic_block,basic_block);
+static void calculate_loop_depth	(rtx);
 
-static int set_noop_p			PROTO((rtx));
-static int noop_move_p			PROTO((rtx));
-static void notice_stack_pointer_modification PROTO ((rtx, rtx));
-static void record_volatile_insns	PROTO((rtx));
-static void mark_regs_live_at_end	PROTO((regset));
-static void life_analysis_1		PROTO((rtx, int, int));
-static void init_regset_vector		PROTO ((regset *, int,
-						struct obstack *));
-static void propagate_block		PROTO((regset, rtx, rtx, int, 
-					       regset, int, int));
-static int insn_dead_p			PROTO((rtx, regset, int, rtx));
-static int libcall_dead_p		PROTO((rtx, regset, rtx, rtx));
-static void mark_set_regs		PROTO((regset, regset, rtx,
-					       rtx, regset));
-static void mark_set_1			PROTO((regset, regset, rtx,
-					       rtx, regset));
+static int set_noop_p			(rtx);
+static int noop_move_p			(rtx);
+static void notice_stack_pointer_modification (rtx, rtx);
+static void record_volatile_insns	(rtx);
+static void mark_regs_live_at_end	(regset);
+static void life_analysis_1		(rtx, int, int);
+static void init_regset_vector		(regset *, int,
+						struct obstack *);
+static void propagate_block		(regset, rtx, rtx, int, 
+					       regset, int, int);
+static int insn_dead_p			(rtx, regset, int, rtx);
+static int libcall_dead_p		(rtx, regset, rtx, rtx);
+static void mark_set_regs		(regset, regset, rtx,
+					       rtx, regset);
+static void mark_set_1			(regset, regset, rtx,
+					       rtx, regset);
 #ifdef AUTO_INC_DEC
-static void find_auto_inc		PROTO((regset, rtx, rtx));
-static int try_pre_increment_1		PROTO((rtx));
-static int try_pre_increment		PROTO((rtx, rtx, HOST_WIDE_INT));
+static void find_auto_inc		(regset, rtx, rtx);
+static int try_pre_increment_1		(rtx);
+static int try_pre_increment		(rtx, rtx, HOST_WIDE_INT);
 #endif
-static void mark_used_regs		PROTO((regset, regset, rtx, int, rtx));
-void dump_flow_info			PROTO((FILE *));
-static void dump_edge_info		PROTO((FILE *, edge, int));
+static void mark_used_regs		(regset, regset, rtx, int, rtx);
+void dump_flow_info			(FILE *);
+static void dump_edge_info		(FILE *, edge, int);
 
-static int_list_ptr alloc_int_list_node PROTO ((int_list_block **));
-static int_list_ptr add_int_list_node   PROTO ((int_list_block **,
-						int_list **, int));
+static int_list_ptr alloc_int_list_node (int_list_block **);
+static int_list_ptr add_int_list_node   (int_list_block **,
+						int_list **, int);
 
-static void add_pred_succ		PROTO ((int, int, int_list_ptr *,
-						int_list_ptr *, int *, int *));
+static void add_pred_succ		(int, int, int_list_ptr *,
+						int_list_ptr *, int *, int *);
 
-static void count_reg_sets_1		PROTO ((rtx));
-static void count_reg_sets		PROTO ((rtx));
-static void count_reg_references	PROTO ((rtx));
-static void notice_stack_pointer_modification PROTO ((rtx, rtx));
-static void invalidate_mems_from_autoinc	PROTO ((rtx));
-void verify_flow_info			PROTO ((void));
+static void count_reg_sets_1		(rtx);
+static void count_reg_sets		(rtx);
+static void count_reg_references	(rtx);
+static void notice_stack_pointer_modification (rtx, rtx);
+static void invalidate_mems_from_autoinc	(rtx);
+void verify_flow_info			(void);
 
 /* Find basic blocks of the current function.
    F is the first insn of the function and NREGS the number of register

@@ -21,6 +21,27 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/dwarf2out.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: dwarf2out.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* The first part of this file deals with the DWARF 2 frame unwind
    information, which is also used by the GCC efficient exception handling
    mechanism.  The second part, controlled only by an #ifdef
@@ -525,7 +546,7 @@ expand_builtin_dwarf_fp_regnum ()
 /* Return a pointer to a copy of the section string name S with all
    attributes stripped off, and an asterisk prepended (for assemble_name).  */
 
-static inline char *
+static __inline char *
 stripattributes (s)
      char *s;
 {
@@ -727,7 +748,7 @@ dwarf_cfi_name (cfi_opc)
 
 /* Return a pointer to a newly allocated Call Frame Instruction.  */
 
-static inline dw_cfi_ref
+static __inline dw_cfi_ref
 new_cfi ()
 {
   register dw_cfi_ref cfi = (dw_cfi_ref) xmalloc (sizeof (dw_cfi_node));
@@ -741,7 +762,7 @@ new_cfi ()
 
 /* Add a Call Frame Instruction to list of instructions.  */
 
-static inline void
+static __inline void
 add_cfi (list_head, cfi)
      register dw_cfi_ref *list_head;
      register dw_cfi_ref cfi;
@@ -807,7 +828,7 @@ add_fde_cfi (label, cfi)
 
 /* Subroutine of lookup_cfa.  */
 
-static inline void
+static __inline void
 lookup_cfa_1 (cfi, regp, offsetp)
      register dw_cfi_ref cfi;
      register unsigned long *regp;
@@ -1454,7 +1475,7 @@ dwarf2out_frame_debug (insn)
 
 /* Return the size of an unsigned LEB128 quantity.  */
 
-static inline unsigned long
+static __inline unsigned long
 size_of_uleb128 (value)
      register unsigned long value;
 {
@@ -1474,7 +1495,7 @@ size_of_uleb128 (value)
 
 /* Return the size of a signed LEB128 quantity.  */
 
-static inline unsigned long
+static __inline unsigned long
 size_of_sleb128 (value)
      register long value;
 {
@@ -2892,7 +2913,7 @@ addr_to_string (x)
 
 /* Test if rtl node points to a pseudo register.  */
 
-static inline int
+static __inline int
 is_pseudo_reg (rtl)
      register rtx rtl;
 {
@@ -2904,7 +2925,7 @@ is_pseudo_reg (rtl)
 /* Return a reference to a type, with its const and volatile qualifiers
    removed.  */
 
-static inline tree
+static __inline tree
 type_main_variant (type)
      register tree type;
 {
@@ -2924,7 +2945,7 @@ type_main_variant (type)
 
 /* Return non-zero if the given type node represents a tagged type.  */
 
-static inline int
+static __inline int
 is_tagged_type (type)
      register tree type;
 {
@@ -3689,7 +3710,7 @@ decl_class_context (decl)
 
 /* Add an attribute/value pair to a DIE */
 
-static inline void
+static __inline void
 add_dwarf_attr (die, attr)
      register dw_die_ref die;
      register dw_attr_ref attr;
@@ -3711,7 +3732,7 @@ add_dwarf_attr (die, attr)
 
 /* Add a flag value attribute to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_flag (die, attr_kind, flag)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3728,7 +3749,7 @@ add_AT_flag (die, attr_kind, flag)
 
 /* Add a signed integer attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_int (die, attr_kind, int_val)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3745,7 +3766,7 @@ add_AT_int (die, attr_kind, int_val)
 
 /* Add an unsigned integer attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_unsigned (die, attr_kind, unsigned_val)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3762,7 +3783,7 @@ add_AT_unsigned (die, attr_kind, unsigned_val)
 
 /* Add an unsigned double integer attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_long_long (die, attr_kind, val_hi, val_low)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3781,7 +3802,7 @@ add_AT_long_long (die, attr_kind, val_hi, val_low)
 
 /* Add a floating point attribute value to a DIE and return it.  */
 
-static inline void
+static __inline void
 add_AT_float (die, attr_kind, length, array)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3800,7 +3821,7 @@ add_AT_float (die, attr_kind, length, array)
 
 /* Add a string attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_string (die, attr_kind, str)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3817,7 +3838,7 @@ add_AT_string (die, attr_kind, str)
 
 /* Add a DIE reference attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_die_ref (die, attr_kind, targ_die)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3834,7 +3855,7 @@ add_AT_die_ref (die, attr_kind, targ_die)
 
 /* Add an FDE reference attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_fde_ref (die, attr_kind, targ_fde)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3851,7 +3872,7 @@ add_AT_fde_ref (die, attr_kind, targ_fde)
 
 /* Add a location description attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_loc (die, attr_kind, loc)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3868,7 +3889,7 @@ add_AT_loc (die, attr_kind, loc)
 
 /* Add an address constant attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_addr (die, attr_kind, addr)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3885,7 +3906,7 @@ add_AT_addr (die, attr_kind, addr)
 
 /* Add a label identifier attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_lbl_id (die, attr_kind, lbl_id)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3902,7 +3923,7 @@ add_AT_lbl_id (die, attr_kind, lbl_id)
 
 /* Add a section offset attribute value to a DIE.  */
 
-static inline void
+static __inline void
 add_AT_lbl_offset (die, attr_kind, label)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3920,7 +3941,7 @@ add_AT_lbl_offset (die, attr_kind, label)
 
 /* Test if die refers to an external subroutine.  */
 
-static inline int
+static __inline int
 is_extern_subr_die (die)
      register dw_die_ref die;
 {
@@ -3948,7 +3969,7 @@ is_extern_subr_die (die)
 
 /* Get the attribute of type attr_kind.  */
 
-static inline dw_attr_ref
+static __inline dw_attr_ref
 get_AT (die, attr_kind)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -3980,7 +4001,7 @@ get_AT (die, attr_kind)
    either not prsent, or if it cannot be represented as an
    assembler label identifier.  */
 
-static inline char *
+static __inline char *
 get_AT_low_pc (die)
      register dw_die_ref die;
 {
@@ -3997,7 +4018,7 @@ get_AT_low_pc (die)
    either not prsent, or if it cannot be represented as an
    assembler label identifier.  */
 
-static inline char *
+static __inline char *
 get_AT_hi_pc (die)
      register dw_die_ref die;
 {
@@ -4012,7 +4033,7 @@ get_AT_hi_pc (die)
 /* Return the value of the string attribute designated by ATTR_KIND, or
    NULL if it is not present.  */
 
-static inline char *
+static __inline char *
 get_AT_string (die, attr_kind)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -4028,7 +4049,7 @@ get_AT_string (die, attr_kind)
 /* Return the value of the flag attribute designated by ATTR_KIND, or -1
    if it is not present.  */
 
-static inline int
+static __inline int
 get_AT_flag (die, attr_kind)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -4044,7 +4065,7 @@ get_AT_flag (die, attr_kind)
 /* Return the value of the unsigned attribute designated by ATTR_KIND, or 0
    if it is not present.  */
 
-static inline unsigned
+static __inline unsigned
 get_AT_unsigned (die, attr_kind)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -4057,7 +4078,7 @@ get_AT_unsigned (die, attr_kind)
   return 0;
 }
 
-static inline int
+static __inline int
 is_c_family ()
 {
   register unsigned lang = get_AT_unsigned (comp_unit_die, DW_AT_language);
@@ -4066,7 +4087,7 @@ is_c_family ()
 	  || lang == DW_LANG_C_plus_plus);
 } 
 
-static inline int
+static __inline int
 is_fortran ()
 {
   register unsigned lang = get_AT_unsigned (comp_unit_die, DW_AT_language);
@@ -4076,7 +4097,7 @@ is_fortran ()
 
 /* Remove the specified attribute if present.  */
 
-static inline void
+static __inline void
 remove_AT (die, attr_kind)
      register dw_die_ref die;
      register enum dwarf_attribute attr_kind;
@@ -4115,7 +4136,7 @@ remove_AT (die, attr_kind)
 
 /* Discard the children of this DIE.  */
 
-static inline void
+static __inline void
 remove_children (die)
      register dw_die_ref die;
 {
@@ -4145,7 +4166,7 @@ remove_children (die)
 
 /* Add a child DIE below its parent.  */
 
-static inline void
+static __inline void
 add_child_die (die, child_die)
      register dw_die_ref die;
      register dw_die_ref child_die;
@@ -4172,7 +4193,7 @@ add_child_die (die, child_die)
 
 /* Return a pointer to a newly created DIE node.  */
 
-static inline dw_die_ref
+static __inline dw_die_ref
 new_die (tag_value, parent_die)
      register enum dwarf_tag tag_value;
      register dw_die_ref parent_die;
@@ -4206,7 +4227,7 @@ new_die (tag_value, parent_die)
 
 /* Return the DIE associated with the given type specifier.  */
 
-static inline dw_die_ref
+static __inline dw_die_ref
 lookup_type_die (type)
      register tree type;
 {
@@ -4225,7 +4246,7 @@ equate_type_number_to_die (type, type_die)
 
 /* Return the DIE associated with a given declaration.  */
 
-static inline dw_die_ref
+static __inline dw_die_ref
 lookup_decl_die (decl)
      register tree decl;
 {
@@ -4271,7 +4292,7 @@ equate_decl_number_to_die (decl, decl_die)
    descriptions are simple expression terms that can be strung
    together to form more complicated location (address) descriptions.  */
 
-static inline dw_loc_descr_ref
+static __inline dw_loc_descr_ref
 new_loc_descr (op, oprnd1, oprnd2)
      register enum dwarf_location_atom op;
      register unsigned long oprnd1;
@@ -4292,7 +4313,7 @@ new_loc_descr (op, oprnd1, oprnd2)
 
 /* Add a location description term to a location description expression.  */
 
-static inline void
+static __inline void
 add_loc_descr (list_head, descr)
      register dw_loc_descr_ref *list_head;
      register dw_loc_descr_ref descr;
@@ -4313,7 +4334,7 @@ static int print_indent;
 
 /* Indent the line the number of spaces given by print_indent.  */
 
-static inline void
+static __inline void
 print_spaces (outfile)
      FILE *outfile;
 {
@@ -6218,7 +6239,7 @@ output_line_info ()
    the one which includes the formal parameters).  The BLOCK_SUPERCONTEXT of
    *that* node in turn will point to the relevant FUNCTION_DECL node. */
 
-static inline int
+static __inline int
 is_body_block (stmt)
      register tree stmt;
 {
@@ -6348,7 +6369,7 @@ root_type (type)
 /* Given a pointer to an arbitrary ..._TYPE tree node, return non-zero if the
    given input type is a Dwarf "fundamental" type.  Otherwise return null.  */
 
-static inline int
+static __inline int
 is_base_type (type)
      register tree type;
 {
@@ -6499,7 +6520,7 @@ modified_type_die (type, is_const_type, is_volatile_type, context_die)
 /* Given a pointer to an arbitrary ..._TYPE tree node, return true if it is
    an enumerated type.   */
 
-static inline int
+static __inline int
 type_is_enum (type)
      register tree type;
 {
@@ -6550,7 +6571,7 @@ based_loc_descr (reg, offset)
 
 /* Return true if this RTL expression describes a base+offset calculation.  */
 
-static inline int
+static __inline int
 is_based_loc (rtl)
      register rtx rtl;
 {
@@ -6720,7 +6741,7 @@ loc_descriptor (rtl)
 /* Given an unsigned value, round it up to the lowest multiple of `boundary'
    which is not less than the value itself.  */
 
-static inline unsigned
+static __inline unsigned
 ceiling (value, boundary)
      register unsigned value;
      register unsigned boundary;
@@ -6733,7 +6754,7 @@ ceiling (value, boundary)
    `integer_type_node' if the given node turns out to be an
    ERROR_MARK node.  */
 
-static inline tree
+static __inline tree
 field_type (decl)
      register tree decl;
 {
@@ -6754,7 +6775,7 @@ field_type (decl)
    BITS_PER_WORD if the node actually turns out to be an
    ERROR_MARK node.  */
 
-static inline unsigned
+static __inline unsigned
 simple_type_align_in_bits (type)
      register tree type;
 {
@@ -6767,7 +6788,7 @@ simple_type_align_in_bits (type)
    else return BITS_PER_WORD if the type actually turns out to be an
    ERROR_MARK node.  */
 
-static inline unsigned
+static __inline unsigned
 simple_type_size_in_bits (type)
      register tree type;
 {
@@ -7268,7 +7289,7 @@ add_location_or_const_value_attribute (die, decl)
 /* Generate an DW_AT_name attribute given some string value to be included as
    the value of the attribute.  */
 
-static inline void
+static __inline void
 add_name_attribute (die, name_string)
      register dw_die_ref die;
      register char *name_string;
@@ -7515,7 +7536,7 @@ add_byte_size_attribute (die, tree_node)
    which will be given in the DW_AT_byte_size attribute for this bit-field.
    (See `byte_size_attribute' above).  */
 
-static inline void
+static __inline void
 add_bit_offset_attribute (die, decl)
      register dw_die_ref die;
      register tree decl;
@@ -7568,7 +7589,7 @@ add_bit_offset_attribute (die, decl)
 /* For a FIELD_DECL node which represents a bit field, output an attribute
    which specifies the length in bits of the given field.  */
 
-static inline void
+static __inline void
 add_bit_size_attribute (die, decl)
      register dw_die_ref die;
      register tree decl;
@@ -7584,7 +7605,7 @@ add_bit_size_attribute (die, decl)
 /* If the compiled language is ANSI C, then add a 'prototyped'
    attribute, if arg types are given for the parameters of a function.  */
 
-static inline void
+static __inline void
 add_prototyped_attribute (die, func_type)
      register dw_die_ref die;
      register tree func_type;
@@ -7599,7 +7620,7 @@ add_prototyped_attribute (die, func_type)
    by looking in either the type declaration or object declaration
    equate table.  */
 
-static inline void
+static __inline void
 add_abstract_origin_attribute (die, origin)
      register dw_die_ref die;
      register tree origin;
@@ -7615,7 +7636,7 @@ add_abstract_origin_attribute (die, origin)
 
 /* We do not currently support the pure_virtual attribute.  */
 
-static inline void
+static __inline void
 add_pure_or_virtual_attribute (die, func_decl)
      register dw_die_ref die;
      register tree func_decl;
@@ -7805,7 +7826,7 @@ scope_die_for (t, context_die)
 }
 
 /* Pop a declaration scope.  */
-static inline void
+static __inline void
 pop_decl_scope ()
 {
   if (decl_scope_depth <= 0)
@@ -7889,7 +7910,7 @@ type_tag (type)
 /* Return the type associated with a data member, make a special check
    for bit field types.  */
 
-static inline tree
+static __inline tree
 member_declared_type (member)
      register tree member;
 {
@@ -9464,7 +9485,7 @@ decls_for_scope (stmt, context_die, depth)
 
 /* Is this a typedef we can avoid emitting?  */
 
-static inline int
+static __inline int
 is_redundant_typedef (decl)
      register tree decl;
 {

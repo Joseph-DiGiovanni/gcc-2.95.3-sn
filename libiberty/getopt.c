@@ -23,6 +23,27 @@
    along with this program; if not, write to the Free Software
    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,
    USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/libiberty/getopt.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:09 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: getopt.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:09
+ * Created in $/Dolphin/gnu tools/gcc/libiberty
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This tells Alpha OSF/1 not to define a getopt prototype in <stdio.h>.
    Ditto for AIX 3.2 and <stdlib.h>.  */

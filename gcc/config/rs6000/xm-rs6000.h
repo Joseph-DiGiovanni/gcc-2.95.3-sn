@@ -19,6 +19,27 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/xm-rs6000.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 14:18 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: xm-rs6000.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* #defines that need visibility everywhere.  */
 #define	FALSE	0

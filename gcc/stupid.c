@@ -19,6 +19,37 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/stupid.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: stupid.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Register debug mod
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file performs stupid register allocation, which is used
    when cc1 gets the -noreg switch (which is when cc does not get -O).
 
@@ -54,6 +85,9 @@ Boston, MA 02111-1307, USA.  */
 #include "flags.h"
 #include "toplev.h"
 
+// SN-Phil: regs debug
+extern int reg_alloc_count[FIRST_PSEUDO_REGISTER];
+
 /* Vector mapping INSN_UIDs to suids.
    The suids are like uids but increase monotonically always.
    We use them to see whether a subroutine call came
@@ -123,11 +157,11 @@ static HARD_REG_SET *after_insn_hard_regs;
 #define MARK_LIVE_AFTER(INSN,REGNO)  \
   SET_HARD_REG_BIT (after_insn_hard_regs[INSN_SUID (INSN)], (REGNO))
 
-static int stupid_reg_compare	PROTO((const GENERIC_PTR,const GENERIC_PTR));
-static int stupid_find_reg	PROTO((int, enum reg_class, enum machine_mode,
-				       int, int, int));
-static void stupid_mark_refs	PROTO((rtx, struct insn_chain *));
-static void find_clobbered_regs	PROTO((rtx, rtx));
+static int stupid_reg_compare	(const GENERIC_PTR,const GENERIC_PTR);
+static int stupid_find_reg	(int, enum reg_class, enum machine_mode,
+				       int, int, int);
+static void stupid_mark_refs	(rtx, struct insn_chain *);
+static void find_clobbered_regs	(rtx, rtx);
 
 /* For communication between stupid_life_analysis and find_clobbered_regs.  */
 static struct insn_chain *current_chain;
@@ -578,6 +612,8 @@ stupid_find_reg (call_preserved, class, mode,
 		{
 		  IOR_HARD_REG_SET (after_insn_hard_regs[ins], this_reg);
 		}
+        // SN-Phil: regs debug
+        reg_alloc_count[regno]++;
 	      return regno;
 	    }
 #ifndef REG_ALLOC_ORDER

@@ -18,6 +18,40 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/libgcc2.c $
+ *
+ *  Last Modified 
+ *  $Date: 1/10/02 18:07 $ by $Author: Dave $
+ *
+ *  History:
+ *
+ *  $History: libgcc2.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Dave         Date: 1/10/02    Time: 18:07
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 11/07/01   Time: 10:25
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed [] const arrays to fixed size
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 3/05/01    Time: 16:43
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* As a special exception, if you link this library with other files,
    some of which are compiled with GCC, to produce an executable,
@@ -422,7 +456,7 @@ __udiv_w_sdiv (USItype *rp __attribute__ ((__unused__)),
 #endif
 
 #ifdef L_udivmoddi4
-static const UQItype __clz_tab[] =
+static const UQItype __clz_tab[256] =
 {
   0,1,2,2,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
   6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,
@@ -2446,7 +2480,7 @@ stack_overflow:;
 #endif /* L_bb */
 
 #ifdef L_shtab
-unsigned int __shtab[] = {
+unsigned int __shtab[32] = {
     0x00000001, 0x00000002, 0x00000004, 0x00000008,
     0x00000010, 0x00000020, 0x00000040, 0x00000080,
     0x00000100, 0x00000200, 0x00000400, 0x00000800,
@@ -2869,7 +2903,7 @@ void
 __do_global_ctors ()
 {
   DO_GLOBAL_CTORS_BODY;
-  ON_EXIT (__do_global_dtors, 0);
+//  ON_EXIT (__do_global_dtors, 0);
 }
 #endif /* no HAS_INIT_SECTION */
 
@@ -2929,6 +2963,13 @@ func_ptr __DTOR_LIST__[2];
 #ifdef L_exit
 
 #include "gbl-ctors.h"
+
+void _exit () __attribute__ ((noreturn));
+
+void _exit(void) 
+{
+	asm (".long 0");
+}
 
 #ifdef NEED_ATEXIT
 # ifdef ON_EXIT
@@ -3032,6 +3073,7 @@ int atexit (func_ptr func)
 #ifdef L_eh
 
 #include "gthr.h"
+#include <stdlib.h>
 
 /* Shared exception handling support routines.  */
 
@@ -3086,7 +3128,15 @@ new_eh_context ()
   struct eh_full_context {
     struct eh_context c;
     void *top_elt[2];
-  } *ehfc = (struct eh_full_context *) malloc (sizeof *ehfc);
+  } *ehfc;
+
+  //SN-Dave: check for _register_malloc
+  if (_register_malloc == NULL)
+  {
+	  OSPanic(0, 0, "\n*** Library error ***\nException handling requires access to heap memory\nHook _register_malloc to your malloc rountine - see ProDG manual.\n");
+  }
+  
+  ehfc = (struct eh_full_context *) (*_register_malloc) (sizeof *ehfc);
 
   if (! ehfc)
     __terminate ();
@@ -3113,8 +3163,14 @@ static void
 eh_context_free (void *ptr)
 {
   __gthread_key_dtor (eh_context_key, ptr);
+  //SN-Dave: check for _register_free
+  if (_register_free == NULL)
+  {
+	  OSPanic(0, 0, "\n*** Library error ***\nException handling requires access to heap memory\nHook _register_free to your heap freeing rountine - see ProDG manual.\n");
+  }
+  
   if (ptr)
-    free (ptr);
+    _register_free (ptr);
 }
 #endif
 

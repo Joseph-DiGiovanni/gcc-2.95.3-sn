@@ -17,6 +17,37 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/bitmap.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: bitmap.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Bill         Date: 15/10/01   Time: 10:34
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Make inline code inlined on win32
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:50
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -33,7 +64,12 @@ static int bitmap_obstack_init = FALSE;
 
 #ifndef INLINE
 #ifndef __GNUC__
+// SN - BB Add win32 inline 
+#ifdef WIN32
+#define INLINE __inline
+#else
 #define INLINE
+#endif
 #else
 #define INLINE __inline__
 #endif
@@ -43,11 +79,11 @@ static int bitmap_obstack_init = FALSE;
 bitmap_element bitmap_zero;		/* An element of all zero bits. */
 bitmap_element *bitmap_free;		/* Freelist of bitmap elements. */
 
-static void bitmap_element_free		PROTO((bitmap, bitmap_element *));
-static bitmap_element *bitmap_element_allocate PROTO((void));
-static int bitmap_element_zerop		PROTO((bitmap_element *));
-static void bitmap_element_link		PROTO((bitmap, bitmap_element *));
-static bitmap_element *bitmap_find_bit	PROTO((bitmap, unsigned int));
+static void bitmap_element_free		(bitmap, bitmap_element *);
+static bitmap_element *bitmap_element_allocate (void);
+static int bitmap_element_zerop		(bitmap_element *);
+static void bitmap_element_link		(bitmap, bitmap_element *);
+static bitmap_element *bitmap_find_bit	(bitmap, unsigned int);
 
 /* Free a bitmap element */
 

@@ -20,6 +20,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/typeck2.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: typeck2.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 3/04/01    Time: 12:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Patched for devstudio integration
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file is part of the C++ front end.
    It contains routines to build C++ expressions given their operands,
@@ -37,11 +68,15 @@ Boston, MA 02111-1307, USA.  */
 #include "flags.h"
 #include "toplev.h"
 
-static tree process_init_constructor PROTO((tree, tree, tree *));
+static tree process_init_constructor (tree, tree, tree *);
 static void ack PVPROTO ((const char *, ...)) ATTRIBUTE_PRINTF_1;
 
 extern int errorcount;
 extern int sorrycount;
+
+//Dave - for devstudio integration
+extern int devstudioflag;
+
 
 /* Print an error message stemming from an attempt to use
    BASETYPE as a base class for TYPE.  */
@@ -289,10 +324,24 @@ ack VPROTO ((const char *msg, ...))
   msg = va_arg (ap, const char *);
 #endif
   
+//Dave  - devstudio integration
+  
   if (input_filename)
+  {
+	  if (devstudioflag)
+    fprintf (stderr, "%s(%d) : error :", input_filename, lineno);
+	  else
+    fprintf (stderr, "%s:%d: ", input_filename, lineno);
+  }
+  else
+    fprintf (stderr, "%s: error :", progname);
+
+
+/*  if (input_filename)
     fprintf (stderr, "%s:%d: ", input_filename, lineno);
   else
-    fprintf (stderr, "%s: ", progname);
+    fprintf (stderr, "%s: ", progname);*/
+//end dave
 
   vfprintf (stderr, msg, ap);
   va_end (ap);

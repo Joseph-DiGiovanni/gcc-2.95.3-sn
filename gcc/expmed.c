@@ -19,6 +19,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/expmed.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: expmed.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 12/09/01   Time: 13:56
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mode fix
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -33,17 +64,17 @@ Boston, MA 02111-1307, USA.  */
 #include "real.h"
 #include "recog.h"
 
-static void store_fixed_bit_field	PROTO((rtx, int, int, int, rtx, int));
-static void store_split_bit_field	PROTO((rtx, int, int, rtx, int));
-static rtx extract_fixed_bit_field	PROTO((enum machine_mode, rtx, int,
-					       int, int, rtx, int, int));
-static rtx mask_rtx			PROTO((enum machine_mode, int,
-					       int, int));
-static rtx lshift_value			PROTO((enum machine_mode, rtx,
-					       int, int));
-static rtx extract_split_bit_field	PROTO((rtx, int, int, int, int));
-static void do_cmp_and_jump		PROTO((rtx, rtx, enum rtx_code,
-					       enum machine_mode, rtx));
+static void store_fixed_bit_field	(rtx, int, int, int, rtx, int);
+static void store_split_bit_field	(rtx, int, int, rtx, int);
+static rtx extract_fixed_bit_field	(enum machine_mode, rtx, int,
+					       int, int, rtx, int, int);
+static rtx mask_rtx			(enum machine_mode, int,
+					       int, int);
+static rtx lshift_value			(enum machine_mode, rtx,
+					       int, int);
+static rtx extract_split_bit_field	(rtx, int, int, int, int);
+static void do_cmp_and_jump		(rtx, rtx, enum rtx_code,
+					       enum machine_mode, rtx);
 
 #define CEIL(x,y) (((x) + (y) - 1) / (y))
 
@@ -1063,8 +1094,11 @@ extract_bit_field (str_rtx, bitsize, bitnum, unsignedp,
 		  ? bitpos + bitsize == BITS_PER_WORD
 		  : bitpos == 0))))
     {
-      enum machine_mode mode1
-	= mode_for_size (bitsize, GET_MODE_CLASS (tmode), 0);
+      enum machine_mode mode1	= mode_for_size (bitsize, GET_MODE_CLASS (tmode), 0);
+
+      // SN-Phil: Preserve PS mode here as above will confuse it with DFmode
+      if ( mode == PSmode )
+        mode1 = PSmode ;
 
       if (mode1 != GET_MODE (op0))
 	{

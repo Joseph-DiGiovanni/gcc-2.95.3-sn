@@ -19,6 +19,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/jump.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: jump.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This is the jump-optimization pass of the compiler.
    It is run two or three times: once before cse, sometimes once after cse,
    and once after reload (before final).
@@ -109,26 +135,26 @@ int can_reach_end;
 
 static int cross_jump_death_matters = 0;
 
-static int init_label_info		PROTO((rtx));
-static void delete_barrier_successors	PROTO((rtx));
-static void mark_all_labels		PROTO((rtx, int));
-static rtx delete_unreferenced_labels	PROTO((rtx));
-static void delete_noop_moves		PROTO((rtx));
-static int calculate_can_reach_end	PROTO((rtx, int, int));
-static int duplicate_loop_exit_test	PROTO((rtx));
-static void find_cross_jump		PROTO((rtx, rtx, int, rtx *, rtx *));
-static void do_cross_jump		PROTO((rtx, rtx, rtx));
-static int jump_back_p			PROTO((rtx, rtx));
-static int tension_vector_labels	PROTO((rtx, int));
-static void mark_jump_label		PROTO((rtx, rtx, int));
-static void delete_computation		PROTO((rtx));
-static void delete_from_jump_chain	PROTO((rtx));
-static int delete_labelref_insn		PROTO((rtx, rtx, int));
-static void mark_modified_reg		PROTO((rtx, rtx));
-static void redirect_tablejump		PROTO((rtx, rtx));
-static void jump_optimize_1		PROTO ((rtx, int, int, int, int));
+static int init_label_info		(rtx);
+static void delete_barrier_successors	(rtx);
+static void mark_all_labels		(rtx, int);
+static rtx delete_unreferenced_labels	(rtx);
+static void delete_noop_moves		(rtx);
+static int calculate_can_reach_end	(rtx, int, int);
+static int duplicate_loop_exit_test	(rtx);
+static void find_cross_jump		(rtx, rtx, int, rtx *, rtx *);
+static void do_cross_jump		(rtx, rtx, rtx);
+static int jump_back_p			(rtx, rtx);
+static int tension_vector_labels	(rtx, int);
+static void mark_jump_label		(rtx, rtx, int);
+static void delete_computation		(rtx);
+static void delete_from_jump_chain	(rtx);
+static int delete_labelref_insn		(rtx, rtx, int);
+static void mark_modified_reg		(rtx, rtx);
+static void redirect_tablejump		(rtx, rtx);
+static void jump_optimize_1		(rtx, int, int, int, int);
 #ifndef HAVE_cc0
-static rtx find_insert_position         PROTO((rtx, rtx));
+static rtx find_insert_position         (rtx, rtx);
 #endif
 
 /* Main external entry point into the jump optimizer.  See comments before

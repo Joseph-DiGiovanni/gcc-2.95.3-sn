@@ -19,6 +19,41 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/class.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: class.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 6/11/01    Time: 18:21
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 24/04/01   Time: 12:30
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Allow union field names to have same name as type
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* High-level class interface.  */
 
@@ -92,51 +127,51 @@ char *class_cache_firstobj;
 
 struct base_info;
 
-static tree get_vfield_name PROTO((tree));
-static void finish_struct_anon PROTO((tree));
-static tree build_vbase_pointer PROTO((tree, tree));
-static tree build_vtable_entry PROTO((tree, tree));
-static tree get_vtable_name PROTO((tree));
-static tree get_derived_offset PROTO((tree, tree));
-static tree get_basefndecls PROTO((tree, tree));
-static void set_rtti_entry PROTO((tree, tree, tree));
-static tree build_vtable PROTO((tree, tree));
-static void prepare_fresh_vtable PROTO((tree, tree));
-static void fixup_vtable_deltas1 PROTO((tree, tree));
-static void fixup_vtable_deltas PROTO((tree, int, tree));
-static void finish_vtbls PROTO((tree, int, tree));
-static void modify_vtable_entry PROTO((tree, tree, tree));
-static tree get_vtable_entry_n PROTO((tree, unsigned HOST_WIDE_INT));
-static void add_virtual_function PROTO((tree *, tree *, int *, tree, tree));
-static tree delete_duplicate_fields_1 PROTO((tree, tree));
-static void delete_duplicate_fields PROTO((tree));
-static void finish_struct_bits PROTO((tree, int));
-static int alter_access PROTO((tree, tree, tree, tree));
-static void handle_using_decl PROTO((tree, tree, tree, tree));
-static int overrides PROTO((tree, tree));
-static int strictly_overrides PROTO((tree, tree));
-static void merge_overrides PROTO((tree, tree, int, tree));
-static void override_one_vtable PROTO((tree, tree, tree));
-static void mark_overriders PROTO((tree, tree));
-static void check_for_override PROTO((tree, tree));
-static tree get_class_offset_1 PROTO((tree, tree, tree, tree, tree));
-static tree get_class_offset PROTO((tree, tree, tree, tree));
-static void modify_one_vtable PROTO((tree, tree, tree, tree));
-static void modify_all_vtables PROTO((tree, tree, tree));
-static void modify_all_direct_vtables PROTO((tree, int, tree, tree,
-					     tree));
-static void modify_all_indirect_vtables PROTO((tree, int, int, tree,
-					       tree, tree));
-static int finish_base_struct PROTO((tree, struct base_info *));
-static void finish_struct_methods PROTO((tree));
-static void maybe_warn_about_overly_private_class PROTO ((tree));
-static tree make_method_vec PROTO((int));
-static void free_method_vec PROTO((tree));
-static tree add_implicitly_declared_members PROTO((tree, int, int, int));
-static tree fixed_type_or_null PROTO((tree, int *));
-static tree resolve_address_of_overloaded_function PROTO((tree, tree, int,
-							  int, tree));
-static void build_vtable_entry_ref PROTO((tree, tree, tree));
+static tree get_vfield_name (tree);
+static void finish_struct_anon (tree);
+static tree build_vbase_pointer (tree, tree);
+static tree build_vtable_entry (tree, tree);
+static tree get_vtable_name (tree);
+static tree get_derived_offset (tree, tree);
+static tree get_basefndecls (tree, tree);
+static void set_rtti_entry (tree, tree, tree);
+static tree build_vtable (tree, tree);
+static void prepare_fresh_vtable (tree, tree);
+static void fixup_vtable_deltas1 (tree, tree);
+static void fixup_vtable_deltas (tree, int, tree);
+static void finish_vtbls (tree, int, tree);
+static void modify_vtable_entry (tree, tree, tree);
+static tree get_vtable_entry_n (tree, unsigned HOST_WIDE_INT);
+static void add_virtual_function (tree *, tree *, int *, tree, tree);
+static tree delete_duplicate_fields_1 (tree, tree);
+static void delete_duplicate_fields (tree);
+static void finish_struct_bits (tree, int);
+static int alter_access (tree, tree, tree, tree);
+static void handle_using_decl (tree, tree, tree, tree);
+static int overrides (tree, tree);
+static int strictly_overrides (tree, tree);
+static void merge_overrides (tree, tree, int, tree);
+static void override_one_vtable (tree, tree, tree);
+static void mark_overriders (tree, tree);
+static void check_for_override (tree, tree);
+static tree get_class_offset_1 (tree, tree, tree, tree, tree);
+static tree get_class_offset (tree, tree, tree, tree);
+static void modify_one_vtable (tree, tree, tree, tree);
+static void modify_all_vtables (tree, tree, tree);
+static void modify_all_direct_vtables (tree, int, tree, tree,
+					     tree);
+static void modify_all_indirect_vtables (tree, int, int, tree,
+					       tree, tree);
+static int finish_base_struct (tree, struct base_info *);
+static void finish_struct_methods (tree);
+static void maybe_warn_about_overly_private_class (tree);
+static tree make_method_vec (int);
+static void free_method_vec (tree);
+static tree add_implicitly_declared_members (tree, int, int, int);
+static tree fixed_type_or_null (tree, int *);
+static tree resolve_address_of_overloaded_function (tree, tree, int,
+							  int, tree);
+static void build_vtable_entry_ref (tree, tree, tree);
 
 /* Way of stacking language names.  */
 tree *current_lang_base, *current_lang_stack;
@@ -1336,7 +1371,9 @@ delete_duplicate_fields_1 (field, fields)
   tree prev = 0;
   if (DECL_NAME (field) == 0)
     {
-      if (TREE_CODE (TREE_TYPE (field)) != UNION_TYPE)
+	  //SN-Dave (Anon-union)
+      //if (TREE_CODE (TREE_TYPE (field)) != UNION_TYPE)
+	  if (! ANON_AGGR_TYPE_P (TREE_TYPE (field)))
 	return fields;
 
       for (x = TYPE_FIELDS (TREE_TYPE (field)); x; x = TREE_CHAIN (x))
@@ -1349,7 +1386,9 @@ delete_duplicate_fields_1 (field, fields)
 	{
 	  if (DECL_NAME (x) == 0)
 	    {
-	      if (TREE_CODE (TREE_TYPE (x)) != UNION_TYPE)
+		  //SN-Dave
+	     // if (TREE_CODE (TREE_TYPE (x)) != UNION_TYPE)
+		  if (! ANON_AGGR_TYPE_P (TREE_TYPE (x)))
 		continue;
 	      TYPE_FIELDS (TREE_TYPE (x))
 		= delete_duplicate_fields_1 (field, TYPE_FIELDS (TREE_TYPE (x)));
@@ -2949,7 +2988,9 @@ finish_struct_anon (t)
 	continue;
 
       if (DECL_NAME (field) == NULL_TREE
-	  && TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+		  //SN-Dave (anon-union)
+	  //&& TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+	  && ANON_AGGR_TYPE_P (TREE_TYPE (field)))
 	{
 	  tree* uelt = &TYPE_FIELDS (TREE_TYPE (field));
 	  for (; *uelt; uelt = &TREE_CHAIN (*uelt))
@@ -3131,8 +3172,9 @@ finish_struct_1 (t, warn_anon)
   int has_pointers = 0;
   tree inline_friends;
 
-  if (warn_anon && code != UNION_TYPE && ANON_AGGRNAME_P (TYPE_IDENTIFIER (t)))
-    pedwarn ("anonymous class type not used to declare any objects");
+  //SN-Dave (anon-union)
+  //if (warn_anon && code != UNION_TYPE && ANON_AGGRNAME_P (TYPE_IDENTIFIER (t)))
+    //pedwarn ("anonymous class type not used to declare any objects");
 
   if (TYPE_SIZE (t))
     {
@@ -5378,24 +5420,29 @@ note_name_declared_in_class (name, decl)
 {
   splay_tree names_used;
   splay_tree_node n;
+  tree otherDecl ;
 
   /* Look to see if we ever used this name.  */
   names_used 
     = current_class_stack[current_class_depth - 1].names_used;
   if (!names_used)
     return;
-
+  
   n = splay_tree_lookup (names_used, (splay_tree_key) name);
   if (n)
-    {
-      /* [basic.scope.class]
-	 
-	 A name N used in a class S shall refer to the same declaration
-	 in its context and when re-evaluated in the completed scope of
-	 S.  */
-      cp_error ("declaration of `%#D'", decl);
-      cp_error_at ("changes meaning of `%s' from `%+#D'", 
-		   IDENTIFIER_POINTER (DECL_NAME (decl)),
-		   (tree) n->value);
-    }
+  {
+    // SN-Phil: allow type name to match field name in unions
+    // (e.g. NGC does 'union { u8 u8 ; u16 u16 } ;' etc
+    otherDecl  = (tree)n->value ;
+    if ( (TREE_CODE (decl) != TYPE_DECL) && (TREE_CODE(otherDecl) == TYPE_DECL) )
+      return ;
+    /* [basic.scope.class]
+ 
+       A name N used in a class S shall refer to the same declaration
+       in its context and when re-evaluated in the completed scope of S.  */
+    cp_error ("declaration of `%#D'", decl);
+    cp_error_at ("changes meaning of `%s' from `%+#D'", 
+                 IDENTIFIER_POINTER (DECL_NAME (decl)),
+                 (tree) n->value);
+  }
 }

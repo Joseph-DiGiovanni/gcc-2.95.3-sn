@@ -19,6 +19,120 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/dwarfout.c $
+ *
+ *  Last Modified 
+ *  $Date: 7/03/03 14:02 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: dwarfout.c $
+ * 
+ * *****************  Version 19  *****************
+ * User: Phil         Date: 7/03/03    Time: 14:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed nested templates not being output.
+ * 
+ * *****************  Version 18  *****************
+ * User: Phil         Date: 13/11/02   Time: 10:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix for dwarf low PC using a possibly weak global label
+ * 
+ * *****************  Version 17  *****************
+ * User: Phil         Date: 13/09/02   Time: 11:59
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Jeez. One change, so many silly errors.
+ * Another new label problem fixed :(
+ * 
+ * *****************  Version 16  *****************
+ * User: Phil         Date: 6/09/02    Time: 16:34
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix that label overrun properly phil!! <smack>
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 6/09/02    Time: 16:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Another label overflow fixed
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 5/09/02    Time: 16:45
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed new end name label overflowing string space
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 28/08/02   Time: 13:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix for inlined funcs getting bad high PC record
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 21/06/02   Time: 16:53
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed to issue #AT_LOC for static class members
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 3/05/02    Time: 12:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Migrated opt-dwarf back from GCC 3
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 27/02/02   Time: 14:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Anon union fix
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 20/11/01   Time: 15:05
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed retry of pend types ending up in wrong section.
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 19/11/01   Time: 17:28
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed 'macinfo' section for verbose debug level.
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 13/11/01   Time: 15:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed error on forward referenced types in C++ namespaces.
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 10/10/01   Time: 11:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed problem with cleanup of incomplete types re-using DIE numbers.
+ * Caused duplicate label definitions in .s file.
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 25/06/01   Time: 10:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed problem with retry_incomplete_types creating new pending types.
+ * Caused compiler abort.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 12/06/01   Time: 13:36
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed incomplete-types being output before section push
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 
 #ifdef DWARF_DEBUGGING_INFO
@@ -34,6 +148,586 @@ Boston, MA 02111-1307, USA.  */
 #include "defaults.h"
 #include "dwarfout.h"
 #include "toplev.h"
+/*
+
+ Notes on the GNU Implementation of DWARF Debugging Information
+ --------------------------------------------------------------
+ Last Major Update: Sun Jul 17 08:17:42 PDT 1994 by rfg@segfault.us.com
+ ------------------------------------------------------------
+
+ This file describes special and unique aspects of the GNU implementation of
+ the DWARF Version 1 debugging information language, as provided in the GNU
+ version 2.x compiler(s).
+
+ For general information about the DWARF debugging information language,
+ you should obtain the DWARF version 1.1 specification document (and perhaps
+ also the DWARF version 2 draft specification document) developed by the
+ (now defunct) UNIX International Programming Languages Special Interest Group.
+
+ To obtain a copy of the DWARF Version 1 and/or DWARF Version 2
+ specification, visit the web page for the DWARF Version 2 committee, at
+
+   http://www.eagercon.com/dwarf/dwarf2std.htm
+
+ The generation of DWARF debugging information by the GNU version 2.x C
+ compiler has now been tested rather extensively for m88k, i386, i860, and
+ Sparc targets.  The DWARF output of the GNU C compiler appears to inter-
+ operate well with the standard SVR4 SDB debugger on these kinds of target
+ systems (but of course, there are no guarantees).
+
+ DWARF 1 generation for the GNU g++ compiler is implemented, but limited.
+ C++ users should definitely use DWARF 2 instead.
+
+ Future plans for the dwarfout.c module of the GNU compiler(s) includes the
+ addition of full support for GNU FORTRAN.  (This should, in theory, be a
+ lot simpler to add than adding support for g++... but we'll see.)
+
+ Many features of the DWARF version 2 specification have been adapted to
+ (and used in) the GNU implementation of DWARF (version 1).  In most of
+ these cases, a DWARF version 2 approach is used in place of (or in addition
+ to) DWARF version 1 stuff simply because it is apparent that DWARF version
+ 1 is not sufficiently expressive to provide the kinds of information which
+ may be necessary to support really robust debugging.  In all of these cases
+ however, the use of DWARF version 2 features should not interfere in any
+ way with the interoperability (of GNU compilers) with generally available
+ "classic" (pre version 1) DWARF consumer tools (e.g. SVR4 SDB).
+
+ The DWARF generation enhancement for the GNU compiler(s) was initially
+ donated to the Free Software Foundation by Network Computing Devices.
+ (Thanks NCD!) Additional development and maintenance of dwarfout.c has
+ been largely supported (i.e. funded) by Intel Corporation.  (Thanks Intel!)
+
+ If you have questions or comments about the DWARF generation feature, please
+ send mail to me <rfg@netcom.com>.  I will be happy to investigate any bugs
+ reported and I may even provide fixes (but of course, I can make no promises).
+
+ The DWARF debugging information produced by GCC may deviate in a few minor
+ (but perhaps significant) respects from the DWARF debugging information
+ currently produced by other C compilers.  A serious attempt has been made
+ however to conform to the published specifications, to existing practice,
+ and to generally accepted norms in the GNU implementation of DWARF.
+
+     ** IMPORTANT NOTE **    ** IMPORTANT NOTE **    ** IMPORTANT NOTE **
+
+ Under normal circumstances, the DWARF information generated by the GNU
+ compilers (in an assembly language file) is essentially impossible for
+ a human being to read.  This fact can make it very difficult to debug
+ certain DWARF-related problems.  In order to overcome this difficulty,
+ a feature has been added to dwarfout.c (enabled by the -dA
+ option) which causes additional comments to be placed into the assembly
+ language output file, out to the right-hand side of most bits of DWARF
+ material.  The comments indicate (far more clearly that the obscure
+ DWARF hex codes do) what is actually being encoded in DWARF.  Thus, the
+ -dA option can be highly useful for those who must study the
+ DWARF output from the GNU compilers in detail.
+
+ ---------
+
+ (Footnote: Within this file, the term `Debugging Information Entry' will
+ be abbreviated as `DIE'.)
+
+
+ Release Notes  (aka known bugs)
+ -------------------------------
+
+ In one very obscure case involving dynamically sized arrays, the DWARF
+ "location information" for such an array may make it appear that the
+ array has been totally optimized out of existence, when in fact it
+ *must* actually exist.  (This only happens when you are using *both* -g
+ *and* -O.)  This is due to aggressive dead store elimination in the
+ compiler, and to the fact that the DECL_RTL expressions associated with
+ variables are not always updated to correctly reflect the effects of
+ GCC's aggressive dead store elimination.
+
+ -------------------------------
+
+ When attempting to set a breakpoint at the "start" of a function compiled
+ with -g1, the debugger currently has no way of knowing exactly where the
+ end of the prologue code for the function is.  Thus, for most targets,
+ all the debugger can do is to set the breakpoint at the AT_low_pc address
+ for the function.  But if you stop there and then try to look at one or
+ more of the formal parameter values, they may not have been "homed" yet,
+ so you may get inaccurate answers (or perhaps even addressing errors).
+
+ Some people may consider this simply a non-feature, but I consider it a
+ bug, and I hope to provide some GNU-specific attributes (on function
+ DIEs) which will specify the address of the end of the prologue and the
+ address of the beginning of the epilogue in a future release.
+
+ -------------------------------
+
+ It is believed at this time that old bugs relating to the AT_bit_offset
+ values for bit-fields have been fixed.
+
+ There may still be some very obscure bugs relating to the DWARF description
+ of type `long long' bit-fields for target machines (e.g. 80x86 machines)
+ where the alignment of type `long long' data objects is different from
+ (and less than) the size of a type `long long' data object.
+
+ Please report any problems with the DWARF description of bit-fields as you
+ would any other GCC bug.  (Procedures for bug reporting are given in the
+ GNU C compiler manual.)
+
+ --------------------------------
+
+ At this time, GCC does not know how to handle the GNU C "nested functions"
+ extension.  (See the GCC manual for more info on this extension to ANSI C.)
+
+ --------------------------------
+
+ The GNU compilers now represent inline functions (and inlined instances
+ thereof) in exactly the manner described by the current DWARF version 2
+ (draft) specification.  The version 1 specification for handling inline
+ functions (and inlined instances) was known to be brain-damaged (by the
+ PLSIG) when the version 1 spec was finalized, but it was simply too late
+ in the cycle to get it removed before the version 1 spec was formally
+ released to the public (by UI).
+
+ --------------------------------
+
+ At this time, GCC does not generate the kind of really precise information
+ about the exact declared types of entities with signed integral types which
+ is required by the current DWARF draft specification.
+
+ Specifically, the current DWARF draft specification seems to require that
+ the type of an non-unsigned integral bit-field member of a struct or union
+ type be represented as either a "signed" type or as a "plain" type,
+ depending upon the exact set of keywords that were used in the
+ type specification for the given bit-field member.  It was felt (by the
+ UI/PLSIG) that this distinction between "plain" and "signed" integral types
+ could have some significance (in the case of bit-fields) because ANSI C
+ does not constrain the signedness of a plain bit-field, whereas it does
+ constrain the signedness of an explicitly "signed" bit-field.  For this
+ reason, the current DWARF specification calls for compilers to produce
+ type information (for *all* integral typed entities... not just bit-fields)
+ which explicitly indicates the signedness of the relevant type to be
+ "signed" or "plain" or "unsigned".
+
+ Unfortunately, the GNU DWARF implementation is currently incapable of making
+ such distinctions.
+
+ --------------------------------
+
+
+ Known Interoperability Problems
+ -------------------------------
+
+ Although the GNU implementation of DWARF conforms (for the most part) with
+ the current UI/PLSIG DWARF version 1 specification (with many compatible
+ version 2 features added in as "vendor specific extensions" just for good
+ measure) there are a few known cases where GCC's DWARF output can cause
+ some confusion for "classic" (pre version 1) DWARF consumers such as the
+ System V Release 4 SDB debugger.  These cases are described in this section.
+
+ --------------------------------
+
+ The DWARF version 1 specification includes the fundamental type codes
+ FT_ext_prec_float, FT_complex, FT_dbl_prec_complex, and FT_ext_prec_complex.
+ Since GNU C is only a C compiler (and since C doesn't provide any "complex"
+ data types) the only one of these fundamental type codes which GCC ever
+ generates is FT_ext_prec_float.  This fundamental type code is generated
+ by GCC for the `long double' data type.  Unfortunately, due to an apparent
+ bug in the SVR4 SDB debugger, SDB can become very confused wherever any
+ attempt is made to print a variable, parameter, or field whose type was
+ given in terms of FT_ext_prec_float.
+
+ (Actually, SVR4 SDB fails to understand *any* of the four fundamental type
+ codes mentioned here.  This will fact will cause additional problems when
+ there is a GNU FORTRAN front-end.)
+
+ --------------------------------
+
+ In general, it appears that SVR4 SDB is not able to effectively ignore
+ fundamental type codes in the "implementation defined" range.  This can
+ cause problems when a program being debugged uses the `long long' data
+ type (or the signed or unsigned varieties thereof) because these types
+ are not defined by ANSI C, and thus, GCC must use its own private fundamental
+ type codes (from the implementation-defined range) to represent these types.
+
+ --------------------------------
+
+
+ General GNU DWARF extensions
+ ----------------------------
+
+ In the current DWARF version 1 specification, no mechanism is specified by
+ which accurate information about executable code from include files can be
+ properly (and fully) described.  (The DWARF version 2 specification *does*
+ specify such a mechanism, but it is about 10 times more complicated than
+ it needs to be so I'm not terribly anxious to try to implement it right
+ away.)
+
+ In the GNU implementation of DWARF version 1, a fully downward-compatible
+ extension has been implemented which permits the GNU compilers to specify
+ which executable lines come from which files.  This extension places
+ additional information (about source file names) in GNU-specific sections
+ (which should be totally ignored by all non-GNU DWARF consumers) so that
+ this extended information can be provided (to GNU DWARF consumers) in a way
+ which is totally transparent (and invisible) to non-GNU DWARF consumers
+ (e.g. the SVR4 SDB debugger).  The additional information is placed *only*
+ in specialized GNU-specific sections, where it should never even be seen
+ by non-GNU DWARF consumers.
+
+ To understand this GNU DWARF extension, imagine that the sequence of entries
+ in the .lines section is broken up into several subsections.  Each contiguous
+ sequence of .line entries which relates to a sequence of lines (or statements)
+ from one particular file (either a `base' file or an `include' file) could
+ be called a `line entries chunk' (LEC).
+
+ For each LEC there is one entry in the .debug_srcinfo section.
+
+ Each normal entry in the .debug_srcinfo section consists of two 4-byte
+ words of data as follows:
+
+	 (1)	The starting address (relative to the entire .line section)
+		 of the first .line entry in the relevant LEC.
+
+	 (2)	The starting address (relative to the entire .debug_sfnames
+		 section) of a NUL terminated string representing the
+		 relevant filename.  (This filename name be either a
+		 relative or an absolute filename, depending upon how the
+		 given source file was located during compilation.)
+
+ Obviously, each .debug_srcinfo entry allows you to find the relevant filename,
+ and it also points you to the first .line entry that was generated as a result
+ of having compiled a given source line from the given source file.
+
+ Each subsequent .line entry should also be assumed to have been produced
+ as a result of compiling yet more lines from the same file.  The end of
+ any given LEC is easily found by looking at the first 4-byte pointer in
+ the *next* .debug_srcinfo entry.  That next .debug_srcinfo entry points
+ to a new and different LEC, so the preceding LEC (implicitly) must have
+ ended with the last .line section entry which occurs at the 2 1/2 words
+ just before the address given in the first pointer of the new .debug_srcinfo
+ entry.
+
+ The following picture may help to clarify this feature.  Let's assume that
+ `LE' stands for `.line entry'.  Also, assume that `* 'stands for a pointer.
+
+
+	 .line section	   .debug_srcinfo section     .debug_sfnames section
+	 ----------------------------------------------------------------
+
+	 LE  <---------------------- *
+	 LE			    * -----------------> "foobar.c" <---
+	 LE								|
+	 LE								|
+	 LE  <---------------------- *					|
+	 LE			    * -----------------> "foobar.h" <|	|
+	 LE							     |	|
+	 LE							     |	|
+	 LE  <---------------------- *				     |	|
+	 LE			    * ----------------->  "inner.h"  |	|
+	 LE							     |	|
+	 LE  <---------------------- *				     |	|
+	 LE			    * -------------------------------	|
+	 LE								|
+	 LE								|
+	 LE								|
+	 LE								|
+	 LE  <---------------------- *					|
+	 LE			    * -----------------------------------
+	 LE
+	 LE
+	 LE
+
+ In effect, each entry in the .debug_srcinfo section points to *both* a
+ filename (in the .debug_sfnames section) and to the start of a block of
+ consecutive LEs (in the .line section).
+
+ Note that just like in the .line section, there are specialized first and
+ last entries in the .debug_srcinfo section for each object file.  These
+ special first and last entries for the .debug_srcinfo section are very
+ different from the normal .debug_srcinfo section entries.  They provide
+ additional information which may be helpful to a debugger when it is
+ interpreting the data in the .debug_srcinfo, .debug_sfnames, and .line
+ sections.
+
+ The first entry in the .debug_srcinfo section for each compilation unit
+ consists of five 4-byte words of data.  The contents of these five words
+ should be interpreted (by debuggers) as follows:
+
+	 (1)	The starting address (relative to the entire .line section)
+		 of the .line section for this compilation unit.
+
+	 (2)	The starting address (relative to the entire .debug_sfnames
+		 section) of the .debug_sfnames section for this compilation
+		 unit.
+
+	 (3)	The starting address (in the execution virtual address space)
+		 of the .text section for this compilation unit.
+
+	 (4)	The ending address plus one (in the execution virtual address
+		 space) of the .text section for this compilation unit.
+
+	 (5)	The date/time (in seconds since midnight 1/1/70) at which the
+		 compilation of this compilation unit occurred.  This value
+		 should be interpreted as an unsigned quantity because gcc
+		 might be configured to generate a default value of 0xffffffff
+		 in this field (in cases where it is desired to have object
+		 files created at different times from identical source files
+		 be byte-for-byte identical).  By default, these timestamps
+		 are *not* generated by dwarfout.c (so that object files
+		 compiled at different times will be byte-for-byte identical).
+		 If you wish to enable this "timestamp" feature however, you
+		 can simply place a #define for the symbol `DWARF_TIMESTAMPS'
+		 in your target configuration file and then rebuild the GNU
+		 compiler(s).
+
+ Note that the first string placed into the .debug_sfnames section for each
+ compilation unit is the name of the directory in which compilation occurred.
+ This string ends with a `/' (to help indicate that it is the pathname of a
+ directory).  Thus, the second word of each specialized initial .debug_srcinfo
+ entry for each compilation unit may be used as a pointer to the (string)
+ name of the compilation directory, and that string may in turn be used to
+ "absolutize" any relative pathnames which may appear later on in the
+ .debug_sfnames section entries for the same compilation unit.
+
+ The fifth and last word of each specialized starting entry for a compilation
+ unit in the .debug_srcinfo section may (depending upon your configuration)
+ indicate the date/time of compilation, and this may be used (by a debugger)
+ to determine if any of the source files which contributed code to this
+ compilation unit are newer than the object code for the compilation unit
+ itself.  If so, the debugger may wish to print an "out-of-date" warning
+ about the compilation unit.
+
+ The .debug_srcinfo section associated with each compilation will also have
+ a specialized terminating entry.  This terminating .debug_srcinfo section
+ entry will consist of the following two 4-byte words of data:
+
+	 (1)	The offset, measured from the start of the .line section to
+		 the beginning of the terminating entry for the .line section.
+
+	 (2)	A word containing the value 0xffffffff.
+
+ --------------------------------
+
+ In the current DWARF version 1 specification, no mechanism is specified by
+ which information about macro definitions and un-definitions may be provided
+ to the DWARF consumer.
+
+ The DWARF version 2 (draft) specification does specify such a mechanism.
+ That specification was based on the GNU ("vendor specific extension")
+ which provided some support for macro definitions and un-definitions,
+ but the "official" DWARF version 2 (draft) specification mechanism for
+ handling macros and the GNU implementation have diverged somewhat.  I
+ plan to update the GNU implementation to conform to the "official"
+ DWARF version 2 (draft) specification as soon as I get time to do that.
+
+ Note that in the GNU implementation, additional information about macro
+ definitions and un-definitions is *only* provided when the -g3 level of
+ debug-info production is selected.  (The default level is -g2 and the
+ plain old -g option is considered to be identical to -g2.)
+
+ GCC records information about macro definitions and undefinitions primarily
+ in a section called the .debug_macinfo section.  Normal entries in the
+ .debug_macinfo section consist of the following three parts:
+
+	 (1)	A special "type" byte.
+
+	 (2)	A 3-byte line-number/filename-offset field.
+
+	 (3)	A NUL terminated string.
+
+ The interpretation of the second and third parts is dependent upon the
+ value of the leading (type) byte.
+
+ The type byte may have one of four values depending upon the type of the
+ .debug_macinfo entry which follows.  The 1-byte MACINFO type codes presently
+ used, and their meanings are as follows:
+
+	 MACINFO_start		A base file or an include file starts here.
+	 MACINFO_resume		The current base or include file ends here.
+	 MACINFO_define          A #define directive occurs here.
+	 MACINFO_undef           A #undef directive occur here.
+
+ (Note that the MACINFO_... codes mentioned here are simply symbolic names
+ for constants which are defined in the GNU dwarf.h file.)
+
+ For MACINFO_define and MACINFO_undef entries, the second (3-byte) field
+ contains the number of the source line (relative to the start of the current
+ base source file or the current include files) when the #define or #undef
+ directive appears.  For a MACINFO_define entry, the following string field
+ contains the name of the macro which is defined, followed by its definition.
+ Note that the definition is always separated from the name of the macro
+ by at least one whitespace character.  For a MACINFO_undef entry, the
+ string which follows the 3-byte line number field contains just the name
+ of the macro which is being undef'ed.
+
+ For a MACINFO_start entry, the 3-byte field following the type byte contains
+ the offset, relative to the start of the .debug_sfnames section for the
+ current compilation unit, of a string which names the new source file which
+ is beginning its inclusion at this point.  Following that 3-byte field,
+ each MACINFO_start entry always contains a zero length NUL terminated
+ string.
+
+ For a MACINFO_resume entry, the 3-byte field following the type byte contains
+ the line number WITHIN THE INCLUDING FILE at which the inclusion of the
+ current file (whose inclusion ends here) was initiated.  Following that
+ 3-byte field, each MACINFO_resume entry always contains a zero length NUL
+ terminated string.
+
+ Each set of .debug_macinfo entries for each compilation unit is terminated
+ by a special .debug_macinfo entry consisting of a 4-byte zero value followed
+ by a single NUL byte.
+
+ --------------------------------
+
+ In the current DWARF draft specification, no provision is made for providing
+ a separate level of (limited) debugging information necessary to support
+ tracebacks (only) through fully-debugged code (e.g. code in system libraries).
+
+ A proposal to define such a level was submitted (by me) to the UI/PLSIG.
+ This proposal was rejected by the UI/PLSIG for inclusion into the DWARF
+ version 1 specification for two reasons.  First, it was felt (by the PLSIG)
+ that the issues involved in supporting a "traceback only" subset of DWARF
+ were not well understood.  Second, and perhaps more importantly, the PLSIG
+ is already having enough trouble agreeing on what it means to be "conforming"
+ to the DWARF specification, and it was felt that trying to specify multiple
+ different *levels* of conformance would only complicate our discussions of
+ this already divisive issue.  Nonetheless, the GNU implementation of DWARF
+ provides an abbreviated "traceback only" level of debug-info production for
+ use with fully-debugged "system library" code.  This level should only be
+ used for fully debugged system library code, and even then, it should only
+ be used where there is a very strong need to conserve disk space.  This
+ abbreviated level of debug-info production can be used by specifying the
+ -g1 option on the compilation command line.
+
+ --------------------------------
+
+ As mentioned above, the GNU implementation of DWARF currently uses the DWARF
+ version 2 (draft) approach for inline functions (and inlined instances
+ thereof).  This is used in preference to the version 1 approach because
+ (quite simply) the version 1 approach is highly brain-damaged and probably
+ unworkable.
+
+ --------------------------------
+
+
+ GNU DWARF Representation of GNU C Extensions to ANSI C
+ ------------------------------------------------------
+
+ The file dwarfout.c has been designed and implemented so as to provide
+ some reasonable DWARF representation for each and every declarative
+ construct which is accepted by the GNU C compiler.  Since the GNU C
+ compiler accepts a superset of ANSI C, this means that there are some
+ cases in which the DWARF information produced by GCC must take some
+ liberties in improvising DWARF representations for declarations which
+ are only valid in (extended) GNU C.
+
+ In particular, GNU C provides at least three significant extensions to
+ ANSI C when it comes to declarations.  These are (1) inline functions,
+ and (2) dynamic arrays, and (3) incomplete enum types.  (See the GCC
+ manual for more information on these GNU extensions to ANSI C.)  When
+ used, these GNU C extensions are represented (in the generated DWARF
+ output of GCC) in the most natural and intuitively obvious ways.
+
+ In the case of inline functions, the DWARF representation is exactly as
+ called for in the DWARF version 2 (draft) specification for an identical
+ function written in C++; i.e. we "reuse" the representation of inline
+ functions which has been defined for C++ to support this GNU C extension.
+
+ In the case of dynamic arrays, we use the most obvious representational
+ mechanism available; i.e. an array type in which the upper bound of
+ some dimension (usually the first and only dimension) is a variable
+ rather than a constant.  (See the DWARF version 1 specification for more
+ details.)
+
+ In the case of incomplete enum types, such types are represented simply
+ as TAG_enumeration_type DIEs which DO NOT contain either AT_byte_size
+ attributes or AT_element_list attributes.
+
+ --------------------------------
+
+
+ Future Directions
+ -----------------
+
+ The codes, formats, and other paraphernalia necessary to provide proper
+ support for symbolic debugging for the C++ language are still being worked
+ on by the UI/PLSIG.  The vast majority of the additions to DWARF which will
+ be needed to completely support C++ have already been hashed out and agreed
+ upon, but a few small issues (e.g. anonymous unions, access declarations)
+ are still being discussed.  Also, we in the PLSIG are still discussing
+ whether or not we need to do anything special for C++ templates.  (At this
+ time it is not yet clear whether we even need to do anything special for
+ these.) 
+
+ With regard to FORTRAN, the UI/PLSIG has defined what is believed to be a
+ complete and sufficient set of codes and rules for adequately representing
+ all of FORTRAN 77, and most of Fortran 90 in DWARF.  While some support for
+ this has been implemented in dwarfout.c, further implementation and testing
+ is needed.
+
+ GNU DWARF support for other languages (i.e. Pascal and Modula) is a moot
+ issue until there are GNU front-ends for these other languages.
+
+ As currently defined, DWARF only describes a (binary) language which can
+ be used to communicate symbolic debugging information from a compiler
+ through an assembler and a linker, to a debugger.  There is no clear
+ specification of what processing should be (or must be) done by the
+ assembler and/or the linker.  Fortunately, the role of the assembler
+ is easily inferred (by anyone knowledgeable about assemblers) just by
+ looking  at examples of assembly-level DWARF code.  Sadly though, the
+ allowable (or required) processing steps performed by a linker are
+ harder to infer and (perhaps) even harder to agree upon.  There are
+ several forms of very useful `post-processing' steps which intelligent
+ linkers *could* (in theory) perform on object files containing DWARF,
+ but any and all such link-time transformations are currently both disallowed
+ and unspecified.
+
+ In particular, possible link-time transformations of DWARF code which could
+ provide significant benefits include (but are not limited to):
+
+	 Commonization of duplicate DIEs obtained from multiple input
+	 (object) files.
+
+	 Cross-compilation type checking based upon DWARF type information
+	 for objects and functions.
+
+	 Other possible `compacting' transformations designed to save disk
+	 space and to reduce linker & debugger I/O activity.
+
+*/  
+
+/*
+  The SN-Phil dwarf optimisation mod.
+
+  Problem: Clients include header files containing lots of unused types and classes. 
+           This causes major ELF file bloat as the dwarf definitions are duplicated
+           in every compilation module. This causes problems with debugger load speed
+           and memory usage.
+
+  Plan:    Alter this module to only output the typedefs that are actually used. Simple eh?
+
+  This version of debug optimisation is based on the same techniques used to optimise stabs
+  debug in the PS2 compiler. See the notes in dbxout.c for further history.
+
+  We now carry some additional fields in the typespec array. As each array index is allocated
+  we start collecting usage and dependency information. 
+
+  We remove dwarf typedefs by starting with them conditionally removed from the asm. This, while
+  very grubby, allows us to leave 99% of the dwarf output routines intact. Thus porting the mod
+  between GCC releases should be quicker. We remember the .s file offset of the start of the 
+  condition in the typespec entry for the 'root' type.
+
+  As we generate typedef numbers in the type stream, we catch them and build a 
+  dependency graph, based on the 'parent=child' layout of the stabs lines. This gets over
+  complicated by self-referencing types and lots of C++ constructs that create forward references
+  NB The child graph therefor is NOT an a-cyclic graph! It contains many loops. 
+
+  Once we get to actually outputing dwarf blocks that reference typedef blocks, we catch them 
+  and set the top-most dwarf block referenced. NB. we cant set the children yet as there are cases 
+  where the depenency graph is not complete at first reference. 
+
+  Finally when we get to the end of issuing dwarf, we go through the typespecs, first propagating
+  all the 'referenced' flags down through their children, then spotting all the referenced 'root'
+  dwarf blocks and changing the block conditional assembly to true. 
+
+  We dont bother freeing the heap space used for the child graphs as its right at the end
+  of compilation anyway.
+
+*/
 
 #if defined(DWARF_TIMESTAMPS)
 #if !defined(POSIX)
@@ -139,9 +833,9 @@ extern char *language_string;
 #define LONG_LONG_TYPE_SIZE (BITS_PER_WORD * 2)
 #endif
 
-#ifndef WCHAR_TYPE_SIZE
-#define WCHAR_TYPE_SIZE INT_TYPE_SIZE
-#endif
+// SN-Phil: short wchar mod
+#undef WCHAR_TYPE_SIZE
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 #ifndef WCHAR_UNSIGNED
 #define WCHAR_UNSIGNED 0
@@ -317,138 +1011,138 @@ static int in_class;
 
 /* Forward declarations for functions defined in this file.  */
 
-static char *dwarf_tag_name		PROTO((unsigned));
-static char *dwarf_attr_name		PROTO((unsigned));
-static char *dwarf_stack_op_name	PROTO((unsigned));
-static char *dwarf_typemod_name		PROTO((unsigned));
-static char *dwarf_fmt_byte_name	PROTO((unsigned));
-static char *dwarf_fund_type_name	PROTO((unsigned));
-static tree decl_ultimate_origin	PROTO((tree));
-static tree block_ultimate_origin	PROTO((tree));
-static tree decl_class_context 		PROTO((tree));
+static char *dwarf_tag_name		(unsigned);
+static char *dwarf_attr_name		(unsigned);
+static char *dwarf_stack_op_name	(unsigned);
+static char *dwarf_typemod_name		(unsigned);
+static char *dwarf_fmt_byte_name	(unsigned);
+static char *dwarf_fund_type_name	(unsigned);
+static tree decl_ultimate_origin	(tree);
+static tree block_ultimate_origin	(tree);
+static tree decl_class_context 		(tree);
 #if 0
-static void output_unsigned_leb128	PROTO((unsigned long));
-static void output_signed_leb128	PROTO((long));
+static void output_unsigned_leb128	(unsigned long);
+static void output_signed_leb128	(long);
 #endif
-static inline int is_body_block		PROTO((tree));
-static int fundamental_type_code	PROTO((tree));
-static tree root_type_1			PROTO((tree, int));
-static tree root_type			PROTO((tree));
-static void write_modifier_bytes_1	PROTO((tree, int, int, int));
-static void write_modifier_bytes	PROTO((tree, int, int));
-static inline int type_is_fundamental	PROTO((tree));
-static void equate_decl_number_to_die_number PROTO((tree));
-static inline void equate_type_number_to_die_number PROTO((tree));
-static void output_reg_number		PROTO((rtx));
-static void output_mem_loc_descriptor	PROTO((rtx));
-static void output_loc_descriptor	PROTO((rtx));
-static void output_bound_representation	PROTO((tree, unsigned, int));
-static void output_enumeral_list	PROTO((tree));
-static inline unsigned ceiling		PROTO((unsigned, unsigned));
-static inline tree field_type		PROTO((tree));
-static inline unsigned simple_type_align_in_bits PROTO((tree));
-static inline unsigned simple_type_size_in_bits  PROTO((tree));
-static unsigned field_byte_offset	PROTO((tree));
-static inline void sibling_attribute	PROTO((void));
-static void location_attribute		PROTO((rtx));
-static void data_member_location_attribute PROTO((tree));
-static void const_value_attribute	PROTO((rtx));
-static void location_or_const_value_attribute PROTO((tree));
-static inline void name_attribute	PROTO((char *));
-static inline void fund_type_attribute	PROTO((unsigned));
-static void mod_fund_type_attribute	PROTO((tree, int, int));
-static inline void user_def_type_attribute PROTO((tree));
-static void mod_u_d_type_attribute	PROTO((tree, int, int));
+static __inline int is_body_block		(tree);
+static int fundamental_type_code	(tree);
+static tree root_type_1			(tree, int);
+static tree root_type			(tree);
+static void write_modifier_bytes_1	(tree, int, int, int);
+static void write_modifier_bytes	(tree, int, int);
+static __inline int type_is_fundamental	(tree);
+static void equate_decl_number_to_die_number (tree);
+static __inline void equate_type_number_to_die_number (tree);
+static void output_reg_number		(rtx);
+static void output_mem_loc_descriptor	(rtx);
+static void output_loc_descriptor	(rtx);
+static void output_bound_representation	(tree, unsigned, int);
+static void output_enumeral_list	(tree);
+static __inline unsigned ceiling		(unsigned, unsigned);
+static __inline tree field_type		(tree);
+static __inline unsigned simple_type_align_in_bits (tree);
+static __inline unsigned simple_type_size_in_bits  (tree);
+static unsigned field_byte_offset	(tree);
+static __inline void sibling_attribute	(void);
+static void location_attribute		(rtx);
+static void data_member_location_attribute (tree);
+static void const_value_attribute	(rtx);
+static void location_or_const_value_attribute (tree);
+static __inline void name_attribute	(char *);
+static __inline void fund_type_attribute	(unsigned);
+static void mod_fund_type_attribute	(tree, int, int);
+static __inline void user_def_type_attribute (tree);
+static void mod_u_d_type_attribute	(tree, int, int);
 #ifdef USE_ORDERING_ATTRIBUTE
-static inline void ordering_attribute	PROTO((unsigned));
+static __inline void ordering_attribute	(unsigned);
 #endif /* defined(USE_ORDERING_ATTRIBUTE) */
-static void subscript_data_attribute	PROTO((tree));
-static void byte_size_attribute		PROTO((tree));
-static inline void bit_offset_attribute	PROTO((tree));
-static inline void bit_size_attribute	PROTO((tree));
-static inline void element_list_attribute PROTO((tree));
-static inline void stmt_list_attribute	PROTO((char *));
-static inline void low_pc_attribute	PROTO((char *));
-static inline void high_pc_attribute	PROTO((char *));
-static inline void body_begin_attribute	PROTO((char *));
-static inline void body_end_attribute	PROTO((char *));
-static inline void language_attribute	PROTO((unsigned));
-static inline void member_attribute	PROTO((tree));
+static void subscript_data_attribute	(tree);
+static void byte_size_attribute		(tree);
+static __inline void bit_offset_attribute	(tree);
+static __inline void bit_size_attribute	(tree);
+static __inline void element_list_attribute (tree);
+static __inline void stmt_list_attribute	(char *);
+static __inline void low_pc_attribute	(char *);
+static __inline void high_pc_attribute	(char *);
+static __inline void body_begin_attribute	(char *);
+static __inline void body_end_attribute	(char *);
+static __inline void language_attribute	(unsigned);
+static __inline void member_attribute	(tree);
 #if 0
-static inline void string_length_attribute PROTO((tree));
+static __inline void string_length_attribute (tree);
 #endif
-static inline void comp_dir_attribute	PROTO((char *));
-static inline void sf_names_attribute	PROTO((char *));
-static inline void src_info_attribute	PROTO((char *));
-static inline void mac_info_attribute	PROTO((char *));
-static inline void prototyped_attribute	PROTO((tree));
-static inline void producer_attribute	PROTO((char *));
-static inline void inline_attribute	PROTO((tree));
-static inline void containing_type_attribute PROTO((tree));
-static inline void abstract_origin_attribute PROTO((tree));
+static __inline void comp_dir_attribute	(char *);
+static __inline void sf_names_attribute	(char *);
+static __inline void src_info_attribute	(char *);
+static __inline void mac_info_attribute	(char *);
+static __inline void prototyped_attribute	(tree);
+static __inline void producer_attribute	(char *);
+static __inline void inline_attribute	(tree);
+static __inline void containing_type_attribute (tree);
+static __inline void abstract_origin_attribute (tree);
 #ifdef DWARF_DECL_COORDINATES
-static inline void src_coords_attribute PROTO((unsigned, unsigned));
+static __inline void src_coords_attribute (unsigned, unsigned);
 #endif /* defined(DWARF_DECL_COORDINATES) */
-static inline void pure_or_virtual_attribute PROTO((tree));
-static void name_and_src_coords_attributes PROTO((tree));
-static void type_attribute		PROTO((tree, int, int));
-static char *type_tag			PROTO((tree));
-static inline void dienum_push		PROTO((void));
-static inline void dienum_pop		PROTO((void));
-static inline tree member_declared_type PROTO((tree));
-static char *function_start_label	PROTO((tree));
-static void output_array_type_die	PROTO((void *));
-static void output_set_type_die		PROTO((void *));
+static __inline void pure_or_virtual_attribute (tree);
+static void name_and_src_coords_attributes (tree);
+static void type_attribute		(tree, int, int);
+static char *type_tag			(tree);
+static __inline void dienum_push		(void);
+static __inline void dienum_pop		(void);
+static __inline tree member_declared_type (tree);
+static char *function_start_label	(tree);
+static void output_array_type_die	(void *);
+static void output_set_type_die		(void *);
 #if 0
-static void output_entry_point_die	PROTO((void *));
+static void output_entry_point_die	(void *);
 #endif
-static void output_inlined_enumeration_type_die PROTO((void *));
-static void output_inlined_structure_type_die PROTO((void *));
-static void output_inlined_union_type_die PROTO((void *));
-static void output_enumeration_type_die	PROTO((void *));
-static void output_formal_parameter_die	PROTO((void *));
-static void output_global_subroutine_die PROTO((void *));
-static void output_global_variable_die	PROTO((void *));
-static void output_label_die		PROTO((void *));
-static void output_lexical_block_die	PROTO((void *));
-static void output_inlined_subroutine_die PROTO((void *));
-static void output_local_variable_die	PROTO((void *));
-static void output_member_die		PROTO((void *));
+static void output_inlined_enumeration_type_die (void *);
+static void output_inlined_structure_type_die (void *);
+static void output_inlined_union_type_die (void *);
+static void output_enumeration_type_die	(void *);
+static void output_formal_parameter_die	(void *);
+static void output_global_subroutine_die (void *);
+static void output_global_variable_die	(void *);
+static void output_label_die		(void *);
+static void output_lexical_block_die	(void *);
+static void output_inlined_subroutine_die (void *);
+static void output_local_variable_die	(void *);
+static void output_member_die		(void *);
 #if 0
-static void output_pointer_type_die	PROTO((void *));
-static void output_reference_type_die	PROTO((void *));
+static void output_pointer_type_die	(void *);
+static void output_reference_type_die	(void *);
 #endif
-static void output_ptr_to_mbr_type_die	PROTO((void *));
-static void output_compile_unit_die	PROTO((void *));
-static void output_string_type_die	PROTO((void *));
-static void output_inheritance_die	PROTO((void *));
-static void output_structure_type_die	PROTO((void *));
-static void output_local_subroutine_die PROTO((void *));
-static void output_subroutine_type_die	PROTO((void *));
-static void output_typedef_die		PROTO((void *));
-static void output_union_type_die	PROTO((void *));
-static void output_unspecified_parameters_die PROTO((void *));
-static void output_padded_null_die	PROTO((void *));
-static void output_die			PROTO((void (*) PROTO((void *)), void *));
-static void end_sibling_chain		PROTO((void));
-static void output_formal_types		PROTO((tree));
-static void pend_type			PROTO((tree));
-static int type_ok_for_scope		PROTO((tree, tree));
-static void output_pending_types_for_scope PROTO((tree));
-static void output_type			PROTO((tree, tree));
-static void output_tagged_type_instantiation PROTO((tree));
-static void output_block		PROTO((tree, int));
-static void output_decls_for_scope	PROTO((tree, int));
-static void output_decl			PROTO((tree, tree));
-static void shuffle_filename_entry	PROTO((filename_entry *));
-static void generate_new_sfname_entry	PROTO((void));
-static unsigned lookup_filename		PROTO((char *));
-static void generate_srcinfo_entry	PROTO((unsigned, unsigned));
-static void generate_macinfo_entry	PROTO((char *, char *));
-static int is_pseudo_reg		PROTO((rtx));
-static tree type_main_variant		PROTO((tree));
-static int is_tagged_type		PROTO((tree));
-static int is_redundant_typedef		PROTO((tree));
+static void output_ptr_to_mbr_type_die	(void *);
+static void output_compile_unit_die	(void *);
+static void output_string_type_die	(void *);
+static void output_inheritance_die	(void *);
+static void output_structure_type_die	(void *);
+static void output_local_subroutine_die (void *);
+static void output_subroutine_type_die	(void *);
+static void output_typedef_die		(void *);
+static void output_union_type_die	(void *);
+static void output_unspecified_parameters_die (void *);
+static void output_padded_null_die	(void *);
+static void output_die			(void (*) PROTO((void *)), void *);
+static void end_sibling_chain		(void);
+static void output_formal_types		(tree);
+static void pend_type			(tree);
+static int type_ok_for_scope		(tree, tree);
+static void output_pending_types_for_scope (tree);
+static void output_type			(tree, tree);
+static void output_tagged_type_instantiation (tree);
+static void output_block		(tree, int);
+static void output_decls_for_scope	(tree, int);
+static void output_decl			(tree, tree);
+static void shuffle_filename_entry	(filename_entry *);
+static void generate_new_sfname_entry	(void);
+static unsigned lookup_filename		(char *);
+static void generate_srcinfo_entry	(unsigned, unsigned);
+static void generate_macinfo_entry	(char *, char *);
+static int is_pseudo_reg		(rtx);
+static tree type_main_variant		(tree);
+static int is_tagged_type		(tree);
+static int is_redundant_typedef		(tree);
 
 /* Definitions of defaults for assembler-dependent names of various
    pseudo-ops and section names.
@@ -884,9 +1578,486 @@ static int is_redundant_typedef		PROTO((tree));
 #endif
 
 
+// ===============================================================================
+// SN-Phil: dwarf optimisation
+
+// definitions
+
+// define this for dwarf optimisation debugging messages
+//#define OPT_DEBUG
+
+#ifdef OPT_DEBUG    // statisics
+static int numConditional ;
+static int numNest ;
+static int numChildList ;
+static int numChildListExpand ;
+static int numTypeinfoGrown ;
+#endif
+
+// number of children per 'chunk' in the child linked list
+#define TYPEDEF_LIST_SIZE 16
+
+struct typedef_child_list
+{
+  int ChildList [TYPEDEF_LIST_SIZE] ;
+  struct typedef_child_list* next ;
+}  ;
+
+struct typeinfo
+{
+  int referenced ;                      // true if this type ever referenced
+  int id ;                              // type id number from tree
+  struct typedef_child_list* children ; // list of children to propagate referenced flag
+  int asmFilePos ;                      // offset into asm file of type
+  int asmFilePos2 ;                     // second asm offset for two part dies (typedef etc)
+};
+
+// array of typeinfo used to track type usage for optimisation
+struct typeinfo *typevec;
+
+static int typevec_len;     // current length
+
+static int next_type_number;  // next number to alloc
+
+// control vars
+
+extern int opt_dwarf ;    // command line option from toplev
+
+// typevec support
+
+static int FindTypeUID ( int UID )
+// given a typedef UID, search the typeinfo table for it and return its index, -1 if not found.
+{
+  register int i = 0 ;
+  while ( i < next_type_number )
+  {
+    if ( typevec[i].id == UID)    // if found
+      return i ;
+    i++ ;
+  } ;
+  // not found
+  return -1 ;
+} ;
+
+static void AllocOptTypedef ( tree type )
+// allocate a typespec and remember it for optimisation
+{
+  int typeI ; int uid ;
+
+  // determine uid
+  if ( TREE_CODE(type) == TYPE_DECL )   // it can be a decl rather than the type
+    uid = TYPE_UID(TREE_TYPE(type)) ;
+  else
+    uid = TYPE_UID(type) ;
+
+  // see if already created as forward
+  typeI = FindTypeUID(uid) ;
+
+  // allocate a typespec if needed
+  if ( typeI < 0 )    // if not found
+  {
+    typeI = next_type_number++;
+    memset(&typevec[typeI],0x00,sizeof(typevec[typeI])) ;
+    /* check if array full.  */
+    if (next_type_number == typevec_len)
+    {
+      // NB. this can move typevec!
+      typevec = (struct typeinfo *) xrealloc (typevec,typevec_len * 2 * sizeof typevec[0]);
+      typevec_len *= 2;
+#ifdef OPT_DEBUG
+      numTypeinfoGrown++ ;
+#endif
+    } ;
+  } ;
+
+  // remember id
+  typevec[typeI].id = uid ;
+  // remember asm file pos
+  if ( typevec[typeI].asmFilePos == 0 )
+    typevec[typeI].asmFilePos = ftell(asm_out_file) ;
+  else
+    typevec[typeI].asmFilePos2 = ftell(asm_out_file) ;
+#ifdef OPT_DEBUG
+printf("* %d is [%d] at %d offset\n",typevec[typeI].id,typeI,typevec[typeI].asmFilePos) ;
+#endif
+} ;
+
+static void AllocNestedOptTypedef ( int ParentUID, int NestUID )
+// similar to above but for nested typedefs within a conditional. Copies the parents conditions
+{
+  int typeI ; int parentI ;
+  // allocate a typespec 
+  typeI = next_type_number++;
+#ifdef OPT_DEBUG
+  numNest++ ;
+#endif
+  /* check if array full.  */
+  if (next_type_number == typevec_len)
+  {
+    typevec = (struct typeinfo *) xrealloc (typevec,typevec_len * 2 * sizeof typevec[0]);
+    typevec_len *= 2;
+#ifdef OPT_DEBUG
+    numTypeinfoGrown++ ;
+#endif
+  } ;
+  // remember id
+  typevec[typeI].id = NestUID ;
+  // copy parents conditions
+  parentI = FindTypeUID(ParentUID) ;
+  if ( parentI < 0 )
+  {
+    printf("** ERROR : cannot find parent %d\n",ParentUID) ;
+    abort() ;
+  }
+  typevec[typeI].asmFilePos  = typevec[parentI].asmFilePos ;
+  typevec[typeI].asmFilePos2 = typevec[parentI].asmFilePos2 ;
+  typevec[typeI].children    = typevec[parentI].children ; 
+#ifdef OPT_DEBUG
+printf("* %d is [%d] as nest of %d\n",typevec[typeI].id,typeI,ParentUID) ;
+#endif
+} ;
+
+static struct typeinfo* AllocFwdRefTypedef ( int UID )
+// allocate a forward referenced typespec and remember it for optimisation, returns new typeinfo record
+{
+  int typeI ;
+  // allocate a typespec 
+  typeI = next_type_number++;
+
+  /* check if array full.  */
+  if (next_type_number == typevec_len)
+  {
+    typevec = (struct typeinfo *) xrealloc (typevec,typevec_len * 2 * sizeof typevec[0]);
+    typevec_len *= 2;
+#ifdef OPT_DEBUG
+    numTypeinfoGrown++ ;
+#endif
+  } ;
+  // remember id
+  typevec[typeI].id = UID ;
+  // flag forward asm file pos
+  typevec[typeI].asmFilePos = typevec[typeI].asmFilePos2 = 0 ;
+  // flag as referenced
+  typevec[typeI].referenced = 1 ;
+  // clear others
+  typevec[typeI].children = 0 ;
+#ifdef OPT_DEBUG
+printf("* %d is fwd[%d]\n",typevec[typeI].id,typeI) ;
+#endif
+  return &typevec[typeI] ;
+} ;
+
+
+// conditional die support
+
+static int NextDieConditional = 0 ;  // tells output_die to call BeginConditionalDie
+static int InConditional = 0 ;       // if in a conditional die block
+static int ConditionalUID = 0 ;      // UID of conditional block
+
+static void BeginConditionalDie ( tree type)
+// output start conditional assembly of DIE
+{
+  // flag its started
+  NextDieConditional = 0 ;
+  // check if optimising
+  if (!opt_dwarf)
+    return ;
+  // output conditional
+  fprintf(asm_out_file,"\t.if\t") ;
+#ifdef OPT_DEBUG
+  numConditional++ ;
+#endif
+  // remember condition position
+  AllocOptTypedef(type) ;
+  fprintf(asm_out_file,"0\n") ;
+  InConditional = 1 ;
+  ConditionalUID = 0 ;
+} ;
+
+static void EndConditionalDie ()
+// end a conditional assembly block
+{
+  if (!opt_dwarf)
+    return ;
+  if (InConditional)    // sometimes we have empty sequences. i.e. BeginConditionalDie was never called
+    fprintf(asm_out_file,"\t.endif\n") ;
+  InConditional = 0 ;
+  ConditionalUID = 0 ;
+  NextDieConditional = 0 ;
+} ;
+
+static void SetTypeReferenced ( int UID, int Force )
+// given a typedef UID, set if referenced. Force is true if to force a referenced flag, even if in conditional
+{
+  int i ;
+
+  if (!opt_dwarf)
+    return ;
+  
+  // check for nested type and not a forced set of referenced
+  if ( InConditional && !Force )
+    return ;
+  i = FindTypeUID(UID) ;
+  if ( i >= 0)
+  {
+    typevec[i].referenced = 1 ;
+#ifdef OPT_DEBUG
+printf("* Setting %d at [%d] referenced\n",UID,i) ;
+#endif
+      return ;
+  } ;
+  // not found, alloc a forward ref
+  AllocFwdRefTypedef(UID) ;
+} ;
+
+static void AddToChildList ( struct typedef_child_list* List, int ChildID )
+// given a typedef child list, add the child UID to it
+{
+  struct typedef_child_list* childList = List ;
+  int i ;
+  while (1)
+  {
+    // find next unused slot or child already added
+    i = 0 ;
+    while ( (i < TYPEDEF_LIST_SIZE) && (childList->ChildList[i] != 0))
+    {
+      if ( childList->ChildList[i] == ChildID )    // if already in list
+        return ;
+      i++ ;
+    } ;
+    if ( i >= TYPEDEF_LIST_SIZE )   // if no space in this chunk
+    {
+      if ( childList->next != 0)
+        childList = childList->next ;
+      else
+      {
+#ifdef OPT_DEBUG
+        numChildListExpand++ ;
+#endif
+        childList->next = (struct typedef_child_list*)malloc(sizeof(struct typedef_child_list)) ;
+        if ( childList->next == 0 )   // no heap?
+        {
+          fprintf(stderr,"cannot alloc typedef child chunk\n") ;
+          exit (FATAL_EXIT_CODE);
+        } ;
+        childList = childList->next ;
+        memset(childList,0x00,sizeof(struct typedef_child_list)) ;
+        childList->next = 0 ;
+        // add child
+        childList->ChildList[0] = ChildID ;
+        return ;
+      } ;
+    } 
+    else
+    {
+      // add child
+      childList->ChildList[i] = ChildID ;
+      return ;
+    } ;
+  } ;
+} ;
+
+static void AddChildTypedef ( int ParentID, int ChildID )
+// given parent and child UIDs, add child to parent child list
+{
+  struct typeinfo* TInfo = 0 ;
+  struct typeinfo* PInfo  ;
+  struct typedef_child_list* childList ;
+  int i, pi ;
+  if ( !opt_dwarf )
+    return ;
+
+  // we can get called trying to set child of basic types, or to ourself
+  if ( (ChildID == ParentID) || (next_type_number == 0) || (ParentID ==0) )
+    return ;
+
+#ifdef OPT_DEBUG
+printf("* adding %d as child of %d\n",ChildID,ParentID) ;
+#endif
+
+  // check and propagate to parent
+  pi = FindTypeUID(ParentID) ;
+  if ( pi < 0 )
+  {
+    // not found, alloc a forward ref
+    PInfo = AllocFwdRefTypedef(ParentID) ;
+    // NB. that might have moved typevec by the realloc!!! so must be before find child!!
+  }
+  else
+  {
+    PInfo = &typevec[pi] ;
+  }
+  // find child
+  i = FindTypeUID(ChildID) ;
+  if ( i >= 0 )
+    TInfo = &typevec[i] ;
+  childList = PInfo->children ;
+  // check if to alloc first chunk
+  if ( childList == 0 )
+  {
+#ifdef OPT_DEBUG
+    numChildList++ ;
+#endif
+    childList = (struct typedef_child_list*)malloc(sizeof(struct typedef_child_list)) ;
+    if ( childList == 0 )   // no heap?
+    {
+      fprintf(stderr,"cannot alloc typedef child chunk\n") ;
+      exit (FATAL_EXIT_CODE);
+    } ;
+    memset(childList,0x00,sizeof(struct typedef_child_list)) ;
+    childList->next = 0 ;
+    // propagate new child list to parent as well
+    PInfo->children = childList ;
+  } ;
+  // check for separate child lists and merge if found
+  if ( TInfo != 0 )
+  {
+    if ( TInfo->children != 0 && TInfo->children != childList)  // if parent and child have different lists
+    {
+      // merge child into parent list
+      int done = FALSE ;
+      while (!done)
+      {
+        i = 0 ;
+        while ( (i < TYPEDEF_LIST_SIZE) && (TInfo->children->ChildList[i] != 0))
+        {
+          AddToChildList(childList,TInfo->children->ChildList[i]) ;
+          i++ ;
+        } ;
+        done = (i < TYPEDEF_LIST_SIZE) ;
+        if (!done)
+        {
+          // chain to next list
+          TInfo->children = TInfo->children->next ;
+          done  = (TInfo->children == 0) ; // if no next list
+        } ;
+      } ;
+    } ;
+    // propagate into child too
+    TInfo->children = childList ;
+  } ;
+  // add the child
+  AddToChildList(childList,ChildID) ;
+} ;
+
+
+static void SetChildrenReferenced ( struct typedef_child_list* Children )
+// given a child list, set all children referenced
+{
+  struct typedef_child_list* list = Children ;
+  int i ; int j ;
+
+  if ( !opt_dwarf )
+    return ;
+
+  while ( list != 0 )
+  {
+    i = 0 ;
+    while ( (i < TYPEDEF_LIST_SIZE) && (list->ChildList[i] != 0))
+    {
+      j = FindTypeUID(list->ChildList[i]) ;
+      if ( j < 0 )
+      {
+#ifdef OPT_DEBUG
+        printf("** ERROR! cannot find %d\n",list->ChildList[i]) ;
+#endif
+      }
+      else
+      {
+        struct typeinfo *t = &typevec[j];
+        // if its been set referenced, assume all its children already set too
+        if ( t->referenced == 0)
+        {
+          t->referenced = 1 ;
+#ifdef OPT_DEBUG
+printf("* Setting child %d at [%d] referenced\n",t->id,j) ;
+#endif
+          // now set its children referenced
+          SetChildrenReferenced(t->children) ;
+        } ;
+      } ;
+      i++ ;
+    } ;
+    list = list->next ;
+  } ;
+} ;
+
+static void FinishOptTypedefs ()
+// re-scan all typedefs and enable referenced items
+{
+  struct typeinfo* t; int  i ;
+#ifdef OPT_DEBUG
+  int numIssued = 0;
+#endif
+
+  // scan backwards setting children referenced
+  i = next_type_number-1 ;
+  while ( i >= 0 )
+  {
+    t = &typevec[i];
+    if ( t->referenced )
+    {
+      SetChildrenReferenced(t->children) ;
+    } ;
+    i-- ;
+  } ;
+  // now scan forward enabling referenced DIEs
+  i = 0 ;  
+  while ( i < next_type_number )
+  {
+    t = &typevec[i];
+    if ( t->referenced && (t->asmFilePos != 0) )
+    {
+      fseek(asm_out_file,t->asmFilePos,SEEK_SET) ;
+      fprintf(asm_out_file,"1") ;
+#ifdef OPT_DEBUG
+printf("* enabled %d [%d] at %d\n",t->id,i,t->asmFilePos) ;
+      numIssued++ ;
+#endif
+    } ;
+    if ( t->referenced && (t->asmFilePos2 != 0) )
+    {
+      fseek(asm_out_file,t->asmFilePos2,SEEK_SET) ;
+      fprintf(asm_out_file,"1") ;
+#ifdef OPT_DEBUG
+printf("* enabled %d [%d] at %d (2nd pos)\n",t->id,i,t->asmFilePos) ;
+      numIssued++ ;
+#endif
+    } ;
+    i++ ;
+  } ;
+  fseek(asm_out_file,0,SEEK_END) ;
+
+#ifdef OPT_DEBUG
+// statistics
+fprintf(stderr,"\n\n"
+               "** dwarf opt issued %d from %d conditionals of %d nested out of %d\n"
+               "** typeinfo grown %d times\n"
+               "** %d child lists, %d expands\n\n",
+               numIssued,numConditional,numNest,next_type_number,
+               numTypeinfoGrown,
+               numChildList,numChildListExpand) ;
+#endif
+}
+
+void InitDwarfOpt()
+// init any structures for dwarf optimisation
+{
+  if (!opt_dwarf)
+    return ;
+  // setup initial typevec
+  typevec_len = 100;
+  typevec = (struct typeinfo *) xcalloc (typevec_len, sizeof typevec[0]);
+} ;
+
+
+// =============================================================================
+
+
+
 /************************ general utility functions **************************/
 
-inline static int
+__inline static int
 is_pseudo_reg (rtl)
      register rtx rtl;
 {
@@ -895,7 +2066,7 @@ is_pseudo_reg (rtl)
 	      && (REGNO (XEXP (rtl, 0)) >= FIRST_PSEUDO_REGISTER)));
 }
 
-inline static tree
+__inline static tree
 type_main_variant (type)
      register tree type;
 {
@@ -917,7 +2088,7 @@ type_main_variant (type)
 
 /* Return non-zero if the given type node represents a tagged type.  */
 
-inline static int
+__inline static int
 is_tagged_type (type)
      register tree type;
 {
@@ -1304,7 +2475,7 @@ output_signed_leb128 (value)
    FUNCTION_DECL node.
 */
 
-static inline int
+static __inline int
 is_body_block (stmt)
      register tree stmt;
 {
@@ -1572,7 +2743,7 @@ write_modifier_bytes (type, decl_const, decl_volatile)
 /* Given a pointer to an arbitrary ..._TYPE tree node, return non-zero if the
    given input type is a Dwarf "fundamental" type.  Otherwise return zero.  */
 
-static inline int
+static __inline int
 type_is_fundamental (type)
      register tree type;
 {
@@ -1653,7 +2824,7 @@ equate_decl_number_to_die_number (decl)
    simply by re-generating the alternative name from the ..._TYPE node's
    UID number.	*/
 
-static inline void
+static __inline void
 equate_type_number_to_die_number (type)
      register tree type;
 {
@@ -1668,6 +2839,12 @@ equate_type_number_to_die_number (type)
   type = type_main_variant (type);
 
   sprintf (type_label, TYPE_NAME_FMT, TYPE_UID (type));
+  // SN-Phil: opt dwarf
+  if ( InConditional && ConditionalUID != 0 )      // nested .set
+    AllocNestedOptTypedef(ConditionalUID,TYPE_UID(type)) ;
+  else
+    ConditionalUID = TYPE_UID(type) ;
+
   sprintf (die_label, DIE_BEGIN_LABEL_FMT, current_dienum);
   ASM_OUTPUT_DEF (asm_out_file, type_label, die_label);
 }
@@ -1927,7 +3104,7 @@ output_enumeral_list (link)
 /* Given an unsigned value, round it up to the lowest multiple of `boundary'
    which is not less than the value itself.  */
 
-static inline unsigned
+static __inline unsigned
 ceiling (value, boundary)
      register unsigned value;
      register unsigned boundary;
@@ -1939,7 +3116,7 @@ ceiling (value, boundary)
    pointer to the declared type for the relevant field variable, or return
    `integer_type_node' if the given node turns out to be an ERROR_MARK node.  */
 
-static inline tree
+static __inline tree
 field_type (decl)
      register tree decl;
 {
@@ -1958,7 +3135,7 @@ field_type (decl)
    node, return the alignment in bits for the type, or else return
    BITS_PER_WORD if the node actually turns out to be an ERROR_MARK node.  */
 
-static inline unsigned
+static __inline unsigned
 simple_type_align_in_bits (type)
      register tree type;
 {
@@ -1971,7 +3148,7 @@ simple_type_align_in_bits (type)
    constant, or else return BITS_PER_WORD if the type actually turns out
    to be an ERROR_MARK node.  */
 
-static inline unsigned
+static __inline unsigned
 simple_type_size_in_bits (type)
      register tree type;
 {
@@ -2118,7 +3295,7 @@ field_byte_offset (decl)
      then we end up computing the object byte offset for the wrong word of the
      desired bitfield, which in turn causes the field offset to be negative
      in bit_offset_attribute.  */
-  if (BYTES_BIG_ENDIAN
+  if (BYTES_BIG_ENDIAN 
       && object_offset_in_bits > bitpos_int)
     {
       deepest_bitpos = bitpos_int + 1;
@@ -2142,7 +3319,7 @@ field_byte_offset (decl)
 
 /* Generate an AT_sibling attribute.  */
 
-static inline void
+static __inline void
 sibling_attribute ()
 {
   char label[MAX_ARTIFICIAL_LABEL_BYTES];
@@ -2150,6 +3327,7 @@ sibling_attribute ()
   ASM_OUTPUT_DWARF_ATTRIBUTE (asm_out_file, AT_sibling);
   sprintf (label, DIE_BEGIN_LABEL_FMT, NEXT_DIE_NUM);
   ASM_OUTPUT_DWARF_REF (asm_out_file, label);
+
 }
 
 /* Output the form of location attributes suitable for whole variables and
@@ -2493,7 +3671,7 @@ location_or_const_value_attribute (decl)
 /* Generate an AT_name attribute given some string value to be included as
    the value of the attribute.	*/
 
-static inline void
+static __inline void
 name_attribute (name_string)
      register char *name_string;
 {
@@ -2504,7 +3682,7 @@ name_attribute (name_string)
     }
 }
 
-static inline void
+static __inline void
 fund_type_attribute (ft_code)
      register unsigned ft_code;
 {
@@ -2532,7 +3710,7 @@ mod_fund_type_attribute (type, decl_const, decl_volatile)
   ASM_OUTPUT_LABEL (asm_out_file, end_label);
 }
 
-static inline void
+static __inline void
 user_def_type_attribute (type)
      register tree type;
 {
@@ -2541,6 +3719,14 @@ user_def_type_attribute (type)
   ASM_OUTPUT_DWARF_ATTRIBUTE (asm_out_file, AT_user_def_type);
   sprintf (ud_type_name, TYPE_NAME_FMT, TYPE_UID (type));
   ASM_OUTPUT_DWARF_REF (asm_out_file, ud_type_name);
+  // SN-Phil: opt dwarf
+  if ( opt_dwarf )
+  {
+    if ( TYPE_UID(type) != ConditionalUID )   // if a child
+      AddChildTypedef(ConditionalUID, TYPE_UID(type)) ;
+    if (!InConditional)                       // if a 'live' ref (i.e. function params etc)
+      SetTypeReferenced(TYPE_UID(type),0) ;
+  } ;
 }
 
 static void
@@ -2560,12 +3746,20 @@ mod_u_d_type_attribute (type, decl_const, decl_volatile)
   ASM_OUTPUT_LABEL (asm_out_file, begin_label);
   write_modifier_bytes (type, decl_const, decl_volatile);
   sprintf (ud_type_name, TYPE_NAME_FMT, TYPE_UID (root_type (type)));
+  // SN-Phil: opt dwarf
+  if ( opt_dwarf )
+  {
+    if ( TYPE_UID (root_type (type)) != ConditionalUID )   // if a child
+      AddChildTypedef(ConditionalUID, TYPE_UID (root_type (type))) ;
+    if (!InConditional)                       // if a 'live' ref (i.e. function params etc)
+      SetTypeReferenced(TYPE_UID (root_type (type)),0) ;
+  } ;
   ASM_OUTPUT_DWARF_REF (asm_out_file, ud_type_name);
   ASM_OUTPUT_LABEL (asm_out_file, end_label);
 }
 
 #ifdef USE_ORDERING_ATTRIBUTE
-static inline void
+static __inline void
 ordering_attribute (ordering)
      register unsigned ordering;
 {
@@ -2738,7 +3932,7 @@ byte_size_attribute (tree_node)
    object" which will be given in the AT_byte_size attribute for this
    bit-field.  (See `byte_size_attribute' above.) */
 
-static inline void
+static __inline void
 bit_offset_attribute (decl)
     register tree decl;
 {
@@ -2772,7 +3966,7 @@ bit_offset_attribute (decl)
   highest_order_object_bit_offset = object_offset_in_bytes * BITS_PER_UNIT;
   highest_order_field_bit_offset = bitpos_int;
 
-  if (! BYTES_BIG_ENDIAN)
+  if (! BYTES_BIG_ENDIAN )
     {
       highest_order_field_bit_offset
 	+= (unsigned) TREE_INT_CST_LOW (DECL_SIZE (decl));
@@ -2792,7 +3986,7 @@ bit_offset_attribute (decl)
 /* For a FIELD_DECL node which represents a bit field, output an attribute
    which specifies the length in bits of the given field.  */
 
-static inline void
+static __inline void
 bit_size_attribute (decl)
     register tree decl;
 {
@@ -2811,7 +4005,7 @@ bit_size_attribute (decl)
    all of the enumeration constants associated with the given enumeration
    type.  */
 
-static inline void
+static __inline void
 element_list_attribute (element)
      register tree element;
 {
@@ -2837,7 +4031,7 @@ element_list_attribute (element)
 /* Generate an AT_stmt_list attribute.	These are normally present only in
    DIEs with a TAG_compile_unit tag.  */
 
-static inline void
+static __inline void
 stmt_list_attribute (label)
     register char *label;
 {
@@ -2849,7 +4043,7 @@ stmt_list_attribute (label)
 /* Generate an AT_low_pc attribute for a label DIE, a lexical_block DIE or
    for a subroutine DIE.  */
 
-static inline void
+static __inline void
 low_pc_attribute (asm_low_label)
      register char *asm_low_label;
 {
@@ -2860,7 +4054,7 @@ low_pc_attribute (asm_low_label)
 /* Generate an AT_high_pc attribute for a lexical_block DIE or for a
    subroutine DIE.  */
 
-static inline void
+static __inline void
 high_pc_attribute (asm_high_label)
     register char *asm_high_label;
 {
@@ -2870,7 +4064,7 @@ high_pc_attribute (asm_high_label)
 
 /* Generate an AT_body_begin attribute for a subroutine DIE.  */
 
-static inline void
+static __inline void
 body_begin_attribute (asm_begin_label)
      register char *asm_begin_label;
 {
@@ -2880,7 +4074,7 @@ body_begin_attribute (asm_begin_label)
 
 /* Generate an AT_body_end attribute for a subroutine DIE.  */
 
-static inline void
+static __inline void
 body_end_attribute (asm_end_label)
      register char *asm_end_label;
 {
@@ -2891,7 +4085,7 @@ body_end_attribute (asm_end_label)
 /* Generate an AT_language attribute given a LANG value.  These attributes
    are used only within TAG_compile_unit DIEs.  */
 
-static inline void
+static __inline void
 language_attribute (language_code)
      register unsigned language_code;
 {
@@ -2899,7 +4093,7 @@ language_attribute (language_code)
   ASM_OUTPUT_DWARF_DATA4 (asm_out_file, language_code);
 }
 
-static inline void
+static __inline void
 member_attribute (context)
     register tree context;
 {
@@ -2916,7 +4110,7 @@ member_attribute (context)
 }
 
 #if 0
-static inline void
+static __inline void
 string_length_attribute (upper_bound)
      register tree upper_bound;
 {
@@ -2933,7 +4127,7 @@ string_length_attribute (upper_bound)
 }
 #endif
 
-static inline void
+static __inline void
 comp_dir_attribute (dirname)
      register char *dirname;
 {
@@ -2941,7 +4135,7 @@ comp_dir_attribute (dirname)
   ASM_OUTPUT_DWARF_STRING_NEWLINE (asm_out_file, dirname);
 }
 
-static inline void
+static __inline void
 sf_names_attribute (sf_names_start_label)
      register char *sf_names_start_label;
 {
@@ -2950,7 +4144,7 @@ sf_names_attribute (sf_names_start_label)
   ASM_OUTPUT_DWARF_ADDR (asm_out_file, sf_names_start_label);
 }
 
-static inline void
+static __inline void
 src_info_attribute (src_info_start_label)
      register char *src_info_start_label;
 {
@@ -2959,7 +4153,7 @@ src_info_attribute (src_info_start_label)
   ASM_OUTPUT_DWARF_ADDR (asm_out_file, src_info_start_label);
 }
 
-static inline void
+static __inline void
 mac_info_attribute (mac_info_start_label)
      register char *mac_info_start_label;
 {
@@ -2968,7 +4162,7 @@ mac_info_attribute (mac_info_start_label)
   ASM_OUTPUT_DWARF_ADDR (asm_out_file, mac_info_start_label);
 }
 
-static inline void
+static __inline void
 prototyped_attribute (func_type)
      register tree func_type;
 {
@@ -2980,7 +4174,7 @@ prototyped_attribute (func_type)
     }
 }
 
-static inline void
+static __inline void
 producer_attribute (producer)
      register char *producer;
 {
@@ -2988,7 +4182,7 @@ producer_attribute (producer)
   ASM_OUTPUT_DWARF_STRING_NEWLINE (asm_out_file, producer);
 }
 
-static inline void
+static __inline void
 inline_attribute (decl)
      register tree decl;
 {
@@ -2999,7 +4193,7 @@ inline_attribute (decl)
     }
 }
 
-static inline void
+static __inline void
 containing_type_attribute (containing_type)
      register tree containing_type;
 {
@@ -3010,7 +4204,7 @@ containing_type_attribute (containing_type)
   ASM_OUTPUT_DWARF_REF (asm_out_file, label);
 }
 
-static inline void
+static __inline void
 abstract_origin_attribute (origin)
      register tree origin;
 {
@@ -3035,7 +4229,7 @@ abstract_origin_attribute (origin)
 }
 
 #ifdef DWARF_DECL_COORDINATES
-static inline void
+static __inline void
 src_coords_attribute (src_fileno, src_lineno)
      register unsigned src_fileno;
      register unsigned src_lineno;
@@ -3046,7 +4240,7 @@ src_coords_attribute (src_fileno, src_lineno)
 }
 #endif /* defined(DWARF_DECL_COORDINATES) */
 
-static inline void
+static __inline void
 pure_or_virtual_attribute (func_decl)
      register tree func_decl;
 {
@@ -3192,7 +4386,7 @@ type_tag (type)
   return (name == 0 || *name == '\0') ? 0 : name;
 }
 
-static inline void
+static __inline void
 dienum_push ()
 {
   /* Start by checking if the pending_sibling_stack needs to be expanded.
@@ -3213,13 +4407,13 @@ dienum_push ()
 /* Pop the sibling stack so that the most recently pushed DIEnum becomes the
    NEXT_DIE_NUM.  */
 
-static inline void
+static __inline void
 dienum_pop ()
 {
   pending_siblings--;
 }
 
-static inline tree
+static __inline tree
 member_declared_type (member)
      register tree member;
 {
@@ -3481,11 +4675,25 @@ output_global_subroutine_die (arg)
       if (! DECL_EXTERNAL (decl) && ! in_class
 	  && decl == current_function_decl)
 	{
+          // NB. Big label below!
+          char* dynLabel = 0 ;    // dynamic label for building full name
 	  char label[MAX_ARTIFICIAL_LABEL_BYTES];
 
-	  low_pc_attribute (function_start_label (decl));
-	  sprintf (label, FUNC_END_LABEL_FMT, current_funcdef_number);
-	  high_pc_attribute (label);
+          // SN-Phil: fix for weak low PC offset bug
+          // We should not use the raw function start label as this may be weak.
+          // When linked the wrong copy may be chosen. 
+          dynLabel = xmalloc(strlen(function_start_label(current_function_decl))+16) ;
+          if ( dynLabel == 0 )
+            abort() ;
+          sprintf (dynLabel, "*.L_f%s_s",function_start_label(current_function_decl));
+	  low_pc_attribute (dynLabel);
+          // SN-Phil: fix for inlined high PC offset bug
+          // NB. If inlined, current_funcdef_number here refers to the inlined copy
+          // not the real local version. This fix uses a new named end of function label
+          // (see above).
+          sprintf (dynLabel, "*.L_f%s_e",function_start_label(current_function_decl));
+	  high_pc_attribute (dynLabel);
+          free(dynLabel) ;
 	  if (use_gnu_debug_info_extensions)
 	    {
 	      sprintf (label, BODY_BEGIN_LABEL_FMT, current_funcdef_number);
@@ -3522,9 +4730,13 @@ output_global_variable_die (arg)
     equate_decl_number_to_die_number (decl);
   else
     {
-      if (! DECL_EXTERNAL (decl) && ! in_class
-	  && current_function_decl == decl_function_context (decl))
-	location_or_const_value_attribute (decl);
+      if (! DECL_EXTERNAL (decl) && ! in_class 
+         && current_function_decl == decl_function_context (decl))
+        location_or_const_value_attribute (decl);
+      //SN-Phil: include location of statics even when in classes (LN9785)
+      else
+        if ( DECL_EXTERNAL(decl) && in_class )
+          location_or_const_value_attribute (decl);
     }
 }
 
@@ -3758,7 +4970,8 @@ output_compile_unit_die (arg)
     {
       sf_names_attribute (SFNAMES_BEGIN_LABEL);
       src_info_attribute (SRCINFO_BEGIN_LABEL);
-      if (debug_info_level >= DINFO_LEVEL_VERBOSE)
+      // SN-Phil: disabled macinfo for NGC
+      if (0 && (debug_info_level >= DINFO_LEVEL_VERBOSE))
         mac_info_attribute (MACINFO_BEGIN_LABEL);
     }
 }
@@ -4004,6 +5217,10 @@ output_die (die_specific_output_function, param)
 
   ASM_OUTPUT_LABEL (asm_out_file, begin_label);
 
+  // SN-Phil: opt dwarf
+  if ( NextDieConditional )
+    BeginConditionalDie((tree)param) ;
+
   /* Write the DIE-length word.	 */
 
   ASM_OUTPUT_DWARF_DELTA4 (asm_out_file, end_label, begin_label);
@@ -4171,7 +5388,7 @@ pend_type (type)
    `output_pending_types_for_scope' with an actual argument equal to the
    true scope of the types we temporarily pended.  */
 
-static inline int
+static __inline int
 type_ok_for_scope (type, scope)
     register tree type;
     register tree scope;
@@ -4188,13 +5405,13 @@ type_ok_for_scope (type, scope)
      (for C and C++ anyway) will be array types and function types.  */
 
   return is_tagged_type (type)
-	 ? (TYPE_CONTEXT (type) == scope
-	    /* Ignore namespaces for the moment.  */
-	    || (scope == NULL_TREE
-		&& TREE_CODE (TYPE_CONTEXT (type)) == NAMESPACE_DECL)
-	    || (scope == NULL_TREE && is_tagged_type (TYPE_CONTEXT (type))
-		&& TREE_ASM_WRITTEN (TYPE_CONTEXT (type))))
-	 : (scope == NULL_TREE || ! is_tagged_type (scope));
+         ? (TYPE_CONTEXT (type) == scope
+          /* Ignore namespaces for the moment.  */
+          || (scope == NULL_TREE
+              && TREE_CODE (TYPE_CONTEXT (type)) == NAMESPACE_DECL)
+          || (scope == NULL_TREE && is_tagged_type (TYPE_CONTEXT (type))
+              && TREE_ASM_WRITTEN (TYPE_CONTEXT (type))))
+       : (scope == NULL_TREE || ! is_tagged_type (scope));
 }
 
 /* Output any pending types (from the pending_types list) which we can output
@@ -4233,9 +5450,18 @@ output_pending_types_for_scope (containing_scope)
 	     Dwarf representation of it.  */
 
 	  TREE_ASM_WRITTEN (type) = 0;
-	  output_type (type, containing_scope);
 
-	  /* Don't increment the loop counter in this case because we
+    // SN-Phil: opt dwarf
+    if ( opt_dwarf )
+      NextDieConditional = 1 ;
+
+    output_type (type, containing_scope);
+
+    // SN-Phil: opt dwarf
+    if ( opt_dwarf )
+      EndConditionalDie() ;
+
+    /* Don't increment the loop counter in this case because we
 	     have shifted all of the subsequent pending types down one
 	     element in the pending_types_list array.  */
 	}
@@ -4286,6 +5512,11 @@ output_type (type, containing_scope)
   if (type == 0 || type == error_mark_node)
     return;
 
+  // SN-Phil: opt dwarf
+#ifdef OPT_DEBUG
+  fprintf(asm_out_file,"\n# output_type: %08x, scope=%08x, UID=%ld\n",type,containing_scope,TYPE_UID(type)) ;
+#endif
+
   /* We are going to output a DIE to represent the unqualified version of
      this type (i.e. without any const or volatile qualifiers) so get
      the main variant (i.e. the unqualified version) of this type now.  */
@@ -4312,13 +5543,14 @@ output_type (type, containing_scope)
 
   /* If this is a nested type whose containing class hasn't been
      written out yet, writing it out will cover this one, too.  */
-
   if (TYPE_CONTEXT (type)
       && TREE_CODE_CLASS (TREE_CODE (TYPE_CONTEXT (type))) == 't'
       && ! TREE_ASM_WRITTEN (TYPE_CONTEXT (type)))
     {
       output_type (TYPE_CONTEXT (type), containing_scope);
-      return;
+      // SN-Phil: fix nested templates not being output by above call
+      if (TREE_ASM_WRITTEN(type))   // if it was written ok return, else output it now
+        return;
     }
 
   /* Don't generate any DIEs for this type now unless it is OK to do so
@@ -4434,15 +5666,24 @@ output_type (type, containing_scope)
 	   time, we will certainly know as much about each file-scope tagged
 	   type as we are ever going to know, so at that point in time, we
 	   can safely generate correct Dwarf descriptions for these file-
-	   scope tagged types.  */
+	   scope tagged types.  
+        
+     SN-Phil: There was also an error here in that incomplete types
+     in a C++ namespace scope were not being sensed. Thus incomplete
+     types (e.g. forward class references) were output incomplete
+     and could not be debugged. */
 
-	if (TYPE_SIZE (type) == 0
-	    && (TYPE_CONTEXT (type) == NULL
-		|| (TREE_CODE_CLASS (TREE_CODE (TYPE_CONTEXT (type))) == 't'
-		    && TREE_CODE (TYPE_CONTEXT (type)) != FUNCTION_TYPE
-		    && TREE_CODE (TYPE_CONTEXT (type)) != METHOD_TYPE))
-	    && !finalizing)
-	  {
+    if (TYPE_SIZE (type) == 0
+        && (TYPE_CONTEXT (type) == NULL
+            || ( TREE_CODE_CLASS (TREE_CODE (TYPE_CONTEXT (type))) == 't'
+                 && TREE_CODE (TYPE_CONTEXT (type)) != FUNCTION_TYPE
+                 && TREE_CODE (TYPE_CONTEXT (type)) != METHOD_TYPE
+               )
+            // SN-Phil: incomplete in namespace also valid
+            || TREE_CODE (TYPE_CONTEXT (type)) == NAMESPACE_DECL
+           )
+        && !finalizing)
+    {
 	    /* We can't do this for function-local types, and we don't need
                to.  */
 	    if (TREE_PERMANENT (type))
@@ -4743,7 +5984,7 @@ output_decls_for_scope (stmt, depth)
 
 /* Is this a typedef we can avoid emitting?  */
 
-inline static int
+__inline static int
 is_redundant_typedef (decl)
      register tree decl;
 {
@@ -4779,8 +6020,9 @@ output_decl (decl, containing_scope)
      operand of a sizeof, then it will not have a name.  We don't want
      to output a DIE for it, as the tree nodes are in the temporary obstack */
 
-  if ((TREE_CODE (TREE_TYPE (decl)) == RECORD_TYPE
-       || TREE_CODE (TREE_TYPE (decl)) == UNION_TYPE)
+  // SN-Phil: removed anon unions/structs from test
+  if (
+         ( (TREE_CODE (TREE_TYPE (decl)) != RECORD_TYPE) && (TREE_CODE (TREE_TYPE (decl)) != UNION_TYPE) )
       && ((DECL_NAME (decl) == 0 && TYPE_NAME (TREE_TYPE (decl)) == 0)
 	  || (TYPE_FIELDS (TREE_TYPE (decl)) 
 	      && (TREE_CODE (TYPE_FIELDS (TREE_TYPE (decl))) == ERROR_MARK))))
@@ -5076,6 +6318,12 @@ output_decl (decl, containing_scope)
 
 	  sprintf (label, PUB_DIE_LABEL_FMT, next_pubname_number++);
 	  ASM_OUTPUT_LABEL (asm_out_file, label);
+    // SN-Phil: opt dwarf
+    if (opt_dwarf && InConditional)    // if we have issued a pubname label in a conditional die we must make it used
+    {
+      // we have to force a set here as we would normally be classed as a nested ref
+      SetTypeReferenced(ConditionalUID,1) ;
+    } ;
 	}
 
       /* Now output the DIE to represent the data object itself.  This gets
@@ -5102,7 +6350,11 @@ output_decl (decl, containing_scope)
 
     case FIELD_DECL:
       /* Ignore the nameless fields that are used to skip bits.  */
-      if (DECL_NAME (decl) != 0)
+      // SN-Phil: remove anon unions/structs from test
+      if ( DECL_NAME (decl) != 0 
+           || TREE_CODE (TREE_TYPE (decl)) == UNION_TYPE
+           || TREE_CODE (TREE_TYPE (decl)) == RECORD_TYPE
+         )
 	{
 	  output_type (member_declared_type (decl), containing_scope);
           output_die (output_member_die, decl);
@@ -5306,6 +6558,10 @@ dwarfout_file_scope_decl (decl, set_finalizing)
 	    || ! TYPE_USED_FOR_FUNCTION (TREE_TYPE (decl)))
           return;
 
+      // SN-Phil: opt dwarf
+      if ( opt_dwarf )
+        NextDieConditional = 1 ;
+
       break;
 
     default:
@@ -5316,6 +6572,10 @@ dwarfout_file_scope_decl (decl, set_finalizing)
   ASM_OUTPUT_PUSH_SECTION (asm_out_file, DEBUG_SECTION);
   finalizing = set_finalizing;
   output_decl (decl, NULL_TREE);
+
+  // SN-Phil: opt dwarf
+  if ( opt_dwarf )
+    EndConditionalDie() ;
 
   /* NOTE:  The call above to `output_decl' may have caused one or more
      file-scope named types (i.e. tagged types) to be placed onto the
@@ -5431,6 +6691,9 @@ dwarfout_end_function ()
 void
 dwarfout_end_epilogue ()
 {
+
+  // SN-Phil: we use a dynamic buffer due to the named label below
+  char* dynLabel = 0 ;
   char label[MAX_ARTIFICIAL_LABEL_BYTES];
 
   /* Output a label to mark the endpoint of the code generated for this
@@ -5438,6 +6701,15 @@ dwarfout_end_epilogue ()
 
   sprintf (label, FUNC_END_LABEL_FMT, current_funcdef_number);
   ASM_OUTPUT_LABEL (asm_out_file, label);
+
+  // SN-Phil: output a new named end label as well. This is used in fix for inlined PC offsets bug
+  dynLabel = xmalloc(strlen(function_start_label(current_function_decl))+16) ;
+  if ( dynLabel == 0 )
+    abort() ;
+  sprintf (dynLabel, "*.L_f%s_e",function_start_label(current_function_decl));
+  ASM_OUTPUT_LABEL (asm_out_file, dynLabel);
+  free(dynLabel) ;
+
 }
 
 static void
@@ -5726,6 +6998,10 @@ dwarfout_init (asm_out_file, main_input_filename)
      register FILE *asm_out_file;
      register char *main_input_filename;
 {
+  // SN-Phil: opt dwarf
+  // initialise optimisation
+  InitDwarfOpt() ;
+  
   /* Remember the name of the primary input file.  */
 
   primary_filename = main_input_filename;
@@ -5835,7 +7111,8 @@ dwarfout_init (asm_out_file, main_input_filename)
 	  ASM_OUTPUT_POP_SECTION (asm_out_file);
 	}
     
-      if (debug_info_level >= DINFO_LEVEL_VERBOSE
+      // SN-Phil: disabled macinfo for NGC
+      if (0 && (debug_info_level >= DINFO_LEVEL_VERBOSE)
 	  && use_gnu_debug_info_extensions)
 	{
           /* Output a starting label for the .debug_macinfo section.  This
@@ -5916,10 +7193,22 @@ dwarfout_finish ()
 {
   char label[MAX_ARTIFICIAL_LABEL_BYTES];
 
-  retry_incomplete_types ();
-
   fputc ('\n', asm_out_file);
   ASM_OUTPUT_PUSH_SECTION (asm_out_file, DEBUG_SECTION);
+
+  // SN-Phil: Fixed incomplete types being output before debug section starts
+  retry_incomplete_types ();
+
+  // SN-Phil: Added final call to flush pending.
+  // There was a logic error here. Under certain circumstances the call to 'retry_incomplete_types'
+  // above would create new pending types. The check at the end would then abort. We now flush one last
+  // time here. NB. Must be flushed before call to dienum_pop below or causes problems with re-use of
+  // DIE numbers.
+  if ( pending_types != 0 )
+  {
+    output_pending_types_for_scope (NULL_TREE);
+  } ;
+  
 
   /* Mark the end of the chain of siblings which represent all file-scope
      declarations in this compilation unit.  */
@@ -5947,6 +7236,10 @@ dwarfout_finish ()
      this trick works out nicely.  Clever, eh?  Don't give me any credit
      (or blame).  I didn't think of this scheme.  I just conformed to it.
   */
+
+  // SN-Phil: opt dwarf
+  // never try and make this one conditional or its GPF time
+  NextDieConditional = 0 ;
 
   output_die (output_padded_null_die, (void *) 0);
   dienum_pop ();
@@ -6026,7 +7319,8 @@ dwarfout_finish ()
 	  ASM_OUTPUT_POP_SECTION (asm_out_file);
 	}
 
-      if (debug_info_level >= DINFO_LEVEL_VERBOSE)
+      // SN-Phil: disabled macinfo for NGC
+      if (0 && (debug_info_level >= DINFO_LEVEL_VERBOSE))
 	{
 	  /* Output terminating entries for the .debug_macinfo section.  */
 	
@@ -6100,6 +7394,10 @@ dwarfout_finish ()
      dwarfout_file_scope_decl.  */
   if (pending_types != 0)
     abort ();
+
+  // SN-Phil: opt dwarf
+  if (opt_dwarf)
+    FinishOptTypedefs() ;
 }
 
 #endif /* DWARF_DEBUGGING_INFO */

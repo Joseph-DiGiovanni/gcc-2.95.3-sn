@@ -1,4 +1,26 @@
 /*
+ * Description : 
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/eabi.asm $
+ *
+ *  Last Modified 
+ *  $Date: 11/04/01 12:04 $ by $Author: Bill $
+ *
+ *  History:
+ *
+ *  $History: eabi.asm $
+; 
+; *****************  Version 2  *****************
+; User: Bill         Date: 11/04/01   Time: 12:04
+; Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+; Remove some init code. (may be required for constructors)
+ * 
+ *  $NoKeywords: $
+ *
+ */
+ /*
  * special support for eabi
  *
  *   Copyright (C) 1995, 1996, 1998 Free Software Foundation, Inc.
@@ -34,12 +56,14 @@
  *    the executable file might be covered by the GNU General Public License.
  */ 
 
+
+
 /* Do any initializations needed for the eabi environment */
 
 	.file	"eabi.asm"
 	.section ".text"
 	#include "ppc-asm.h"
-
+#if 0 /* SN SYSTEMS */
 	 .section ".got2","aw"
 	.align	2
 .LCTOC1 = . /* +32768 */
@@ -294,6 +318,8 @@ FUNC_START(__eabi_uconvert)
         blr
 
 FUNC_END(__eabi_uconvert)
+
+#endif /* SN SYSTEMS */
 
 /* Routines for saving floating point registers, called by the compiler. */
 /* Called with r11 pointing to the stack header word of the caller of the */

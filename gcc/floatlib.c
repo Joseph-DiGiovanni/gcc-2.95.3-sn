@@ -32,6 +32,27 @@ If you'd like to work on completing this, please talk to rms@gnu.ai.mit.edu.
 **                  -- fixed rounding in truncdfsf2
 **                  -- fixed SWAP define and tested on 386
 */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/floatlib.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: floatlib.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /*
 ** The following are routines that replace the libgcc soft floating point

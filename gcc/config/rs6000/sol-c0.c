@@ -17,6 +17,27 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/sol-c0.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 14:18 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: sol-c0.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* As a special exception, if you link this library with other files,
    some of which are compiled with GCC, to produce an executable,

@@ -19,6 +19,140 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/rs6000.h $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:42 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: rs6000.h $
+ * 
+ * *****************  Version 23  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * PS mode subreg fix
+ * 
+ * *****************  Version 22  *****************
+ * User: Phil         Date: 25/09/02   Time: 10:57
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Legitimise address for ps change
+ * 
+ * *****************  Version 21  *****************
+ * User: Phil         Date: 21/06/02   Time: 16:54
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added -ps-nodf feature
+ * Fixed caller-save getting save mem mode wrong for ps
+ * 
+ * *****************  Version 20  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 19  *****************
+ * User: Phil         Date: 5/03/02    Time: 12:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * function alignment switch
+ * 
+ * *****************  Version 18  *****************
+ * User: Phil         Date: 16/08/01   Time: 13:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Further attempt at removing integers from Gekko FP regs.
+ * 
+ * *****************  Version 17  *****************
+ * User: Phil         Date: 24/07/01   Time: 16:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed macro checking for low-sum valid for PSmode
+ * 
+ * *****************  Version 16  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Register debug mod
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 12/07/01   Time: 17:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Made branches 'cheap' to prevent extra code which turns out slower on
+ * NGC
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 5/07/01    Time: 14:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed to new 'safe-sda' options
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 3/07/01    Time: 17:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Option for alignment based section names
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 22/06/01   Time: 14:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added support for FP consts in small data sections
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 15/06/01   Time: 11:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added -mfast-cast switch
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 11/06/01   Time: 12:27
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added legitimate checks for PS mode 12-bit offsets.
+ * Forced PS mode ptr loads for symbol refs.
+ * 
+ * *****************  Version 9  *****************
+ * User: Dave         Date: 29/05/01   Time: 14:06
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Patched for default signed char
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 25/05/01   Time: 14:31
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed fixed address format to '.set'
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 10/05/01   Time: 14:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * PS mods
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 26/04/01   Time: 15:44
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Removed feature
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 20/04/01   Time: 10:38
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Removed r30 from eliminatable list. Allows its use as a scratch reg.
+ * 
+ * *****************  Version 4  *****************
+ * User: Dave         Date: 19/04/01   Time: 16:55
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Disabled HAVE_ATEXIT
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 19/04/01   Time: 16:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Paired Single mods
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 17:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Address Attribute mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Note that some other tm.h files include this one and then override
    many of the definitions that relate to assembler syntax.  */
@@ -279,6 +413,23 @@ extern int target_flags;
 /* Disable fused multiply/add operations */
 #define MASK_NO_FUSED_MADD	0x00020000
 
+// SN-Phil: PS MODS
+/* Use Gekko paired-single (PS) mode */
+#define MASK_PS_FLOAT  0x00040000
+
+// SN-Phil: Fast cast
+/* Use Gekko fast-cast mode */
+#define MASK_FAST_CAST 0x00080000
+
+// SN-Phil: safe small data sections
+#define MASK_SAFE_SDATA 0x00100000
+
+// SN-Phil: align named sections
+#define MASK_ALIGN_SNAME 0x00200000
+
+// SN-Phil: paired-single mode with no doubles
+#define MASK_PS_NODF 0x00400000
+
 #define TARGET_POWER		(target_flags & MASK_POWER)
 #define TARGET_POWER2		(target_flags & MASK_POWER2)
 #define TARGET_POWERPC		(target_flags & MASK_POWERPC)
@@ -297,6 +448,16 @@ extern int target_flags;
 #define TARGET_STRING_SET	(target_flags & MASK_STRING_SET)
 #define TARGET_NO_UPDATE	(target_flags & MASK_NO_UPDATE)
 #define TARGET_NO_FUSED_MADD	(target_flags & MASK_NO_FUSED_MADD)
+// SN-Phil: PS MODS
+#define TARGET_PS_FLOAT (target_flags & MASK_PS_FLOAT)
+#define TARGET_PS_NODF  (target_flags & MASK_PS_NODF)
+#define TARGET_PS_CALLSAVE (TARGET_PS_FLOAT && !TARGET_PS_NODF)
+// SN-Phil: FAST CAST
+#define TARGET_FAST_CAST (target_flags & MASK_FAST_CAST)
+// SN-Phil: safe small data
+#define TARGET_SAFE_SDATA (target_flags & MASK_SAFE_SDATA)
+// SN-Phil: align named sections
+#define TARGET_ALIGN_SNAME (target_flags & MASK_ALIGN_SNAME)
 
 #define TARGET_32BIT		(! TARGET_64BIT)
 #define TARGET_HARD_FLOAT	(! TARGET_SOFT_FLOAT)
@@ -351,6 +512,10 @@ extern int target_flags;
 #define SUBTARGET_SWITCHES
 #endif
 
+// SN-Phil: PS MODS
+// SN-Phil: FAST CAST
+// SN-Phil: FP consts in small data
+// Sn-Phil: align-named sections
 #define TARGET_SWITCHES							\
  {{"power",		MASK_POWER  | MASK_MULTIPLE | MASK_STRING},	\
   {"power2",		(MASK_POWER | MASK_MULTIPLE | MASK_STRING	\
@@ -380,6 +545,16 @@ extern int target_flags;
   {"no-minimal-toc",	- MASK_MINIMAL_TOC},				\
   {"hard-float",	- MASK_SOFT_FLOAT},				\
   {"soft-float",	MASK_SOFT_FLOAT},				\
+  {"ps-float"  ,  MASK_PS_FLOAT},         \
+  {"no-ps-float", -MASK_PS_FLOAT},        \
+  {"ps-nodf"  ,  MASK_PS_NODF},         \
+  {"no-ps-nodf", -MASK_PS_NODF},        \
+  {"fast-cast"  ,  MASK_FAST_CAST},         \
+  {"no-fast-cast", -MASK_FAST_CAST},        \
+  {"safe-sda"  ,  MASK_SAFE_SDATA},         \
+  {"no-safe-sda"  ,  -MASK_SAFE_SDATA},         \
+  {"align-section-names"  ,  MASK_ALIGN_SNAME},         \
+  {"no-align-section-names"  ,  -MASK_ALIGN_SNAME},         \
   {"multiple",		MASK_MULTIPLE | MASK_MULTIPLE_SET},		\
   {"no-multiple",	- MASK_MULTIPLE},				\
   {"no-multiple",	MASK_MULTIPLE_SET},				\
@@ -449,12 +624,14 @@ extern enum processor_type rs6000_cpu;
 #define	SUBTARGET_OPTIONS
 #endif
 
+// SN-Phil: func align switch
 #define TARGET_OPTIONS				\
 {						\
    {"cpu=",  &rs6000_select[1].string},		\
    {"tune=", &rs6000_select[2].string},		\
    {"debug-", &rs6000_debug_name},		\
    {"debug=", &rs6000_debug_name},		\
+   {"align-functions=",	&rs6000_align_funcs_string, "Function starts are aligned to this power of 2" }, \
    SUBTARGET_OPTIONS				\
 }
 
@@ -468,14 +645,20 @@ struct rs6000_cpu_select
 };
 
 extern struct rs6000_cpu_select rs6000_select[];
+// SN-Phil: func align switch
+extern const char *rs6000_align_funcs_string;
+extern int rs6000_align_funcs ;
 
 /* Debug support */
 extern const char *rs6000_debug_name;		/* Name for -mdebug-xxxx option */
 extern int rs6000_debug_stack;		/* debug stack applications */
 extern int rs6000_debug_arg;		/* debug argument handling */
+// SN-Phil: debug regs mod
+extern int rs6000_debug_regs ;  // debug register usage
 
 #define	TARGET_DEBUG_STACK	rs6000_debug_stack
 #define	TARGET_DEBUG_ARG	rs6000_debug_arg
+#define TARGET_DEBUG_REGS rs6000_debug_regs
 
 /* Sometimes certain combinations of command options do not make sense
    on a particular target machine.  You can define a macro
@@ -615,8 +798,10 @@ extern int rs6000_debug_arg;		/* debug argument handling */
 /* Boundary (in *bits*) on which stack pointer should be aligned.  */
 #define STACK_BOUNDARY (TARGET_32BIT ? 64 : 128)
 
+// SN-Phil: function align switch
+#define DEFAULT_RS6000_ALIGN_FUNCS 2
 /* Allocation boundary (in *bits*) for the code of a function.  */
-#define FUNCTION_BOUNDARY 32
+#define FUNCTION_BOUNDARY (1 << (rs6000_align_funcs+3))
 
 /* No data type wants to be aligned rounder than this.  */
 #define BIGGEST_ALIGNMENT 64
@@ -733,7 +918,7 @@ extern int rs6000_debug_arg;		/* debug argument handling */
 	cr1		(not saved, but used for FP operations)
 	cr0		(not saved, but used for arithmetic operations)
 	cr4, cr3, cr2	(saved)
-        r0		(not saved; cannot be base reg)
+  r0		(not saved; cannot be base reg)
 	r9		(not saved; best for TImode)
 	r11, r10, r8-r4	(not saved; highest used first to make less conflict)
 	r3     		(not saved; return value register)
@@ -797,13 +982,17 @@ extern int rs6000_debug_arg;		/* debug argument handling */
    can hold CC modes.  We cannot put TImode anywhere except general
    register and it must be able to fit within the register set. */
 
+// SN-Phil: PS MODS
+// SN-Phil: GEKKO FPREG MOD
+// The Gekko's FP regsisters cannot be used for holding DImode values. Thus its removed
+// here. However, this breaks the SImode 'fix' RTL as that does generate an int in a FP reg,
+// but this is the only legal case. The MD is therefore tweaked to solve the one case of a
+// SImode fix.
 #define HARD_REGNO_MODE_OK(REGNO, MODE)					\
   (FP_REGNO_P (REGNO) ?							\
-   (GET_MODE_CLASS (MODE) == MODE_FLOAT					\
-    || (GET_MODE_CLASS (MODE) == MODE_INT				\
-	&& GET_MODE_SIZE (MODE) == UNITS_PER_FP_WORD))			\
+   (GET_MODE_CLASS (MODE) == MODE_FLOAT)				\
    : CR_REGNO_P (REGNO) ? GET_MODE_CLASS (MODE) == MODE_CC		\
-   : FPMEM_REGNO_P (REGNO) ? ((MODE) == DImode || (MODE) == DFmode)	\
+   : FPMEM_REGNO_P (REGNO) ? ((MODE) == DImode || (MODE) == DFmode || (MODE) == PSmode )	\
    : ! INT_REGNO_P (REGNO) ? (GET_MODE_CLASS (MODE) == MODE_INT		\
 			      && GET_MODE_SIZE (MODE) <= UNITS_PER_WORD) \
    : 1)
@@ -858,7 +1047,8 @@ extern int rs6000_debug_arg;		/* debug argument handling */
    Set this to 3 on the RS/6000 since that is roughly the average cost of an
    unscheduled conditional branch.  */
 
-#define BRANCH_COST 3
+// SN-Phil: set cheap branches for NGC
+#define BRANCH_COST 0
 
 /* A C statement (sans semicolon) to update the integer variable COST
    based on the relationship between INSN that is dependent on
@@ -1734,6 +1924,13 @@ typedef struct rs6000_args
    by making it an eliminable register.  We replace it with itself so that
    if it isn't needed, then existing uses won't be modified.  */
 
+/* SN-Phil: Removed r30
+
+   The problem with having r30 in the eliminatable set, is that scratch regs are
+   allocated from 29 down, even though r30 will be eliminated and free for use. 
+   As we never generate TOC style code for the NGC, we remove r30 processing
+   entirely.  */
+
 /* This is an array of structures.  Each structure initializes one pair
    of eliminable registers.  The "from" register number is given first,
    followed by "to".  Eliminations of the same "from" register are listed
@@ -1741,8 +1938,9 @@ typedef struct rs6000_args
 #define ELIMINABLE_REGS				\
 {{ FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM},	\
  { ARG_POINTER_REGNUM, STACK_POINTER_REGNUM},	\
- { ARG_POINTER_REGNUM, FRAME_POINTER_REGNUM},	\
- { 30, 30} }
+ { ARG_POINTER_REGNUM, FRAME_POINTER_REGNUM} }
+// SN-Phil: Removed r30
+// { 30, 30} }
 
 /* Given FROM and TO register numbers, say whether this elimination is allowed.
    Frame pointer elimination is automatically handled.
@@ -1755,9 +1953,10 @@ typedef struct rs6000_args
 
 #define CAN_ELIMINATE(FROM, TO)					\
  ((FROM) == ARG_POINTER_REGNUM && (TO) == STACK_POINTER_REGNUM	\
-  ? ! frame_pointer_needed					\
-  : (FROM) == 30 ? ! TARGET_MINIMAL_TOC || TARGET_NO_TOC || get_pool_size () == 0 \
-  : 1)
+   ? ! frame_pointer_needed : 1)
+// SN-Phil: Removed r30
+//  : (FROM) == 30 ? ! TARGET_MINIMAL_TOC || TARGET_NO_TOC || get_pool_size () == 0 \
+//  : 1)
 
 /* Define the offset between two registers, one to be eliminated, and the other
    its replacement, at the start of a routine.  */
@@ -1771,11 +1970,15 @@ typedef struct rs6000_args
    (OFFSET) = info->total_size;						\
  else if ((FROM) == ARG_POINTER_REGNUM && (TO) == STACK_POINTER_REGNUM)	\
    (OFFSET) = (info->push_p) ? info->total_size : 0;			\
-  else if ((FROM) == 30)						\
-    (OFFSET) = 0;							\
   else									\
     abort ();								\
 }
+// SN-Phil: Removed r30
+//  else if ((FROM) == 30)						\
+//    (OFFSET) = 0;							\
+//  else									\
+//    abort ();								\
+//}
 
 /* Addressing modes, and classification of registers for them.  */
 
@@ -1893,22 +2096,34 @@ typedef struct rs6000_args
        && GET_CODE (XEXP (XEXP (X, 0), 1)) == CONST_INT			\
        && LEGITIMATE_CONSTANT_POOL_BASE_P (XEXP (XEXP (X, 0), 0))))
 
+// SN-Phil: PS mods
+// PS not suitable for small data pools as it only has 12 bit offset
 #define LEGITIMATE_SMALL_DATA_P(MODE, X)				\
   ((DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)		\
    && !flag_pic && !TARGET_TOC						\
    && (GET_CODE (X) == SYMBOL_REF || GET_CODE (X) == CONST)		\
+   && (MODE) != PSmode \
    && small_data_operand (X, MODE))
 
 #define LEGITIMATE_ADDRESS_INTEGER_P(X,OFFSET)				\
  (GET_CODE (X) == CONST_INT						\
   && (unsigned HOST_WIDE_INT) (INTVAL (X) + (OFFSET) + 0x8000) < 0x10000)
 
+// SN-Phil: PS MODS
+// The PS mode opcodes only have a 12bit offset range
+#define LEGITIMATE_ADDRESS_SHORTINT_P(X,OFFSET)				\
+ (GET_CODE (X) == CONST_INT						\
+  && (unsigned HOST_WIDE_INT) (INTVAL (X) + (OFFSET) + 0x800) < 0x1000)
+
+
+// SN-Phil: PS MODS
 #define LEGITIMATE_OFFSET_ADDRESS_P(MODE,X)		\
  (GET_CODE (X) == PLUS					\
   && GET_CODE (XEXP (X, 0)) == REG			\
   && REG_OK_FOR_BASE_P (XEXP (X, 0))			\
-  && LEGITIMATE_ADDRESS_INTEGER_P (XEXP (X, 1), 0)	\
-  && (((MODE) != DFmode && (MODE) != DImode)		\
+  && ((MODE) != PSmode ? LEGITIMATE_ADDRESS_INTEGER_P (XEXP (X, 1), 0) \
+                       :  LEGITIMATE_ADDRESS_SHORTINT_P (XEXP (X, 1), 0)) \
+  && (((MODE) != DFmode && (MODE) != PSmode && (MODE) != DImode)		\
       || (TARGET_32BIT					\
 	  ? LEGITIMATE_ADDRESS_INTEGER_P (XEXP (X, 1), 4) \
 	  : ! (INTVAL (XEXP (X, 1)) & 3)))		\
@@ -1930,8 +2145,10 @@ typedef struct rs6000_args
 #define LEGITIMATE_INDIRECT_ADDRESS_P(X)	\
   (GET_CODE (X) == REG && REG_OK_FOR_BASE_P (X))
 
+// SN-Phil: PS MODS
 #define LEGITIMATE_LO_SUM_ADDRESS_P(MODE, X)		\
   (TARGET_ELF						\
+   && (MODE) != PSmode  \
    && !flag_pic && !TARGET_TOC				\
    && (MODE) != DImode					\
    && (MODE) != TImode					\
@@ -1941,6 +2158,7 @@ typedef struct rs6000_args
    && REG_OK_FOR_BASE_P (XEXP (X, 0))			\
    && CONSTANT_P (XEXP (X, 1)))
 
+// SN-Phil: PS MODS
 #define GO_IF_LEGITIMATE_ADDRESS(MODE, X, ADDR)		\
 { if (LEGITIMATE_INDIRECT_ADDRESS_P (X))		\
     goto ADDR;						\
@@ -1955,7 +2173,7 @@ typedef struct rs6000_args
   if (LEGITIMATE_OFFSET_ADDRESS_P (MODE, X))		\
     goto ADDR;						\
   if ((MODE) != TImode					\
-      && (TARGET_HARD_FLOAT || TARGET_POWERPC64 || (MODE) != DFmode) \
+      && (TARGET_HARD_FLOAT || TARGET_POWERPC64 || ((MODE) != DFmode) && (MODE) != PSmode) \
       && (TARGET_POWERPC64 || (MODE) != DImode)		\
       && LEGITIMATE_INDEXED_ADDRESS_P (X))		\
     goto ADDR;						\
@@ -1986,8 +2204,15 @@ typedef struct rs6000_args
    Then check for the sum of a register and something not constant, try to
    load the other things into a register and return the sum.  */
 
+// SN-Phil: PS MODS
+// Since PS mode opcodes dont have the full 16-bit offset, we force the operand
 #define LEGITIMIZE_ADDRESS(X,OLDX,MODE,WIN)				\
-{ if (GET_CODE (X) == PLUS && GET_CODE (XEXP (X, 0)) == REG		\
+{ if ( (MODE) == PSmode ) \
+  {                           \
+    X = force_operand (X, NULL_RTX);   \
+    goto WIN ; \
+  }                       \
+  else if (GET_CODE (X) == PLUS && GET_CODE (XEXP (X, 0)) == REG		\
     && GET_CODE (XEXP (X, 1)) == CONST_INT				\
     && (unsigned HOST_WIDE_INT) (INTVAL (XEXP (X, 1)) + 0x8000) >= 0x10000) \
     { HOST_WIDE_INT high_int, low_int;					\
@@ -2003,7 +2228,7 @@ typedef struct rs6000_args
     }									\
   else if (GET_CODE (X) == PLUS && GET_CODE (XEXP (X, 0)) == REG	\
 	   && GET_CODE (XEXP (X, 1)) != CONST_INT			\
-	   && (TARGET_HARD_FLOAT || TARGET_POWERPC64 || (MODE) != DFmode) \
+	   && (TARGET_HARD_FLOAT || TARGET_POWERPC64 || ((MODE) != DFmode && (MODE) != PSmode)) \
 	   && (TARGET_POWERPC64 || (MODE) != DImode)			\
 	   && (MODE) != TImode)						\
     {									\
@@ -2015,7 +2240,7 @@ typedef struct rs6000_args
 	   && !flag_pic							\
 	   && GET_CODE (X) != CONST_INT					\
 	   && GET_CODE (X) != CONST_DOUBLE && CONSTANT_P (X)		\
-	   && (TARGET_HARD_FLOAT || (MODE) != DFmode)			\
+	   && (TARGET_HARD_FLOAT || ((MODE) != DFmode && (MODE) != PSmode))			\
 	   && (MODE) != DImode && (MODE) != TImode)			\
     {									\
       rtx reg = gen_reg_rtx (Pmode);					\
@@ -2035,6 +2260,7 @@ typedef struct rs6000_args
    
 #define LEGITIMIZE_RELOAD_ADDRESS(X,MODE,OPNUM,TYPE,IND_LEVELS,WIN)     \
 do {                                                                    \
+  if ( MODE==PSmode ) {} else {        \
   /* We must recognize output that we have already generated ourselves.  */ \
   if (GET_CODE (X) == PLUS						\
       && GET_CODE (XEXP (X, 0)) == PLUS					\
@@ -2074,7 +2300,7 @@ do {                                                                    \
                    BASE_REG_CLASS, GET_MODE (X), VOIDmode, 0, 0,        \
                    OPNUM, TYPE);                                        \
       goto WIN;                                                         \
-    }                                                                   \
+    } }                                                                  \
 } while (0)
 
 /* Go to LABEL if ADDR (a legitimate address expression)
@@ -2176,7 +2402,8 @@ do {                                                                    \
 #define EASY_DIV_EXPR TRUNC_DIV_EXPR
 
 /* Define this as 1 if `char' should by default be signed; else as 0.  */
-#define DEFAULT_SIGNED_CHAR 0
+//SN Dave - I've set this to be signed by default in svr4.h
+//#define DEFAULT_SIGNED_CHAR 0
 
 /* This flag, if defined, says the same insns that convert to a signed fixnum
    also convert validly to an unsigned one.  */
@@ -2267,7 +2494,7 @@ do {                                                                    \
 
 /* Use atexit for static constructors/destructors, instead of defining
    our own exit function.  */
-#define HAVE_ATEXIT
+//#define HAVE_ATEXIT
 
 /* Compute the cost of computing a constant rtl expression RTX
    whose rtx-code is CODE.  The body of this macro is a portion
@@ -2966,6 +3193,14 @@ extern char rs6000_reg_names[][8];	/* register names (0 vs. %r0). */
 #define ASM_OUTPUT_LABEL(FILE,NAME)	\
   do { RS6000_OUTPUT_BASENAME (FILE, NAME); fputs (":\n", FILE); } while (0)
 
+// SN-Phil: ADDR ATTR MODS
+/* This is how to output the definition of a user-level label named NAME at a
+   specified address.  */
+
+#define ASM_OUTPUT_LABEL_AND_ADDR(FILE,NAME,DECL)	\
+  do { fprintf(FILE,"\t.set\t") ; RS6000_OUTPUT_BASENAME (FILE, NAME); fprintf(FILE,",0x%08x\n",TREE_INT_CST_LOW(DECL_ADDR_ATTR (decl))); } while (0)
+// SN-Phil: ADDR ATTR MODS
+
 /* This is how to output a command to make the user-level label named NAME
    defined for reference from other files.  */
 
@@ -3332,3 +3567,63 @@ extern void rs6000_fatal_bad_address ();
 /* See nonlocal_goto_receiver for when this must be set.  */
 
 #define DONT_ACCESS_GBLS_AFTER_EPILOGUE (TARGET_TOC && TARGET_MINIMAL_TOC)
+
+// =============================================================================================
+// SN-Phil: SNAPS
+
+// Codes for all the PS builtins.
+enum geki_builtins
+{
+  GEK_BUILTIN_ADDPS,
+  GEK_BUILTIN_SUBPS,
+  GEK_BUILTIN_DIVPS,
+  GEK_BUILTIN_MULPS,
+  GEK_BUILTIN_MADDPS,
+  GEK_BUILTIN_MSUBPS,
+  GEK_BUILTIN_NMADDPS,
+  GEK_BUILTIN_NMSUBPS,
+  GEK_BUILTIN_SUM0PS,
+  GEK_BUILTIN_SUM1PS,
+  GEK_BUILTIN_MADDS0PS,
+  GEK_BUILTIN_MADDS1PS,
+  GEK_BUILTIN_SELPS,
+  GEK_BUILTIN_MERGE00PS,
+  GEK_BUILTIN_MERGE01PS,
+  GEK_BUILTIN_MERGE10PS,
+  GEK_BUILTIN_MERGE11PS,
+  GEK_BUILTIN_MULS0PS,
+  GEK_BUILTIN_MULS1PS,
+  GEK_BUILTIN_NEGPS,
+  GEK_BUILTIN_ABSPS,
+  GEK_BUILTIN_NABSPS,
+  GEK_BUILTIN_RESPS,
+  GEK_BUILTIN_RSQRTEPS,
+  GEK_BUILTIN_LPS,
+  GEK_BUILTIN_LUPS,
+  GEK_BUILTIN_LXPS,
+  GEK_BUILTIN_LUXPS,
+  GEK_BUILTIN_STPS,
+  GEK_BUILTIN_STUPS,
+  GEK_BUILTIN_STXPS,
+  GEK_BUILTIN_STUXPS,
+  GEK_BUILTIN_CMPO0PS,
+  GEK_BUILTIN_MAX
+};
+
+/* Initialize the target-specific builtin functions.  Only do something
+   if TARGET_PS_FLOAT is nonzero */
+
+extern void gek_init_builtins (void);
+
+#define MD_INIT_BUILTINS      \
+  do                          \
+  {                           \
+    if (TARGET_PS_FLOAT)      \
+      gek_init_builtins ();   \
+  }                           \
+  while (0)
+
+/* Expand a target-specific builtin function.  */
+#define MD_EXPAND_BUILTIN(EXP, TARGET, SUBTARGET, MODE, IGNORE) \
+  gek_expand_builtin (EXP, TARGET, SUBTARGET, MODE, IGNORE)
+

@@ -20,6 +20,27 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/linux.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 14:18 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: linux.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "rs6000/sysv4.h"
 
 /* Don't assume anything about the header files. */

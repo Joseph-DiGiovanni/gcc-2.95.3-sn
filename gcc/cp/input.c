@@ -19,6 +19,27 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/input.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:52 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: input.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* G++ needs to do enough saving and re-parsing of text that it is
    necessary to abandon the simple FILE* model and use a mechanism where
    we can pre-empt one input stream with another derived from saved text;
@@ -67,12 +88,12 @@ extern void put_back PROTO((int));
 extern int getch PROTO((void));
 extern int input_redirected PROTO((void));
 
-static inline struct input_source * allocate_input PROTO((void));
-static inline void free_input PROTO((struct input_source *));
-static inline void end_input PROTO((void));
-static inline int sub_getch PROTO((void));
+static __inline struct input_source * allocate_input PROTO((void));
+static __inline void free_input PROTO((struct input_source *));
+static __inline void end_input PROTO((void));
+static __inline int sub_getch PROTO((void));
 
-static inline struct input_source *
+static __inline struct input_source *
 allocate_input ()
 {
   struct input_source *inp;
@@ -88,7 +109,7 @@ allocate_input ()
   return inp;
 }
 
-static inline void
+static __inline void
 free_input (inp)
      struct input_source *inp;
 {
@@ -103,7 +124,7 @@ static int putback_char = -1;
 /* Some of these external functions are declared inline in case this file
    is included in lex.c.  */
 
-inline
+__inline
 void
 feed_input (str, len)
      char *str;
@@ -130,7 +151,7 @@ feed_input (str, len)
 struct pending_input *to_be_restored; /* XXX */
 extern int end_of_file;
 
-static inline void
+static __inline void
 end_input ()
 {
   struct input_source *inp = input;
@@ -146,7 +167,7 @@ end_input ()
   free_input (inp);
 }
 
-static inline int
+static __inline int
 sub_getch ()
 {
   if (putback_char != -1)
@@ -173,7 +194,7 @@ sub_getch ()
   return GETC ();
 }
 
-inline
+__inline
 void
 put_back (ch)
      int ch;
@@ -199,7 +220,7 @@ getch ()
   return ch;
 }
 
-inline
+__inline
 int
 input_redirected ()
 {

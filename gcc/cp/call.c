@@ -20,6 +20,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/call.c $
+ *
+ *  Last Modified 
+ *  $Date: 29/11/02 10:50 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: call.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 29/11/02   Time: 10:50
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Fail gracefully when auto param conversion fails
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* High-level class interface.  */
 
@@ -39,60 +70,60 @@ Boston, MA 02111-1307, USA.  */
 extern int inhibit_warnings;
 extern tree ctor_label, dtor_label;
 
-static tree build_new_method_call PROTO((tree, tree, tree, tree, int));
+static tree build_new_method_call (tree, tree, tree, tree, int);
 
-static tree build_field_call PROTO((tree, tree, tree, tree));
-static tree find_scoped_type PROTO((tree, tree, tree));
-static struct z_candidate * tourney PROTO((struct z_candidate *));
-static int joust PROTO((struct z_candidate *, struct z_candidate *, int));
-static int compare_ics PROTO((tree, tree));
-static tree build_over_call PROTO((struct z_candidate *, tree, int));
-static tree convert_like PROTO((tree, tree));
-static void op_error PROTO((enum tree_code, enum tree_code, tree, tree,
-			    tree, const char *));
-static tree build_object_call PROTO((tree, tree));
-static tree resolve_args PROTO((tree));
+static tree build_field_call (tree, tree, tree, tree);
+static tree find_scoped_type (tree, tree, tree);
+static struct z_candidate * tourney (struct z_candidate *);
+static int joust (struct z_candidate *, struct z_candidate *, int);
+static int compare_ics (tree, tree);
+static tree build_over_call (struct z_candidate *, tree, int);
+static tree convert_like (tree, tree);
+static void op_error (enum tree_code, enum tree_code, tree, tree,
+			    tree, const char *);
+static tree build_object_call (tree, tree);
+static tree resolve_args (tree);
 static struct z_candidate * build_user_type_conversion_1
-	PROTO ((tree, tree, int));
-static void print_z_candidates PROTO((struct z_candidate *));
-static tree build_this PROTO((tree));
-static struct z_candidate * splice_viable PROTO((struct z_candidate *));
-static int any_viable PROTO((struct z_candidate *));
+	(tree, tree, int);
+static void print_z_candidates (struct z_candidate *);
+static tree build_this (tree);
+static struct z_candidate * splice_viable (struct z_candidate *);
+static int any_viable (struct z_candidate *);
 static struct z_candidate * add_template_candidate
-	PROTO((struct z_candidate *, tree, tree, tree, tree, int,
-	       unification_kind_t));
+	(struct z_candidate *, tree, tree, tree, tree, int,
+	       unification_kind_t);
 static struct z_candidate * add_template_candidate_real
-	PROTO((struct z_candidate *, tree, tree, tree, tree, int,
-	       tree, unification_kind_t));
+	(struct z_candidate *, tree, tree, tree, tree, int,
+	       tree, unification_kind_t);
 static struct z_candidate * add_template_conv_candidate 
-        PROTO((struct z_candidate *, tree, tree, tree, tree));
+        (struct z_candidate *, tree, tree, tree, tree);
 static struct z_candidate * add_builtin_candidates
-	PROTO((struct z_candidate *, enum tree_code, enum tree_code,
-	       tree, tree *, int));
+	(struct z_candidate *, enum tree_code, enum tree_code,
+	       tree, tree *, int);
 static struct z_candidate * add_builtin_candidate
-	PROTO((struct z_candidate *, enum tree_code, enum tree_code,
-	       tree, tree, tree, tree *, tree *, int));
-static int is_complete PROTO((tree));
+	(struct z_candidate *, enum tree_code, enum tree_code,
+	       tree, tree, tree, tree *, tree *, int);
+static int is_complete (tree);
 static struct z_candidate * build_builtin_candidate 
-	PROTO((struct z_candidate *, tree, tree, tree, tree *, tree *,
-	       int));
+	(struct z_candidate *, tree, tree, tree, tree *, tree *,
+	       int);
 static struct z_candidate * add_conv_candidate 
-	PROTO((struct z_candidate *, tree, tree, tree));
+	(struct z_candidate *, tree, tree, tree);
 static struct z_candidate * add_function_candidate 
-	PROTO((struct z_candidate *, tree, tree, int));
-static tree implicit_conversion PROTO((tree, tree, tree, int));
-static tree standard_conversion PROTO((tree, tree, tree));
-static tree reference_binding PROTO((tree, tree, tree, int));
-static tree strip_top_quals PROTO((tree));
-static tree non_reference PROTO((tree));
-static tree build_conv PROTO((enum tree_code, tree, tree));
-static int is_subseq PROTO((tree, tree));
-static int maybe_handle_ref_bind PROTO((tree*, tree*));
-static void maybe_handle_implicit_object PROTO((tree*));
-static struct z_candidate * add_candidate PROTO((struct z_candidate *,
-						 tree, tree, int));
-static tree source_type PROTO((tree));
-static void add_warning PROTO((struct z_candidate *, struct z_candidate *));
+	(struct z_candidate *, tree, tree, int);
+static tree implicit_conversion (tree, tree, tree, int);
+static tree standard_conversion (tree, tree, tree);
+static tree reference_binding (tree, tree, tree, int);
+static tree strip_top_quals (tree);
+static tree non_reference (tree);
+static tree build_conv (enum tree_code, tree, tree);
+static int is_subseq (tree, tree);
+static int maybe_handle_ref_bind (tree*, tree*);
+static void maybe_handle_implicit_object (tree*);
+static struct z_candidate * add_candidate (struct z_candidate *,
+						 tree, tree, int);
+static tree source_type (tree);
+static void add_warning (struct z_candidate *, struct z_candidate *);
 
 tree
 build_vfield_ref (datum, type)
@@ -752,6 +783,10 @@ standard_conversion (to, from, expr)
       from = TREE_TYPE (expr);
     }
 
+  // SN-Phil: catch error
+  if ( (from==0) || (to==0) )
+    return NULL_TREE ;
+  
   fcode = TREE_CODE (from);
   tcode = TREE_CODE (to);
 

@@ -18,6 +18,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/global.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: global.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Register debug mod
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -32,6 +63,9 @@ Boston, MA 02111-1307, USA.  */
 #include "reload.h"
 #include "output.h"
 #include "toplev.h"
+
+// SN-Phil: regs debug
+extern int reg_alloc_count[FIRST_PSEUDO_REGISTER];
 
 /* This pass of the compiler performs global register allocation.
    It assigns hard register numbers to all the pseudo registers
@@ -255,23 +289,23 @@ static int n_regs_set;
 
 static HARD_REG_SET eliminable_regset;
 
-static int allocno_compare	PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static void global_conflicts	PROTO((void));
-static void expand_preferences	PROTO((void));
-static void prune_preferences	PROTO((void));
-static void find_reg		PROTO((int, HARD_REG_SET, int, int, int));
-static void record_one_conflict PROTO((int));
-static void record_conflicts	PROTO((int *, int));
-static void mark_reg_store	PROTO((rtx, rtx));
-static void mark_reg_clobber	PROTO((rtx, rtx));
-static void mark_reg_conflicts	PROTO((rtx));
-static void mark_reg_death	PROTO((rtx));
-static void mark_reg_live_nc	PROTO((int, enum machine_mode));
-static void set_preference	PROTO((rtx, rtx));
-static void dump_conflicts	PROTO((FILE *));
-static void reg_becomes_live	PROTO((rtx, rtx));
-static void reg_dies		PROTO((int, enum machine_mode));
-static void build_insn_chain	PROTO((rtx));
+static int allocno_compare	(const GENERIC_PTR, const GENERIC_PTR);
+static void global_conflicts	(void);
+static void expand_preferences	(void);
+static void prune_preferences	(void);
+static void find_reg		(int, HARD_REG_SET, int, int, int);
+static void record_one_conflict (int);
+static void record_conflicts	(int *, int);
+static void mark_reg_store	(rtx, rtx);
+static void mark_reg_clobber	(rtx, rtx);
+static void mark_reg_conflicts	(rtx);
+static void mark_reg_death	(rtx);
+static void mark_reg_live_nc	(int, enum machine_mode);
+static void set_preference	(rtx, rtx);
+static void dump_conflicts	(FILE *);
+static void reg_becomes_live	(rtx, rtx);
+static void reg_dies		(int, enum machine_mode);
+static void build_insn_chain	(rtx);
 
 /* Perform allocation of pseudo-registers not allocated by local_alloc.
    FILE is a file to output debugging information on,
@@ -1196,6 +1230,10 @@ find_reg (allocno, losers, alt_regs_p, accept_call_clobbered, retrying)
 
       /* Yes.  Record it as the hard register of this pseudo-reg.  */
       reg_renumber[allocno_reg[allocno]] = best_reg;
+
+      // SN-Phil: regs debug
+      reg_alloc_count[best_reg]++;
+
       /* Also of any pseudo-regs that share with it.  */
       if (reg_may_share[allocno_reg[allocno]])
 	for (j = FIRST_PSEUDO_REGISTER; j < max_regno; j++)

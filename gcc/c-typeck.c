@@ -19,6 +19,37 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-typeck.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/10/02 14:55 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-typeck.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/10/02    Time: 14:55
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed spurious warning when passing non-const type to const param
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file is part of the C front end.
    It contains routines to build C expressions given their operands,
    including computing the types of the result, C-specific error checks,
@@ -43,36 +74,36 @@ Boston, MA 02111-1307, USA.  */
    message within this initializer.  */
 static int missing_braces_mentioned;
 
-static tree qualify_type		PROTO((tree, tree));
-static int comp_target_types		PROTO((tree, tree));
-static int function_types_compatible_p	PROTO((tree, tree));
-static int type_lists_compatible_p	PROTO((tree, tree));
-static int self_promoting_type_p	PROTO((tree));
-static tree decl_constant_value		PROTO((tree));
-static tree lookup_field		PROTO((tree, tree, tree *));
-static tree convert_arguments		PROTO((tree, tree, tree, tree));
-static tree pointer_int_sum		PROTO((enum tree_code, tree, tree));
-static tree pointer_diff		PROTO((tree, tree));
-static tree unary_complex_lvalue	PROTO((enum tree_code, tree));
-static void pedantic_lvalue_warning	PROTO((enum tree_code));
-static tree internal_build_compound_expr PROTO((tree, int));
-static tree convert_for_assignment	PROTO((tree, tree, const char *, tree,
-					       tree, int));
-static void warn_for_assignment		PROTO((const char *, const char *,
-					       tree, int));
-static tree valid_compound_expr_initializer PROTO((tree, tree));
-static void push_string			PROTO((const char *));
-static void push_member_name		PROTO((tree));
-static void push_array_bounds		PROTO((int));
-static int spelling_length		PROTO((void));
-static char *print_spelling		PROTO((char *));
-static void warning_init		PROTO((const char *));
-static tree digest_init			PROTO((tree, tree, int, int));
-static void check_init_type_bitfields	PROTO((tree));
-static void output_init_element		PROTO((tree, tree, tree, int));
-static void output_pending_init_elements PROTO((int));
-static void add_pending_init		PROTO((tree, tree));
-static int pending_init_member		PROTO((tree));
+static tree qualify_type		(tree, tree);
+static int comp_target_types		(tree, tree);
+static int function_types_compatible_p	(tree, tree);
+static int type_lists_compatible_p	(tree, tree);
+static int self_promoting_type_p	(tree);
+static tree decl_constant_value		(tree);
+static tree lookup_field		(tree, tree, tree *);
+static tree convert_arguments		(tree, tree, tree, tree);
+static tree pointer_int_sum		(enum tree_code, tree, tree);
+static tree pointer_diff		(tree, tree);
+static tree unary_complex_lvalue	(enum tree_code, tree);
+static void pedantic_lvalue_warning	(enum tree_code);
+static tree internal_build_compound_expr (tree, int);
+static tree convert_for_assignment	(tree, tree, const char *, tree,
+					       tree, int);
+static void warn_for_assignment		(const char *, const char *,
+					       tree, int);
+static tree valid_compound_expr_initializer (tree, tree);
+static void push_string			(const char *);
+static void push_member_name		(tree);
+static void push_array_bounds		(int);
+static int spelling_length		(void);
+static char *print_spelling		(char *);
+static void warning_init		(const char *);
+static tree digest_init			(tree, tree, int, int);
+static void check_init_type_bitfields	(tree);
+static void output_init_element		(tree, tree, tree, int);
+static void output_pending_init_elements (int);
+static void add_pending_init		(tree, tree);
+static int pending_init_member		(tree);
 
 /* Do `exp = require_complete_type (exp);' to make sure exp
    does not have an incomplete type.  (That includes void types.)  */
@@ -4018,6 +4049,118 @@ build_modify_expr (lhs, modifycode, rhs)
 				 NULL_TREE, NULL_TREE, 0);
 }
 
+// SN-Phil: LN11017 - See comments in convert_for_assignment below for why we need this routine.
+/* Return 1 if TYPE1 and TYPE2 are compatible types for assignment for parameters
+   Return 2 if they are compatible but a warning may be needed if you use them together. 
+   (This is a copy of comptypes specialised for parameters) */
+
+int comp_param_types (tree type1, tree type2)   // passing type2 to type1
+{
+  register tree t1 = type1;
+  register tree t2 = type2;
+  int attrval, val;
+
+  /* Suppress errors caused by previously reported errors.  */
+
+  if (t1 == t2 || !t1 || !t2
+      || TREE_CODE (t1) == ERROR_MARK || TREE_CODE (t2) == ERROR_MARK)
+    return 1;
+
+  /* Treat an enum type as the integer type of the same width and 
+     signedness.  */
+
+  if (TREE_CODE (t1) == ENUMERAL_TYPE)
+    t1 = type_for_size (TYPE_PRECISION (t1), TREE_UNSIGNED (t1));
+  if (TREE_CODE (t2) == ENUMERAL_TYPE)
+    t2 = type_for_size (TYPE_PRECISION (t2), TREE_UNSIGNED (t2));
+
+  if (t1 == t2)
+    return 1;
+
+  /* Different classes of types can't be compatible.  */
+
+  if (TREE_CODE (t1) != TREE_CODE (t2)) return 0;
+
+  /* Qualifiers must match.  */
+
+  if (TYPE_QUALS (t1) != TYPE_QUALS (t2))
+  {
+    // check for passing non-const type to const param
+    if (! ((!TYPE_READONLY(t2)) && TYPE_READONLY(t1)) )
+      return 0;
+  } ;
+
+  /* Allow for two different type nodes which have essentially the same
+     definition.  Note that we already checked for equality of the type
+     qualifiers (just above).  */
+
+  if (TYPE_MAIN_VARIANT (t1) == TYPE_MAIN_VARIANT (t2))
+    return 1;
+
+#ifndef COMP_TYPE_ATTRIBUTES
+#define COMP_TYPE_ATTRIBUTES(t1,t2)	1
+#endif
+
+  /* 1 if no need for warning yet, 2 if warning cause has been seen.  */
+  if (! (attrval = COMP_TYPE_ATTRIBUTES (t1, t2)))
+     return 0;
+
+  /* 1 if no need for warning yet, 2 if warning cause has been seen.  */
+  val = 0;
+
+  switch (TREE_CODE (t1))
+    {
+    case POINTER_TYPE:
+      val = (TREE_TYPE (t1) == TREE_TYPE (t2)
+	      ? 1 : comp_param_types (TREE_TYPE (t1), TREE_TYPE (t2)));
+      break;
+
+    case FUNCTION_TYPE:
+      val = function_types_compatible_p (t1, t2);
+      break;
+
+    case ARRAY_TYPE:
+      {
+	tree d1 = TYPE_DOMAIN (t1);
+	tree d2 = TYPE_DOMAIN (t2);
+	val = 1;
+
+	/* Target types must match incl. qualifiers.  */
+	if (TREE_TYPE (t1) != TREE_TYPE (t2)
+	    && 0 == (val = comp_param_types (TREE_TYPE (t1), TREE_TYPE (t2))))
+	  return 0;
+
+	/* Sizes must match unless one is missing or variable.  */
+	if (d1 == 0 || d2 == 0 || d1 == d2
+	    || TREE_CODE (TYPE_MIN_VALUE (d1)) != INTEGER_CST
+	    || TREE_CODE (TYPE_MIN_VALUE (d2)) != INTEGER_CST
+	    || TREE_CODE (TYPE_MAX_VALUE (d1)) != INTEGER_CST
+	    || TREE_CODE (TYPE_MAX_VALUE (d2)) != INTEGER_CST)
+	  break;
+
+	if (! ((TREE_INT_CST_LOW (TYPE_MIN_VALUE (d1))
+		  == TREE_INT_CST_LOW (TYPE_MIN_VALUE (d2)))
+		 && (TREE_INT_CST_HIGH (TYPE_MIN_VALUE (d1))
+		     == TREE_INT_CST_HIGH (TYPE_MIN_VALUE (d2)))
+		 && (TREE_INT_CST_LOW (TYPE_MAX_VALUE (d1))
+		     == TREE_INT_CST_LOW (TYPE_MAX_VALUE (d2)))
+		 && (TREE_INT_CST_HIGH (TYPE_MAX_VALUE (d1))
+		     == TREE_INT_CST_HIGH (TYPE_MAX_VALUE (d2)))))
+	   val = 0;
+        break;
+      }
+
+    case RECORD_TYPE:
+      if (maybe_objc_comptypes (t1, t2, 0) == 1)
+	val = 1;
+      break;
+
+    default:
+      break;
+    }
+  return attrval == 2 && val == 1 ? 2 : val;
+}
+
 /* Convert value RHS to type TYPE as preparation for an assignment
    to an lvalue of type TYPE.
    The real work of conversion is done by `convert'.
@@ -4184,9 +4327,14 @@ convert_for_assignment (type, rhs, errtype, fundecl, funname, parmnum)
       /* Any non-function converts to a [const][volatile] void *
 	 and vice versa; otherwise, targets must be the same.
 	 Meanwhile, the lhs target must have all the qualifiers of the rhs.  */
+
+      // SN-Phil: LN11017 - Unwanted warning passing non-const type to const qualified parameter
+      // 'comp_target_types' used to be used below. This checks for general assignment compatability.
+      // However, we do want to allow passing non-const type to const type. Thus the copy above of
+      // the code, but specicalised for parameter checking. 
       if (TYPE_MAIN_VARIANT (ttl) == void_type_node
 	  || TYPE_MAIN_VARIANT (ttr) == void_type_node
-	  || comp_target_types (type, rhstype)
+	  || comp_param_types (type, rhstype)
 	  || (unsigned_type (TYPE_MAIN_VARIANT (ttl))
 	      == unsigned_type (TYPE_MAIN_VARIANT (ttr))))
 	{

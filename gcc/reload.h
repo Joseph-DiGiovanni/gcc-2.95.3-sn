@@ -19,6 +19,27 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/reload.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:52 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: reload.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* If secondary reloads are the same for inputs and outputs, define those
    macros here.  */
 

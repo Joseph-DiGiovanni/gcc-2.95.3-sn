@@ -18,6 +18,196 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/config/rs6000/rs6000.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/03 16:02 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: rs6000.c $
+ * 
+ * *****************  Version 33  *****************
+ * User: Phil         Date: 28/03/03   Time: 16:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * LN13046 - fixed not using regnames
+ * 
+ * *****************  Version 32  *****************
+ * User: Phil         Date: 25/09/02   Time: 16:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed silly mistake, ps offets are signed!
+ * 
+ * *****************  Version 31  *****************
+ * User: Phil         Date: 25/09/02   Time: 10:58
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed nodf prolog/epilog generation for large frames
+ * 
+ * *****************  Version 30  *****************
+ * User: Phil         Date: 17/09/02   Time: 13:34
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fix for var args setup when -fshort-double on
+ * 
+ * *****************  Version 29  *****************
+ * User: Phil         Date: 16/08/02   Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed not checking for nodf in conjunction with ps-float when
+ * caller-saving
+ * 
+ * *****************  Version 28  *****************
+ * User: Phil         Date: 5/08/02    Time: 16:58
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed psq_l builtins to declare a const void* param
+ * 
+ * *****************  Version 27  *****************
+ * User: Phil         Date: 24/06/02   Time: 11:58
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added PS mode float consts
+ * 
+ * *****************  Version 26  *****************
+ * User: Phil         Date: 21/06/02   Time: 16:54
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added -ps-nodf feature
+ * Fixed caller-save getting save mem mode wrong for ps
+ * 
+ * *****************  Version 25  *****************
+ * User: Phil         Date: 7/06/02    Time: 11:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SNAPS fixes
+ * 
+ * *****************  Version 24  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 23  *****************
+ * User: Phil         Date: 5/03/02    Time: 12:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * function alignment switch
+ * 
+ * *****************  Version 22  *****************
+ * User: Phil         Date: 4/09/01    Time: 14:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed to always use '.', not '$', for PC relative prefix
+ * 
+ * *****************  Version 21  *****************
+ * User: Phil         Date: 23/07/01   Time: 14:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Register debug mod
+ * 
+ * *****************  Version 20  *****************
+ * User: Phil         Date: 23/07/01   Time: 13:27
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SN data parameter mods
+ * 
+ * *****************  Version 19  *****************
+ * User: Phil         Date: 17/07/01   Time: 16:24
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * branch comment mod
+ * 
+ * *****************  Version 18  *****************
+ * User: Phil         Date: 16/07/01   Time: 17:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Inline copy mods
+ * 
+ * *****************  Version 17  *****************
+ * User: Phil         Date: 9/07/01    Time: 16:52
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Removed offset panic from sda sense code. We'll let the linker handle
+ * any problems.
+ * 
+ * *****************  Version 16  *****************
+ * User: Phil         Date: 6/07/01    Time: 13:55
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added double fp consts to never being 'easy' as well as floats
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 5/07/01    Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * SDA attribute mods
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 5/07/01    Time: 14:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed to new 'safe-sda' options
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 4/07/01    Time: 17:04
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added struct/array construction data and string consts to -G value
+ * optimisation
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 3/07/01    Time: 17:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Option for alignment based section names
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 22/06/01   Time: 14:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added support for FP consts in small data sections
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 11/06/01   Time: 12:25
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Excuded PS mode vars from small data pools
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 17/05/01   Time: 12:28
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed PS_FLOAT mode to only set caller-save if optimising
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 15/05/01   Time: 16:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Force caller-save mode when targeting PS mode
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 10/05/01   Time: 14:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * PS mods
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 19/04/01   Time: 15:51
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Removed single float consts from ever being 'easy'
+ * 
+ * *****************  Version 5  *****************
+ * User: Martin       Date: 30/03/01   Time: 18:18
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added the "naked" attribute for functions - copied code from the ARM
+ * back end
+ * 
+ * *****************  Version 4  *****************
+ * User: Martin       Date: 29/03/01   Time: 18:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Fixed bug in section name check - the string length in the node
+ * includes the null at the end
+ * 
+ * *****************  Version 3  *****************
+ * User: Martin       Date: 29/03/01   Time: 17:45
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Changed small data optimisation again to only use the -G value when no
+ * section name is specified. If a section name is specified then only the
+ * name is used to decide whether to use small data optimisation.
+ * 
+ * *****************  Version 2  *****************
+ * User: Martin       Date: 29/03/01   Time: 17:34
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * Added check for address to avoid using small data relative mode on
+ * variables at a specified address
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 14:18
+ * Created in $/Dolphin/gnu tools/gcc/gcc/config/rs6000
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 #include "config.h"
 #include "system.h"
@@ -45,6 +235,9 @@ Boston, MA 02111-1307, USA.  */
 
 extern char *language_string;
 extern int profile_block_flag;
+
+// SN-Phil: var args fix
+extern int flag_short_double;
 
 #define min(A,B)	((A) < (B) ? (A) : (B))
 #define max(A,B)	((A) > (B) ? (A) : (B))
@@ -93,6 +286,13 @@ enum rs6000_sdata_type rs6000_sdata = SDATA_DATA;
 const char *rs6000_sdata_name = (char *)0;
 #endif
 
+// SN-Phil: inline copy mods
+const char *rs6000_inline_copy_str = (char *)0;
+int rs6000_inline_copy ;
+
+// SN-Phil: sn data mods
+const char *rs6000_sndata_str = (char *)0;
+
 /* Whether a System V.4 varargs area was created.  */
 int rs6000_sysv_varargs_p;
 
@@ -104,10 +304,19 @@ enum rs6000_abi rs6000_current_abi;
 int rs6000_fpmem_offset;
 int rs6000_fpmem_size;
 
+// SN-Phil: func align switch
+const char *rs6000_align_funcs_string;
+int rs6000_align_funcs ;
+
 /* Debug flags */
 const char *rs6000_debug_name;
-int rs6000_debug_stack;		/* debug stack applications */
-int rs6000_debug_arg;		/* debug argument handling */
+int rs6000_debug_stack;   /* debug stack applications */
+int rs6000_debug_arg;     /* debug argument handling */
+// SN-Phil: debug regs mod
+int rs6000_debug_regs;    // debug register usage
+
+// debug regs data
+int reg_alloc_count[FIRST_PSEUDO_REGISTER];
 
 /* Flag to say the TOC is initialized */
 int toc_initialized;
@@ -149,6 +358,22 @@ static char alt_reg_names[][8] =
 #ifndef MASK_STRICT_ALIGN
 #define MASK_STRICT_ALIGN 0
 #endif
+
+/* SN : Martin : Naked function stuff taken from arm back end */
+/* Return non-zero if FUNC is a naked function.  */
+
+static int
+rs6000_naked_function_p (func)
+     tree func;
+{
+  tree a;
+
+  if (TREE_CODE (func) != FUNCTION_DECL)
+    abort ();
+
+  a = lookup_attribute ("naked", DECL_MACHINE_ATTRIBUTES (func));
+  return a != NULL_TREE;
+}
 
 /* Override command line options.  Mostly we process the processor
    type and sometimes adjust other TARGET_ options.  */
@@ -332,18 +557,39 @@ rs6000_override_options (default_cpu)
       flag_pic = 0;
     }
 
+  // SN-Phil func align switch
+  /* Validate -malign-functions= value, or provide default. */
+  if (rs6000_align_funcs_string)
+  {
+    rs6000_align_funcs = exact_log2 (atoi (rs6000_align_funcs_string));
+    if (rs6000_align_funcs < 2 || rs6000_align_funcs > 7)
+      fatal ("-malign-functions=%s is not between 4 and 128 or is not a power of two",rs6000_align_funcs_string);
+  }
+  else
+    rs6000_align_funcs = DEFAULT_RS6000_ALIGN_FUNCS;
+
   /* Set debug flags */
   if (rs6000_debug_name)
     {
+// SN-Phil: debug registers mod
       if (! strcmp (rs6000_debug_name, "all"))
-	rs6000_debug_stack = rs6000_debug_arg = 1;
+        rs6000_debug_stack = rs6000_debug_arg = rs6000_debug_regs = 1;
       else if (! strcmp (rs6000_debug_name, "stack"))
 	rs6000_debug_stack = 1;
       else if (! strcmp (rs6000_debug_name, "arg"))
 	rs6000_debug_arg = 1;
+      else if (! strcmp (rs6000_debug_name, "regs"))
+        rs6000_debug_regs = 1;
       else
 	error ("Unknown -mdebug-%s switch", rs6000_debug_name);
     }
+
+  // SN-Phil: PS MODS
+  /* if targeting PS mode, also set caller-saves mode */
+  if ( TARGET_PS_CALLSAVE && optimize )
+  {
+    flag_caller_saves = 1 ;
+  } ;
 
 #ifdef TARGET_REGNAMES
   /* If the user desires alternate register names, copy in the alternate names
@@ -789,6 +1035,9 @@ easy_fp_constant (op, mode)
 
   if (mode == DFmode)
     {
+    // SN-Phil: Remove  double float from ever being 'easy' as const to float reg always needs const pool data
+      return 0 ;
+/*
       long k[2];
       REAL_VALUE_TYPE rv;
 
@@ -797,10 +1046,14 @@ easy_fp_constant (op, mode)
 
       return (num_insns_constant_wide ((HOST_WIDE_INT)k[0]) == 1
 	      && num_insns_constant_wide ((HOST_WIDE_INT)k[1]) == 1);
+*/
     }
 
   else if (mode == SFmode)
     {
+    // SN-Phil: Remove single float from ever being 'easy' as const to float reg always needs const pool data
+      return 0 ;
+/*
       long l;
       REAL_VALUE_TYPE rv;
 
@@ -808,6 +1061,7 @@ easy_fp_constant (op, mode)
       REAL_VALUE_TO_TARGET_SINGLE (rv, l);
 
       return num_insns_constant_wide (l) == 1;
+*/
     }
 
   else if (mode == DImode)
@@ -816,7 +1070,11 @@ easy_fp_constant (op, mode)
 	    || (num_insns_constant (op, DImode) <= 2));
 
   else
-    abort ();
+    // SN-Phil: PS mods
+    if ( mode == PSmode )
+      return 0 ;
+    else
+      abort ();
 }
 
 /* Return 1 if the operand is in volatile memory.  Note that during the
@@ -1215,8 +1473,9 @@ small_data_operand (op, mode)
       /* We have to be careful here, because it is the referenced address
         that must be 32k from _SDA_BASE_, not just the symbol.  */
       summand = INTVAL (XEXP (sum, 1));
-      if (summand < 0 || summand > g_switch_value)
-       return 0;
+      // SN-Phil: removed offset small data panic. Let the linker handle it.
+//      if (summand < 0 || summand > g_switch_value)
+//       return 0;
 
       sym_ref = XEXP (sum, 0);
     }
@@ -1369,7 +1628,8 @@ function_arg_advance (cum, mode, type, named)
   if (DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)
     {
       if (TARGET_HARD_FLOAT
-	  && (mode == SFmode || mode == DFmode))
+// SN-Phil: PS MODS
+	  && (mode == SFmode || mode == DFmode || mode == PSmode))
 	{
 	  if (cum->fregno <= FP_ARG_V4_MAX_REG)
 	    cum->fregno++;
@@ -1500,7 +1760,8 @@ function_arg (cum, mode, type, named)
   if (abi == ABI_V4 || abi == ABI_SOLARIS)
     {
       if (TARGET_HARD_FLOAT
-	  && (mode == SFmode || mode == DFmode))
+// SN-Phil: PS MODS
+          && (mode == SFmode || mode == DFmode || mode == PSmode))
 	{
 	  if (cum->fregno <= FP_ARG_V4_MAX_REG)
 	    return gen_rtx_REG (mode, cum->fregno);
@@ -1724,6 +1985,7 @@ setup_incoming_varargs (cum, mode, type, pretend_size, no_rtl)
     }
 
   /* Save FP registers if needed.  */
+  // SN-Phil: fixed for -fshort-double
   if ((DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)
       && TARGET_HARD_FLOAT && !no_rtl
       && next_cum.fregno <= FP_ARG_V4_MAX_REG)
@@ -1731,7 +1993,9 @@ setup_incoming_varargs (cum, mode, type, pretend_size, no_rtl)
       int fregno = next_cum.fregno;
       rtx cr1 = gen_rtx_REG (CCmode, 69);
       rtx lab = gen_label_rtx ();
-      int off = (GP_ARG_NUM_REG * reg_size) + ((fregno - FP_ARG_MIN_REG) * 8);
+      int fregSize = flag_short_double ? 4 : 8 ;    // determine size of 'double'
+      enum machine_mode fregMode = flag_short_double ? SFmode : DFmode ;  // mode to save
+      int off = (GP_ARG_NUM_REG * reg_size) + ((fregno - FP_ARG_MIN_REG) * fregSize);
 
       emit_jump_insn (gen_rtx_SET (VOIDmode,
 				   pc_rtx,
@@ -1743,10 +2007,10 @@ setup_incoming_varargs (cum, mode, type, pretend_size, no_rtl)
 
       while (fregno <= FP_ARG_V4_MAX_REG)
 	{
-	  emit_move_insn (gen_rtx_MEM (DFmode, plus_constant (save_area, off)),
-			  gen_rtx_REG (DFmode, fregno));
+	  emit_move_insn (gen_rtx_MEM (fregMode, plus_constant (save_area, off)),
+			  gen_rtx_REG (fregMode, fregno));
 	  fregno++;
-	  off += 8;
+	  off += fregSize;
 	}
 
       emit_label (lab);
@@ -1915,26 +2179,29 @@ expand_block_move (operands)
   /* Don't support real large moves.  If string instructions are not used,
      then don't generate more than 8 loads.  */
   if (TARGET_STRING)
-    {
-      if (bytes > 4*8)
-	return 0;
-    }
-  else if (! STRICT_ALIGNMENT)
-    {
-      if (bytes > 4*8)
-	return 0;
-    }
-  else if (bytes > 8*align)
-    return 0;
+  {
+    if (bytes > 4*8)
+      return 0;
+  }
+  // SN-Phil: Inline copy mods
+  //   we do now support big moves inline
+//  else 
+//    if (! STRICT_ALIGNMENT)
+//    {
+//      if (bytes > 4*8)
+//        return 0;
+//    }
+//    else if (bytes > 8*align)
+//      return 0;
 
   /* Move the address into scratch registers.  */
   dest_reg = copy_addr_to_reg (XEXP (orig_dest, 0));
   src_reg  = copy_addr_to_reg (XEXP (orig_src,  0));
 
   if (TARGET_STRING)	/* string instructions are available */
-    {
+  {
       for ( ; bytes > 0; bytes -= move_bytes)
-	{
+      {
 	  if (bytes > 24		/* move up to 32 bytes at a time */
 	      && ! fixed_regs[5]
 	      && ! fixed_regs[6]
@@ -2066,24 +2333,92 @@ expand_block_move (operands)
 		}
 	    }
 	}
-    }
-
+  }
   else			/* string instructions not available */
+  {
+    // SN-Phil: inline copy mods
+    // if moving a large area, use inline loop
+    if ( bytes >=32 )
+    {
+      // generate inline copy loop
+      rtx loopLabel ;   // label to loop back to
+      rtx count_reg ;   // reg for byte count
+      int leftover ;    // bytes left over after loop
+      int loOffset ;    // local offset 
+
+      // check if user disabled us or too big for us to do
+      if ( (rs6000_inline_copy == 0) || (bytes > 0x7FFF) )
+        return 0 ;    // use memcpy
+      
+      loopLabel = gen_label_rtx() ;
+      tmp_reg   = gen_reg_rtx(SImode) ;             // register for move
+      leftover = bytes % rs6000_inline_copy ;       // bytes to copy after loop
+      bytes -= leftover ;                           // adjust bytes to do in loop
+      if ( bytes > 0 )             // check if we need loop
+      {
+        bytes_rtx = GEN_INT(bytes) ;
+        count_reg = gen_reg_rtx(SImode) ;             // register for count
+        emit_insn(gen_movsi(count_reg,bytes_rtx)) ;   // load the loop count
+        emit_label(loopLabel) ;                       // emit label to loop back to
+        emit_insn(gen_addsi3(count_reg,count_reg,GEN_INT(-(rs6000_inline_copy)))) ;   // dec loop count
+        loOffset = 0 ;
+        while (loOffset < rs6000_inline_copy)
+        {
+          emit_insn(gen_movsi (tmp_reg,expand_block_move_mem (SImode,gen_rtx_PLUS(Pmode,src_reg,GEN_INT(loOffset)),orig_src)));
+          emit_insn(gen_movsi (expand_block_move_mem (SImode,gen_rtx_PLUS(Pmode,dest_reg,GEN_INT(loOffset)),orig_dest),tmp_reg));
+          loOffset += 4 ;
+        } ;
+        //end loop
+        emit_insn(gen_addsi3(src_reg,src_reg,GEN_INT(rs6000_inline_copy))) ;   // inc src
+        emit_insn(gen_addsi3(dest_reg,dest_reg,GEN_INT(rs6000_inline_copy))) ;   // inc dest
+        emit_insn(gen_cmpsi(count_reg,const0_rtx)) ;  // setup compare count == 0
+        emit_insn(gen_bne(loopLabel)) ;               // compare and branch
+      } ;
+      // finish leftover
+      loOffset = 0 ;
+      while (leftover > 0)
+      {
+        if (leftover >= 4)
+        {
+          emit_insn(gen_movsi (tmp_reg,expand_block_move_mem (SImode,gen_rtx_PLUS(Pmode,src_reg,GEN_INT(loOffset)),orig_src)));
+          emit_insn(gen_movsi (expand_block_move_mem (SImode,gen_rtx_PLUS(Pmode,dest_reg,GEN_INT(loOffset)),orig_dest),tmp_reg));
+          leftover -= 4 ; loOffset += 4 ;
+        } 
+        else
+        {
+          if (leftover >=2)
+          {
+            tmp_reg = gen_reg_rtx(HImode) ;             // register for move
+            emit_insn(gen_movhi (tmp_reg,expand_block_move_mem (HImode,gen_rtx_PLUS(Pmode,src_reg,GEN_INT(loOffset)),orig_src)));
+            emit_insn(gen_movhi (expand_block_move_mem (HImode,gen_rtx_PLUS(Pmode,dest_reg,GEN_INT(loOffset)),orig_dest),tmp_reg));
+            leftover -= 2 ; loOffset += 2 ;
+          }
+          else
+          {
+            tmp_reg = gen_reg_rtx(QImode) ;             // register for move
+            emit_insn(gen_movqi (tmp_reg,expand_block_move_mem (QImode,gen_rtx_PLUS(Pmode,src_reg,GEN_INT(loOffset)),orig_src)));
+            emit_insn(gen_movqi (expand_block_move_mem (QImode,gen_rtx_PLUS(Pmode,dest_reg,GEN_INT(loOffset)),orig_dest),tmp_reg));
+            leftover -= 1 ; loOffset += 1 ;
+          } ;
+        } ;
+      }
+    }
+    else    // small copy, just do it inline
     {
       num_reg = offset = 0;
       for ( ; bytes > 0; (bytes -= move_bytes), (offset += move_bytes))
-	{
-	  /* Calculate the correct offset for src/dest */
-	  if (offset == 0)
-	    {
-	      src_addr  = src_reg;
-	      dest_addr = dest_reg;
-	    }
-	  else
-	    {
-	      src_addr  = gen_rtx_PLUS (Pmode, src_reg,  GEN_INT (offset));
-	      dest_addr = gen_rtx_PLUS (Pmode, dest_reg, GEN_INT (offset));
-	    }
+      {
+        /* Calculate the correct offset for src/dest */
+        if (offset == 0)
+        {
+          src_addr  = src_reg;
+          dest_addr = dest_reg;
+        }
+        else
+        {
+          src_addr  = gen_rtx_PLUS (Pmode, src_reg,  GEN_INT (offset));
+          dest_addr = gen_rtx_PLUS (Pmode, dest_reg, GEN_INT (offset));
+        }
 
 	  /* Generate the appropriate load and store, saving the stores
 	     for later.  */
@@ -2152,8 +2487,8 @@ expand_block_move (operands)
 
       for (i = 0; i < num_reg; i++)
 	emit_insn (stores[i]);
-    }
-
+  } ;
+} ;
   return 1;
 }
 
@@ -2678,7 +3013,9 @@ print_operand (file, x, code)
     case '$':
       /* Write out either a '.' or '$' for the current location, depending
 	 on whether this is Solaris or not.  */
-      putc ((DEFAULT_ABI == ABI_SOLARIS) ? '.' : '$', file);
+// SN-Phil: Changed to always use '.' for NGC
+//      putc ((DEFAULT_ABI == ABI_SOLARIS) ? '.' : '$', file);
+      putc ('.', file) ;
       return;
 
     case 'A':
@@ -2960,6 +3297,12 @@ print_operand (file, x, code)
       fprintf (file, "%d", REGNO (XEXP (x, 0)));
       return;
 
+// SN-Phil: branch comment mod
+    case 'Q':
+      // X is a CR register. Print its name. 
+      i = REGNO (XEXP (x, 0));
+      fprintf(file,"cr%d",i-68) ;
+      break ;
     case 'R':
       /* X is a CR register.  Print the mask for `mtcrf'.  */
       if (GET_CODE (x) != REG || ! CR_REGNO_P (REGNO (x)))
@@ -3104,7 +3447,8 @@ print_operand (file, x, code)
       return;
 
     case 'V':
-      /* Print the trap code for this operand.  */
+// SN-Phil: branch comment mod
+      /* Print the trap/branch code for this operand.  */
       switch (GET_CODE (x))
 	{
 	case EQ:
@@ -3240,12 +3584,13 @@ print_operand (file, x, code)
 	{
 	  /* We need to handle PRE_INC and PRE_DEC here, since we need to
 	     know the width from the mode.  */
+          // SN-Phil: LN13046 - use regnames not numbers
 	  if (GET_CODE (XEXP (x, 0)) == PRE_INC)
-	    fprintf (file, "%d(%d)", GET_MODE_SIZE (GET_MODE (x)),
-		     REGNO (XEXP (XEXP (x, 0), 0)));
+	    fprintf (file, "%d(%s)", GET_MODE_SIZE (GET_MODE (x)),
+		     reg_names[REGNO (XEXP (XEXP (x, 0), 0))]);
 	  else if (GET_CODE (XEXP (x, 0)) == PRE_DEC)
-	    fprintf (file, "%d(%d)", - GET_MODE_SIZE (GET_MODE (x)),
-		     REGNO (XEXP (XEXP (x, 0), 0)));
+	    fprintf (file, "%d(%s)", - GET_MODE_SIZE (GET_MODE (x)),
+		     reg_names[REGNO (XEXP (XEXP (x, 0), 0))]);
 	  else
 	    output_address (XEXP (x, 0));
 	}
@@ -3879,6 +4224,43 @@ debug_stack_info (info)
 
   fprintf (stderr, "\n");
 }
+
+// SN-Phil: debug regs mod
+void debug_regs_info ()
+{
+  int i, j ;
+  int show_order [FIRST_PSEUDO_REGISTER] ;
+  fprintf(stderr,"\nRegister info:\n") ;
+  i = 0 ;
+  while (i <FIRST_PSEUDO_REGISTER)
+  {
+    if ( fixed_regs[i])
+      fprintf(stderr,"\t%s\tis fixed\n",reg_names[i]) ;
+    i++ ;
+  } ;
+  i = 0 ; 
+  while (i <FIRST_PSEUDO_REGISTER)
+  {
+    j = 0 ;
+    while (j <FIRST_PSEUDO_REGISTER)
+    {
+      if ( reg_alloc_order[j] == i )
+      {
+        show_order[i] = j ; j = FIRST_PSEUDO_REGISTER ;
+      } ;
+      j++ ;
+    } ;
+    i++ ;
+  } ;
+  i = 0 ;
+  while (i <FIRST_PSEUDO_REGISTER)
+  {
+    if ( reg_alloc_count[i] != 0)
+      fprintf(stderr,"\treg = %s\torder = %02d\tcount = %d\n",reg_names[i],show_order[i],reg_alloc_count[i]) ;
+    i++ ;
+  } ;
+} ;
+
 
 /* Write out an instruction to load the TOC_TABLE address into register 30.
    This is only needed when TARGET_TOC, TARGET_MINIMAL_TOC, and there is
@@ -3980,14 +4362,15 @@ rs6000_allocate_stack_space (file, size, copy_r12)
   int neg_size = -size;
   if (TARGET_UPDATE)
     {
+      // SN-Phil: now always check save r12, not just on big size
+      if (copy_r12)
+        fprintf (file, "\tmr %s,%s\n", reg_names[12], reg_names[1]);
       if (size < 32767)
 	asm_fprintf (file,
 		     (TARGET_32BIT) ? "\t{stu|stwu} %s,%d(%s)\n" : "\tstdu %s,%d(%s)\n",
 		     reg_names[1], neg_size, reg_names[1]);
       else
 	{
-	  if (copy_r12)
-	    fprintf (file, "\tmr %s,%s\n", reg_names[12], reg_names[1]);
 
 	  asm_fprintf (file, "\t{liu|lis} %s,0x%x\n\t{oril|ori} %s,%s,%d\n",
 		       reg_names[0], (neg_size >> 16) & 0xffff,
@@ -4031,6 +4414,13 @@ output_prolog (file, size)
   const char *load_reg;
   int sp_reg = 1;
   int sp_offset = 0;
+  int saving_ps = FALSE ;   // SN-Phil: flag for if we are saving paired singles
+  int max_size ;            // SN-Phil: max size for stack offsets
+
+  /* SN : Martin : Taken from ARM compiler to support naked functions */
+
+  if (rs6000_naked_function_p (current_function_decl))
+    return;
 
   if (TARGET_32BIT)
     {
@@ -4073,10 +4463,15 @@ output_prolog (file, size)
       common_mode_defined = 1;
     }
 
+  // SN-Phil: work out if we are going to need to save paired singles
+  saving_ps = TARGET_PS_NODF && FP_SAVE_INLINE (info->first_fp_reg_save) ;
+
   /* For V.4, update stack before we do any saving and set back pointer.  */
+  // SN-Phil: if saving ps, limit to their 12bit offset not normal 16bit
+  max_size = saving_ps ? 2047 : 32767 ;
   if (info->push_p && (DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS))
     {
-      if (info->total_size < 32767)
+      if (info->total_size < max_size)
 	sp_offset = info->total_size;
       else
 	sp_reg = 12;
@@ -4095,16 +4490,22 @@ output_prolog (file, size)
      ourself.  Otherwise, call function.  Note that since they are statically
      linked, we do not need a nop following them.  */
   if (FP_SAVE_INLINE (info->first_fp_reg_save))
-    {
-      int regno = info->first_fp_reg_save;
-      int loc   = info->fp_save_offset + sp_offset;
+  {
+    int regno = info->first_fp_reg_save;
+    int loc   = info->fp_save_offset + sp_offset;
 
-      for ( ; regno < 64; regno++, loc += 8)
-	asm_fprintf (file, "\tstfd %s,%d(%s)\n", reg_names[regno], loc, reg_names[sp_reg]);
-    }
+    for ( ; regno < 64; regno++, loc += 8)
+    {
+      // SN-Phil: PS mods
+      if (TARGET_PS_NODF)     // if using ps with no doubles, save a ps
+        asm_fprintf (file, "\tpsq_st %s,%d(%s),0,0\n", reg_names[regno], loc, reg_names[sp_reg]);
+      else
+        asm_fprintf (file, "\tstfd %s,%d(%s)\n", reg_names[regno], loc, reg_names[sp_reg]);
+    } ;
+  }
   else if (info->first_fp_reg_save != 64)
     asm_fprintf (file, "\tbl %s%d%s\n", SAVE_FP_PREFIX,
-		 info->first_fp_reg_save - 32, SAVE_FP_SUFFIX);
+                 info->first_fp_reg_save - 32, SAVE_FP_SUFFIX);
 
   /* Now save gpr's.  */
   if (! TARGET_MULTIPLE || info->first_gp_reg_save == 31 || TARGET_64BIT)
@@ -4300,9 +4701,21 @@ output_epilog (file, size)
   rtx insn = get_last_insn ();
   int sp_reg = 1;
   int sp_offset = 0;
+  int loading_ps = FALSE ;  // SN-Phil: flag for if we are restoring paired singles
+  int max_size ;            // SN-Phil: max size for stack offsets
+
+  /* SN : Martin : Taken from ARM compiler to support naked functions */
+
+  if (rs6000_naked_function_p (current_function_decl))
+    return;
+
+  // SN-Phil: work out if we are going to need to save paired singles
+  loading_ps = TARGET_PS_NODF && FP_SAVE_INLINE (info->first_fp_reg_save) ;
 
   /* If the last insn was a BARRIER, we don't have to write anything except
      the trace table.  */
+  // SN-Phil: if saving ps, limit to their 12bit offset not normal 16bit
+  max_size = loading_ps ? 2047 : 32767 ;
   if (GET_CODE (insn) == NOTE)
     insn = prev_nonnote_insn (insn);
   if (insn == 0 ||  GET_CODE (insn) != BARRIER)
@@ -4311,7 +4724,7 @@ output_epilog (file, size)
 	 frame, restore the old stack pointer using the backchain.  Otherwise,
 	 we know what size to update it with.  */
       if (frame_pointer_needed || current_function_calls_alloca
-	  || info->total_size > 32767)
+	  || info->total_size > max_size)
 	{
 	  /* Under V.4, don't reset the stack pointer until after we're done
 	     loading the saved registers.  */
@@ -4360,13 +4773,19 @@ output_epilog (file, size)
 
       /* Restore fpr's if we can do it without calling a function.  */
       if (FP_SAVE_INLINE (info->first_fp_reg_save))
-	{
-	  int regno = info->first_fp_reg_save;
-	  int loc   = info->fp_save_offset + sp_offset;
+      {
+        int regno = info->first_fp_reg_save;
+        int loc   = info->fp_save_offset + sp_offset;
 
-	  for ( ; regno < 64; regno++, loc += 8)
-	    asm_fprintf (file, "\tlfd %s,%d(%s)\n", reg_names[regno], loc, reg_names[sp_reg]);
-	}
+        for ( ; regno < 64; regno++, loc += 8)
+        {
+          // SN-Phil: PS mods
+          if ( TARGET_PS_NODF )     // if ps mode with no doubles, restore ps
+            asm_fprintf (file, "\tpsq_l %s,%d(%s),0,0\n", reg_names[regno], loc, reg_names[sp_reg]);
+          else
+            asm_fprintf (file, "\tlfd %s,%d(%s)\n", reg_names[regno], loc, reg_names[sp_reg]);
+        } ;
+      }
 
       /* If we saved cr, restore it here.  Just those of cr2, cr3, and cr4
 	 that were used.  */
@@ -4517,7 +4936,8 @@ output_epilog (file, size)
 
 		    if (mode == SFmode)
 		      bits = 0x2;
-		    else if (mode == DFmode)
+// SN-Phil: PS MODS
+		    else if ( (mode == DFmode) || (mode == PSmode) )
 		      bits = 0x3;
 		    else
 		      abort ();
@@ -5556,6 +5976,14 @@ rs6000_valid_decl_attribute_p (decl, attributes, identifier, args)
      tree identifier ATTRIBUTE_UNUSED;
      tree args ATTRIBUTE_UNUSED;
 {
+	/* SN : Martin : Naked function stuff taken from arm back end */
+
+  if (args != NULL_TREE)
+    return 0;
+
+  if (is_attribute_p ("naked", identifier))
+    return TREE_CODE (decl) == FUNCTION_DECL;
+
   return 0;
 }
 
@@ -5721,10 +6149,22 @@ rs6000_select_rtx_section (mode, x)
      enum machine_mode mode;
      rtx x;
 {
+  char *str ;
   if (ASM_OUTPUT_SPECIAL_POOL_ENTRY_P (x))
     toc_section ();
   else
-    const_section ();
+  {
+// SN-Phil: FP consts in small data
+    if ( (mode == SFmode) || (mode == DFmode ) )  // if a float const
+    {
+      if ( TARGET_SAFE_SDATA && (g_switch_value != 0) )
+        sdata_section() ;
+      else
+        const_section() ;
+    }
+    else    // not a float
+      const_section ();
+  } ;
 }
 
 /* A C statement or statements to switch to the appropriate
@@ -5732,49 +6172,90 @@ rs6000_select_rtx_section (mode, x)
    or a constant of some sort.  RELOC indicates whether forming
    the initial value of DECL requires link-time relocations.  */
 
+// SN-Phil: align-named sections
+// SN-Phil: added constructor and string types to potential -G opt
 void
-rs6000_select_section (decl, reloc)
+rs6000_select_section (decl, reloc, align)
      tree decl;
      int reloc;
+     int align;
 {
   int size = int_size_in_bytes (TREE_TYPE (decl));
 
-  if (TREE_CODE (decl) == STRING_CST)
-    {
-      if (! flag_writable_strings)
-	const_section ();
-      else
-	data_section ();
-    }
-  else if (TREE_CODE (decl) == VAR_DECL)
+  if ( (TREE_CODE (decl) == STRING_CST) && (flag_writable_strings) )
+  {
+    // give up on writables
+    data_section ();
+  }
+  else 
+    if (TREE_CODE (decl) == VAR_DECL)
     {
       if ((flag_pic && reloc)
-	  || !TREE_READONLY (decl)
-	  || TREE_SIDE_EFFECTS (decl)
-	  || !DECL_INITIAL (decl)
-	  || (DECL_INITIAL (decl) != error_mark_node
-	      && !TREE_CONSTANT (DECL_INITIAL (decl))))
-	{
-	  if (rs6000_sdata != SDATA_NONE && (size > 0) && (size <= g_switch_value))
-	    sdata_section ();
-	  else
-	    data_section ();
-	}
-      else
-	{
-	  if (rs6000_sdata != SDATA_NONE && (size > 0) && (size <= g_switch_value))
-	    {
-	      if (rs6000_sdata == SDATA_EABI)
-		sdata2_section ();
-	      else
-		sdata_section ();	/* System V doesn't have .sdata2/.sbss2 */
-	    }
-	  else
-	    const_section ();
-	}
+          || !TREE_READONLY (decl)
+          || TREE_SIDE_EFFECTS (decl)
+          || !DECL_INITIAL (decl)
+          || (DECL_INITIAL (decl) != error_mark_node
+              && !TREE_CONSTANT (DECL_INITIAL (decl))))
+      {
+        if (    rs6000_sdata != SDATA_NONE 
+             && (size > 0)
+             && (!DECL_NOSDA(decl))
+             && ((size <= g_switch_value) || DECL_SDA(decl)))
+          sdata_section ();
+        else
+          data_section ();
+      }
+      else  // read-only
+      {
+        if (   rs6000_sdata != SDATA_NONE 
+            && (size > 0) 
+             && (!DECL_NOSDA(decl))
+             && ((size <= g_switch_value) || DECL_SDA(decl)))
+        {
+          if (rs6000_sdata == SDATA_EABI)
+            if (TARGET_ALIGN_SNAME)
+              sdata2_asection (align);
+            else
+              sdata2_section ();
+          else
+            sdata_section ();	/* System V doesn't have .sdata2/.sbss2 */
+        }
+        else
+          if (TARGET_ALIGN_SNAME)
+            const_asection(align) ;
+          else
+            const_section ();
+      }
     }
-  else
-    const_section ();
+    else  // not var
+    {
+      if (( TREE_CODE(decl) == CONSTRUCTOR ) || // struct and array construct data
+          ( TREE_CODE(decl) == STRING_CST ) )   // string constant data
+      {
+        if ( (rs6000_sdata != SDATA_NONE) &&
+             (TARGET_SAFE_SDATA) &&
+             (size > 0) && 
+             (g_switch_value != 0) )
+        {
+          if (TARGET_ALIGN_SNAME)
+            sdata2_asection (align);
+          else
+            sdata2_section ();
+        }
+        else
+          if (TARGET_ALIGN_SNAME)
+            const_asection(align) ;
+          else
+            const_section ();
+      }
+      else  // not constructor or string
+      {
+        if (TARGET_ALIGN_SNAME)
+          const_asection(align) ;
+        else
+          const_section ();
+      } ;
+    } ;
 }
 
 
@@ -5787,63 +6268,91 @@ rs6000_select_section (decl, reloc)
    the function descriptor name.  This saves a lot of overriding code
    to read the prefixes.  */
 
+// SN-Phil: added constructor and string types to potential -G opt
 void
 rs6000_encode_section_info (decl)
      tree decl;
 {
   if (TREE_CODE (decl) == FUNCTION_DECL)
-    {
-      rtx sym_ref = XEXP (DECL_RTL (decl), 0);
-      if ((TREE_ASM_WRITTEN (decl) || ! TREE_PUBLIC (decl))
-          && !DECL_WEAK (decl))
-	SYMBOL_REF_FLAG (sym_ref) = 1;
+  {
+    rtx sym_ref = XEXP (DECL_RTL (decl), 0);
+    if ((TREE_ASM_WRITTEN (decl) || ! TREE_PUBLIC (decl))
+        && !DECL_WEAK (decl))
+      SYMBOL_REF_FLAG (sym_ref) = 1;
 
-      if (DEFAULT_ABI == ABI_AIX || DEFAULT_ABI == ABI_NT)
-	{
-	  const char *prefix = (DEFAULT_ABI == ABI_AIX) ? "." : "..";
-	  char *str = permalloc (strlen (prefix) + 1
-				 + strlen (XSTR (sym_ref, 0)));
-	  strcpy (str, prefix);
-	  strcat (str, XSTR (sym_ref, 0));
-	  XSTR (sym_ref, 0) = str;
-	}
-    }
-  else if (rs6000_sdata != SDATA_NONE
-	   && (DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)
-	   && TREE_CODE (decl) == VAR_DECL)
+    if (DEFAULT_ABI == ABI_AIX || DEFAULT_ABI == ABI_NT)
     {
+      const char *prefix = (DEFAULT_ABI == ABI_AIX) ? "." : "..";
+      char *str = permalloc (strlen (prefix) + 1
+                             + strlen (XSTR (sym_ref, 0)));
+      strcpy (str, prefix);
+      strcat (str, XSTR (sym_ref, 0));
+      XSTR (sym_ref, 0) = str;
+    }
+  }
+  else 
+    if ( rs6000_sdata != SDATA_NONE
+         && (DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)
+         && (TREE_CODE (decl) == VAR_DECL) )
+    {
+      // var
       int size = int_size_in_bytes (TREE_TYPE (decl));
-      tree section_name = DECL_SECTION_NAME (decl);
+      tree section_name = DECL_SECTION_NAME (decl) ;
       const char *name = (char *)0;
       int len = 0;
 
       if (section_name)
-	{
-	  if (TREE_CODE (section_name) == STRING_CST)
-	    {
-	      name = TREE_STRING_POINTER (section_name);
-	      len = TREE_STRING_LENGTH (section_name);
-	    }
-	  else
-	    abort ();
-	}
+      {
+        if (TREE_CODE (section_name) == STRING_CST)
+        {
+          name = TREE_STRING_POINTER (section_name);
+          len = TREE_STRING_LENGTH (section_name);
+        }
+      else
+        abort ();
+      }
 
-      if ((size > 0 && size <= g_switch_value)
-	  || (name
-	      && ((len == sizeof (".sdata")-1 && strcmp (name, ".sdata") == 0)
-		  || (len == sizeof (".sdata2")-1 && strcmp (name, ".sdata2") == 0)
-		  || (len == sizeof (".sbss")-1 && strcmp (name, ".sbss") == 0)
-		  || (len == sizeof (".sbss2")-1 && strcmp (name, ".sbss2") == 0)
-		  || (len == sizeof (".PPC.EMB.sdata0")-1 && strcmp (name, ".PPC.EMB.sdata0") == 0)
-		  || (len == sizeof (".PPC.EMB.sbss0")-1 && strcmp (name, ".PPC.EMB.sbss0") == 0))))
-	{
-	  rtx sym_ref = XEXP (DECL_RTL (decl), 0);
-	  char *str = permalloc (2 + strlen (XSTR (sym_ref, 0)));
-	  strcpy (str, "@");
-	  strcat (str, XSTR (sym_ref, 0));
-	  XSTR (sym_ref, 0) = str;
-	}
+      /* SN: Martin - added check the var is not at a specified address */
+      // SN-Phil: Exclude PSmode from small data pools as opcodes only have 12-bit offset
+      // SN-Phil: SDA ATTR MODS
+      if (    (TYPE_MODE(TREE_TYPE(decl)) != PSmode) 
+           && (!DECL_ADDR_ATTR(decl)) 
+           && (!DECL_NOSDA(decl))
+           && ((! name && size > 0 && ((size <= g_switch_value) || DECL_SDA(decl)))
+           || ( name
+                && ((len == sizeof (".sdata") && strcmp (name, ".sdata") == 0)
+                || (len == sizeof (".sdata2") && strcmp (name, ".sdata2") == 0)
+                || (len == sizeof (".sbss") && strcmp (name, ".sbss") == 0)
+                || (len == sizeof (".sbss2") && strcmp (name, ".sbss2") == 0)
+                || (len == sizeof (".PPC.EMB.sdata0") && strcmp (name, ".PPC.EMB.sdata0") == 0)
+                || (len == sizeof (".PPC.EMB.sbss0") && strcmp (name, ".PPC.EMB.sbss0") == 0)))))
+      {
+        rtx sym_ref = XEXP (DECL_RTL (decl), 0);
+        char *str = permalloc (2 + strlen (XSTR (sym_ref, 0)));
+        strcpy (str, "@");
+        strcat (str, XSTR (sym_ref, 0));
+        XSTR (sym_ref, 0) = str;
+      }
     }
+    else    // not var
+    {
+      if ( rs6000_sdata != SDATA_NONE
+           && (TARGET_SAFE_SDATA)
+           && (DEFAULT_ABI == ABI_V4 || DEFAULT_ABI == ABI_SOLARIS)
+           && ( (TREE_CODE (decl) == CONSTRUCTOR) || (TREE_CODE (decl) == STRING_CST)) )
+      {
+        // struct/array constructor or string const
+        int size = int_size_in_bytes (TREE_TYPE (decl));
+        if ( (size > 0) && (g_switch_value !=0) )
+        {
+          rtx sym_ref = XEXP(TREE_CST_RTL (decl),0);
+          char *str = permalloc (2 + strlen (XSTR (sym_ref, 0)));
+          strcpy (str, "@");
+          strcat (str, XSTR (sym_ref, 0));
+          XSTR (sym_ref, 0) = str;
+        } ;
+      } ;
+    } ;
 }
 
 #endif /* USING_SVR4_H */
@@ -5886,3 +6395,467 @@ rs6000_fatal_bad_address (op)
 {
   fatal_insn ("bad address", op);
 }
+
+// ===================================================================================
+// SN-Phil: SNAPS
+
+// grubby: RS6000.c is not usually meant to be C vs C++ dependant
+#ifdef SN_CPP_BUILD
+#include "cp/cp-tree.h"
+#else
+#include "c-tree.h"
+#endif
+
+// Flag bit definitions:
+//  0 = Rc capable opcode
+#define BI_RC  0x0001
+
+#define def_builtin(NAME, TYPE, CODE) \
+  builtin_function ((NAME), (TYPE), (CODE), NULL_PTR)
+
+extern tree signed_PS_type_node ;
+
+struct builtin_description
+{
+  enum insn_code icode;
+  const char * name;
+  enum geki_builtins code;
+  enum rtx_code comparison;
+  unsigned int flag;
+};
+
+// 1 result, 1 argument opcodes
+static struct builtin_description bdesc_1arg[] =
+{
+  { CODE_FOR_b_negps2, "__builtin_ps_neg", GEK_BUILTIN_NEGPS, 0, BI_RC },
+  { CODE_FOR_b_absps2, "__builtin_ps_abs", GEK_BUILTIN_ABSPS, 0, BI_RC },
+  { CODE_FOR_b_nabsps2, "__builtin_ps_nabs", GEK_BUILTIN_NABSPS, 0, BI_RC },
+  { CODE_FOR_b_resps2, "__builtin_ps_res", GEK_BUILTIN_RESPS, 0, BI_RC },
+  { CODE_FOR_b_rsqrteps2, "__builtin_ps_rsqrte", GEK_BUILTIN_RSQRTEPS, 0, BI_RC }
+} ;
+
+// 1 result, 2 argument opcodes
+static struct builtin_description bdesc_2arg[] =
+{
+  { CODE_FOR_b_addps3, "__builtin_ps_add", GEK_BUILTIN_ADDPS, 0, BI_RC },
+  { CODE_FOR_b_subps3, "__builtin_ps_sub", GEK_BUILTIN_SUBPS, 0, BI_RC },
+  { CODE_FOR_b_divps3, "__builtin_ps_div", GEK_BUILTIN_DIVPS, 0, BI_RC },
+  { CODE_FOR_b_mulps3, "__builtin_ps_mul", GEK_BUILTIN_MULPS, 0, BI_RC },
+  { CODE_FOR_b_merge00ps3, "__builtin_ps_merge00", GEK_BUILTIN_MERGE00PS, 0, BI_RC },
+  { CODE_FOR_b_merge01ps3, "__builtin_ps_merge01", GEK_BUILTIN_MERGE01PS, 0, BI_RC },
+  { CODE_FOR_b_merge10ps3, "__builtin_ps_merge10", GEK_BUILTIN_MERGE10PS, 0, BI_RC },
+  { CODE_FOR_b_merge11ps3, "__builtin_ps_merge11", GEK_BUILTIN_MERGE11PS, 0, BI_RC },
+  { CODE_FOR_b_muls0ps3, "__builtin_ps_muls0", GEK_BUILTIN_MULS0PS, 0, BI_RC },
+  { CODE_FOR_b_muls1ps3, "__builtin_ps_muls1", GEK_BUILTIN_MULS1PS, 0, BI_RC }
+} ;
+
+// 1 result, 3 argument opcodes
+static struct builtin_description bdesc_3arg[] =
+{
+  { CODE_FOR_b_maddps3, "__builtin_ps_madd", GEK_BUILTIN_MADDPS, 0, BI_RC },
+  { CODE_FOR_b_msubps3, "__builtin_ps_msub", GEK_BUILTIN_MSUBPS, 0, BI_RC },
+  { CODE_FOR_b_nmaddps3, "__builtin_ps_nmadd", GEK_BUILTIN_NMADDPS, 0, BI_RC },
+  { CODE_FOR_b_nmsubps3, "__builtin_ps_nmsub", GEK_BUILTIN_NMSUBPS, 0, BI_RC },
+  { CODE_FOR_b_sum0ps3, "__builtin_ps_sum0", GEK_BUILTIN_SUM0PS, 0, BI_RC },
+  { CODE_FOR_b_sum1ps3, "__builtin_ps_sum1", GEK_BUILTIN_SUM1PS, 0, BI_RC },
+  { CODE_FOR_b_madds0ps3, "__builtin_ps_madds0", GEK_BUILTIN_MADDS0PS, 0, BI_RC },
+  { CODE_FOR_b_madds1ps3, "__builtin_ps_madds1", GEK_BUILTIN_MADDS1PS, 0, BI_RC },
+  { CODE_FOR_b_selps3, "__builtin_ps_sel", GEK_BUILTIN_SELPS, 0, BI_RC }
+} ;
+
+// Cr result, 2 argument opcodes
+//static struct builtin_description bdesc_crarg[] =
+//{
+//  { CODE_FOR_b_cmpo0ps, "__builtin_ps_cmpo0", GEK_BUILTIN_CMPO0PS, 0, 0 }
+//} ;
+
+void gek_init_builtin_desc (struct builtin_description* desc, int numDesc, tree fType )
+{
+  size_t i;
+  char optName [80] ;
+  int code ;
+  struct builtin_description* d;
+
+  i = 0 ;
+  while ( i < numDesc)
+  {
+    d = &desc[i] ;
+    if (d->name == 0)
+      continue;
+
+    // we shift the code left to use bit 0 to flag Rc variants
+    code = (d->code << 1) ;
+    // we offset our enum by END_BUILTINS as 295 has not got the class type like GCC3
+    def_builtin (d->name, fType, END_BUILTINS+code);
+    // check for and build Rc variant
+    if (d->flag & BI_RC)
+    {
+      strcpy(optName,d->name) ;
+      strcat(optName,"x") ;
+      // define with bottom bit of code set
+      code |= 1 ;
+      def_builtin(optName, fType, END_BUILTINS+code) ;
+    } ;
+    i++ ;
+  } ;
+} ;
+
+void gek_init_builtins ()
+{
+#ifndef SN_CPP_BUILD
+  tree void_list_node = build_tree_list (NULL_TREE, void_type_node);
+#endif
+  tree endlink = void_list_node;
+
+  // ps = func( ps ) ;
+  tree ps_ftype_ps = build_function_type ( signed_PS_type_node,
+                                               tree_cons (NULL_TREE, signed_PS_type_node,
+                                               endlink));
+  // ps = func( ps, ps ) ;
+  tree ps_ftype_ps_ps = build_function_type ( signed_PS_type_node,
+                                                    tree_cons (NULL_TREE, signed_PS_type_node,
+                                                    tree_cons (NULL_TREE, signed_PS_type_node,
+                                                    endlink)));
+  // ps = func( ps, ps, ps ) ;
+  tree ps_ftype_ps_ps_ps = build_function_type ( signed_PS_type_node,
+                                                         tree_cons (NULL_TREE, signed_PS_type_node,
+                                                         tree_cons (NULL_TREE, signed_PS_type_node,
+                                                         tree_cons (NULL_TREE, signed_PS_type_node,
+                                                         endlink))));
+  // int = func( int, ps, ps ) ;
+  tree int_ftype_ps_ps = build_function_type ( integer_type_node,
+                                                   tree_cons (NULL_TREE, integer_type_node,
+                                                   tree_cons (NULL_TREE, signed_PS_type_node,
+                                                   tree_cons (NULL_TREE, signed_PS_type_node,
+                                                   endlink))));
+
+  // vs2f = func( void*, int, int )
+  tree pvoid_type_node = build_pointer_type (void_type_node);
+  tree const_pvoid_type_node = build_pointer_type (build_qualified_type (void_type_node,TYPE_QUAL_CONST)) ;
+  tree ps_ftype_pvoid_int_int = build_function_type ( signed_PS_type_node,
+                                                        tree_cons (NULL_TREE, const_pvoid_type_node,
+                                                        tree_cons (NULL_TREE, integer_type_node,
+                                                        tree_cons (NULL_TREE, integer_type_node,
+                                                        endlink))));
+
+  // vs2f = func( void*, int, int, int )
+  tree ps_ftype_pvoid_int_int_int = build_function_type ( signed_PS_type_node,
+                                                            tree_cons (NULL_TREE, const_pvoid_type_node,
+                                                            tree_cons (NULL_TREE, integer_type_node,
+                                                            tree_cons (NULL_TREE, integer_type_node,
+                                                            tree_cons (NULL_TREE, integer_type_node,
+                                                            endlink)))));
+
+  // void func( void*, ps, int, int )
+  tree void_ftype_pvoid_ps_int_int = build_function_type ( void_type_node,
+                                                             tree_cons (NULL_TREE, pvoid_type_node,
+                                                             tree_cons (NULL_TREE, signed_PS_type_node,
+                                                             tree_cons (NULL_TREE, integer_type_node,
+                                                             tree_cons (NULL_TREE, integer_type_node,
+                                                             endlink)))));
+
+  // void func( void*, ps, int, int, int )
+  tree void_ftype_pvoid_ps_int_int_int = build_function_type ( void_type_node,
+                                                                 tree_cons (NULL_TREE, pvoid_type_node,
+                                                                 tree_cons (NULL_TREE, signed_PS_type_node,
+                                                                 tree_cons (NULL_TREE, integer_type_node,
+                                                                 tree_cons (NULL_TREE, integer_type_node,
+                                                                 tree_cons (NULL_TREE, integer_type_node,
+                                                                 endlink))))));
+
+  // Add all builtins that are more or less simple operations on one operand. 
+  gek_init_builtin_desc(bdesc_1arg,(sizeof(bdesc_1arg)/sizeof(bdesc_1arg[0])),ps_ftype_ps) ;
+  // Add all builtins that are more or less simple operations on two operands. 
+  gek_init_builtin_desc(bdesc_2arg,(sizeof(bdesc_2arg)/sizeof(bdesc_2arg[0])),ps_ftype_ps_ps) ;
+  // Add all builtins that are more or less simple operations on three operands. 
+  gek_init_builtin_desc(bdesc_3arg,(sizeof(bdesc_3arg)/sizeof(bdesc_3arg[0])),ps_ftype_ps_ps_ps) ;
+  // Add all builtins for Cr dest and 2 operands.
+//  gek_init_builtin_desc(bdesc_crarg,(sizeof(bdesc_crarg)/sizeof(bdesc_crarg[0])),int_ftype_ps_ps) ;
+
+  // the special ones
+  def_builtin ("__builtin_psq_l",    ps_ftype_pvoid_int_int,     END_BUILTINS+(GEK_BUILTIN_LPS<<1));
+  def_builtin ("__builtin_psq_lu",   ps_ftype_pvoid_int_int,     END_BUILTINS+(GEK_BUILTIN_LUPS<<1));
+  def_builtin ("__builtin_psq_lx",   ps_ftype_pvoid_int_int_int, END_BUILTINS+(GEK_BUILTIN_LXPS<<1));
+  def_builtin ("__builtin_psq_lux",  ps_ftype_pvoid_int_int_int, END_BUILTINS+(GEK_BUILTIN_LUXPS<<1));
+
+  def_builtin ("__builtin_psq_st",   void_ftype_pvoid_ps_int_int,END_BUILTINS+(GEK_BUILTIN_STPS<<1));
+  def_builtin ("__builtin_psq_stu",  void_ftype_pvoid_ps_int_int,END_BUILTINS+(GEK_BUILTIN_STUPS<<1));
+  def_builtin ("__builtin_psq_stx",  void_ftype_pvoid_ps_int_int_int, END_BUILTINS+(GEK_BUILTIN_STXPS<<1)) ;
+  def_builtin ("__builtin_psq_stux", void_ftype_pvoid_ps_int_int_int, END_BUILTINS+(GEK_BUILTIN_STUXPS<<1)) ;
+} ;
+
+/* Errors in the source file can cause expand_expr to return const0_rtx
+   where we expect a vector.  To avoid crashing, use one of the vector
+   clear instructions.  */
+static rtx
+safe_vector_operand (x, mode)
+     rtx x;
+     enum machine_mode mode;
+{
+#if 0  // QAZ TO DE DONE
+  if (x != const0_rtx)
+    return x;
+  x = gen_reg_rtx (mode);
+
+  if (VALID_MMX_REG_MODE (mode))
+    emit_insn (gen_mmx_clrdi (mode == DImode ? x
+			      : gen_rtx_SUBREG (DImode, x, 0)));
+  else
+    emit_insn (gen_sse_clrti (mode == TImode ? x
+			      : gen_rtx_SUBREG (TImode, x, 0)));
+#endif
+  return x;
+}
+
+/* Subroutine of gek_expand_builtin to take care of binop insns. 
+   numArg is number of arguments to opcode not including result.  */
+
+static rtx gek_expand_binop_builtin (enum insn_code icode, tree arglist, rtx target, int numArg, int Rc)
+{
+  rtx pat;
+  tree arg0 = TREE_VALUE (arglist);
+  tree arg1 ;
+  tree arg2 ;
+  rtx op0 = expand_expr (arg0, NULL_RTX, VOIDmode, 0);
+  rtx op1 ;
+  rtx op2 ;
+  rtx rec ;   // record bit
+
+  // if a 2nd arg
+  if ( numArg > 1 )
+  {
+    arg1  = TREE_VALUE (TREE_CHAIN (arglist)) ;
+    op1   = expand_expr (arg1, NULL_RTX, VOIDmode, 0);
+  } ;
+  // if a third arg
+  if ( numArg > 2 )
+  {
+    arg2  = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (arglist))) ;
+    op2   = expand_expr (arg2, NULL_RTX, VOIDmode, 0);
+  } ;
+
+  if (! target
+      || GET_MODE (target) != PSmode )
+  {
+    target = gen_reg_rtx (PSmode);
+  } ;
+
+  target = copy_to_mode_reg(PSmode,target) ;
+  
+  // ensure operands in right mode and reg
+  op0 = copy_to_mode_reg (PSmode, op0);
+  if ( numArg > 1 ) 
+    op1 = copy_to_mode_reg (PSmode, op1);
+  if ( numArg > 2 )
+    op2 = copy_to_mode_reg (PSmode, op2);
+
+  // prepare Rc flag to insn
+  if (Rc)
+    rec = const1_rtx ;
+  else
+    rec = const0_rtx ;
+
+  if ( numArg > 2 )
+    pat = GEN_FCN (icode) (target, op0, op1, op2, rec);
+  else
+    if ( numArg > 1 )
+      pat = GEN_FCN (icode) (target, op0, op1, rec);
+    else
+      pat = GEN_FCN (icode) (target, op0, rec);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return target;
+} ;
+
+static rtx gek_expand_load_builtin (enum insn_code icode, tree arglist, rtx target)
+{
+  rtx pat;
+  tree arg0 = TREE_VALUE (arglist);
+  tree arg1 = TREE_VALUE (TREE_CHAIN (arglist));
+  tree arg2 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (arglist)));
+  rtx op0 = expand_expr (arg0, NULL_RTX, VOIDmode, 0);
+  rtx op1 = expand_expr (arg1, NULL_RTX, VOIDmode, 0);
+  rtx op2 = expand_expr (arg2, NULL_RTX, VOIDmode, 0);
+
+  if (! target
+      || GET_MODE (target) != PSmode )
+    target = gen_reg_rtx (PSmode);
+
+  target = copy_to_mode_reg(PSmode,target) ;
+
+  pat = GEN_FCN (icode) (target, op0, op1, op2);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return target;
+} ;
+
+static rtx gek_expand_loadx_builtin (enum insn_code icode, tree arglist, rtx target)
+{
+  rtx pat;
+  tree arg0 = TREE_VALUE (arglist);
+  tree arg1 = TREE_VALUE (TREE_CHAIN (arglist));
+  tree arg2 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (arglist)));
+  tree arg3 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arglist))));
+  rtx op0 = expand_expr (arg0, NULL_RTX, VOIDmode, 0);
+  rtx op1 = expand_expr (arg1, NULL_RTX, VOIDmode, 0);
+  rtx op2 = expand_expr (arg2, NULL_RTX, VOIDmode, 0);
+  rtx op3 = expand_expr (arg3, NULL_RTX, VOIDmode, 0);
+
+  if (! target
+      || GET_MODE (target) != PSmode )
+    target = gen_reg_rtx (PSmode);
+
+  target = copy_to_mode_reg(PSmode,target) ;
+
+  pat = GEN_FCN (icode) (target, op0, op1, op2, op3);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return target;
+} ;
+
+static rtx gek_expand_store_builtin (enum insn_code icode, tree arglist)
+{
+  rtx pat;
+  tree arg0 = TREE_VALUE (arglist);
+  tree arg1 = TREE_VALUE (TREE_CHAIN (arglist));
+  tree arg2 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (arglist)));
+  tree arg3 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arglist))));
+  rtx op0 = expand_expr (arg0, NULL_RTX, VOIDmode, 0);
+  rtx op1 = expand_expr (arg1, NULL_RTX, VOIDmode, 0);
+  rtx op2 = expand_expr (arg2, NULL_RTX, VOIDmode, 0);
+  rtx op3 = expand_expr (arg3, NULL_RTX, VOIDmode, 0);
+
+  op0 = gen_rtx_MEM (PSmode, copy_to_mode_reg (Pmode, op0));
+  op1 = force_reg(PSmode,op1) ;
+
+  pat = GEN_FCN (icode) (op0, op1, op2, op3);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return op0;
+} ;
+
+static rtx gek_expand_storex_builtin (enum insn_code icode, tree arglist)
+{
+  rtx pat;
+  tree arg0 = TREE_VALUE (arglist);
+  tree arg1 = TREE_VALUE (TREE_CHAIN (arglist));
+  tree arg2 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (arglist)));
+  tree arg3 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arglist))));
+  tree arg4 = TREE_VALUE (TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arglist)))));
+  rtx op0 = expand_expr (arg0, NULL_RTX, VOIDmode, 0);
+  rtx op1 = expand_expr (arg1, NULL_RTX, VOIDmode, 0);
+  rtx op2 = expand_expr (arg2, NULL_RTX, VOIDmode, 0);
+  rtx op3 = expand_expr (arg3, NULL_RTX, VOIDmode, 0);
+  rtx op4 = expand_expr (arg4, NULL_RTX, VOIDmode, 0);
+
+  op0 = gen_rtx_MEM (PSmode, copy_to_mode_reg (Pmode, op0));
+  op1 = force_reg(PSmode,op1) ;
+
+  op2 = copy_to_mode_reg (SImode, op2);
+
+  pat = GEN_FCN (icode) (op0, op1, op2, op3, op4);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return op0;
+} ;
+
+/* Expand an expression EXP that calls a built-in function,
+   with result going to TARGET if that's convenient
+   (and in mode MODE if that's convenient).
+   SUBTARGET may be used as the target for computing one of EXP's operands.
+   IGNORE is nonzero if the value is to be ignored.  */
+
+rtx gek_expand_builtin (tree exp, rtx target, rtx subtarget, enum machine_mode mode, int ignore)
+{
+  struct builtin_description* d;
+  size_t i;
+  tree fndecl = TREE_OPERAND (TREE_OPERAND (exp, 0), 0);
+  tree arglist = TREE_OPERAND (exp, 1);
+  unsigned int fcode = DECL_FUNCTION_CODE (fndecl);
+  int Rc ;
+
+  // adjust to our enum
+  fcode -= END_BUILTINS ;
+
+  // decode Rc and code
+  Rc = (fcode & 1) ;
+  fcode = (fcode >> 1) ;
+
+
+  // 1 arg binops
+  for (i = 0, d = bdesc_1arg; i < sizeof (bdesc_1arg) / sizeof(*d); i++, d++)
+  {
+    if (d->code == fcode)
+    {
+      return gek_expand_binop_builtin (d->icode, arglist, target, 1, Rc);
+    } ;
+  } ;
+
+  // 2 arg binops
+  for (i = 0, d = bdesc_2arg; i < sizeof (bdesc_2arg) / sizeof(*d); i++, d++)
+  {
+    if (d->code == fcode)
+    {
+      return gek_expand_binop_builtin (d->icode, arglist, target, 2, Rc);
+    } ;
+  } ;
+
+  // 3 arg binops
+  for (i = 0, d = bdesc_3arg; i < sizeof (bdesc_3arg) / sizeof(*d); i++, d++)
+  {
+    if (d->code == fcode)
+    {
+      return gek_expand_binop_builtin (d->icode, arglist, target, 3, Rc);
+    } ;
+  } ;
+
+//  // cr arg compares
+//  for (i = 0, d = bdesc_crarg; i < sizeof (bdesc_crarg) / sizeof(*d); i++, d++)
+//  {
+//    if (d->code == fcode)
+//    {
+//      return gek_expand_compare (d->icode, arglist, target);
+//    } ;
+//  } ;
+
+  // specials
+  if ( fcode == GEK_BUILTIN_LPS )    // load quantised
+    return gek_expand_load_builtin (CODE_FOR_b_lps, arglist, target);
+  if ( fcode == GEK_BUILTIN_LUPS )   // load quantised with update
+    return gek_expand_load_builtin (CODE_FOR_b_lups, arglist, target);
+  if ( fcode == GEK_BUILTIN_LXPS )   // load quantised indexed
+    return gek_expand_loadx_builtin (CODE_FOR_b_lxps, arglist, target);
+  if ( fcode == GEK_BUILTIN_LUXPS )  // load quantised indexed with update
+    return gek_expand_loadx_builtin (CODE_FOR_b_luxps, arglist, target);
+
+  if ( fcode == GEK_BUILTIN_STPS )   // store quantised
+    return gek_expand_store_builtin (CODE_FOR_b_stps, arglist);
+  if ( fcode == GEK_BUILTIN_STUPS )  // store quantised with update
+    return gek_expand_store_builtin (CODE_FOR_b_stups, arglist);
+  if ( fcode == GEK_BUILTIN_STXPS )  // store quantised indexed
+    return gek_expand_storex_builtin (CODE_FOR_b_stxps, arglist);
+  if ( fcode == GEK_BUILTIN_STUXPS ) // store quantised indexed
+    return gek_expand_storex_builtin (CODE_FOR_b_stuxps, arglist);
+
+  // error
+  {
+    char errStr [80] ;
+    error("Unknown SNAPS builtin (%d)",fcode) ;
+    abort() ;
+  } ;
+
+  return 0;
+}
+
+
+

@@ -18,6 +18,105 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/varasm.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:37 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: varasm.c $
+ * 
+ * *****************  Version 16  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * force link once flag
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 13/11/02   Time: 10:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix for dwarf low PC using a possibly weak global label
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 24/06/02   Time: 11:58
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added PS mode float consts
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 15/02/02   Time: 16:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Retrofix from GCC 3.0.3 for ICE (LN 8418)
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 6/12/01    Time: 16:01
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Debug builds use 'weak' rather than 'linkonce'. Allows debugging of c++
+ * templates and code in headers.
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 5/11/01    Time: 16:26
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Pulled static class memebers mod. STL expects the GNU way of doing
+ * things.
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 17/10/01   Time: 10:43
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Remove COMMON from uninitialised class static members. They now go in
+ * bss.
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 3/09/01    Time: 12:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed LCOM not checking SDA attribute
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 5/07/01    Time: 14:02
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed to new 'safe-sda' options
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 3/07/01    Time: 17:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Alignment base section names
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 22/06/01   Time: 14:46
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Mod to FP const in data code
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 22/06/01   Time: 14:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added support for FP consts in small data sections
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 25/05/01   Time: 14:32
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed fixed address output to not issue '.global' for symbol
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 17:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added address attribute support for fixed location globals
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file handles generation of all the assembler code
    *except* the instructions of a function.
@@ -117,37 +216,37 @@ struct constant_descriptor;
 struct rtx_const;
 struct pool_constant;
 
-static const char *strip_reg_name	PROTO((const char *));
-static int contains_pointers_p		PROTO((tree));
-static void decode_addr_const		PROTO((tree, struct addr_const *));
-static int const_hash			PROTO((tree));
-static int compare_constant		PROTO((tree,
-					       struct constant_descriptor *));
-static char *compare_constant_1		PROTO((tree, char *));
-static struct constant_descriptor *record_constant PROTO((tree));
-static void record_constant_1		PROTO((tree));
-static tree copy_constant		PROTO((tree));
-static void output_constant_def_contents  PROTO((tree, int, int));
-static void decode_rtx_const		PROTO((enum machine_mode, rtx,
-					       struct rtx_const *));
-static int const_hash_rtx		PROTO((enum machine_mode, rtx));
-static int compare_constant_rtx		PROTO((enum machine_mode, rtx,
-					       struct constant_descriptor *));
-static struct constant_descriptor *record_constant_rtx PROTO((enum machine_mode,
-							      rtx));
-static struct pool_constant *find_pool_constant PROTO((rtx));
-static void mark_constant_pool		PROTO((void));
-static void mark_constants		PROTO((rtx));
-static int output_addressed_constants	PROTO((tree));
-static void output_after_function_constants PROTO((void));
-static void output_constructor		PROTO((tree, int));
-static void remove_from_pending_weak_list	PROTO ((char *));
+static const char *strip_reg_name	(const char *);
+static int contains_pointers_p		(tree);
+static void decode_addr_const		(tree, struct addr_const *);
+static int const_hash			(tree);
+static int compare_constant		(tree,
+					       struct constant_descriptor *);
+static char *compare_constant_1		(tree, char *);
+static struct constant_descriptor *record_constant (tree);
+static void record_constant_1		(tree);
+static tree copy_constant		(tree);
+static void output_constant_def_contents  (tree, int, int);
+static void decode_rtx_const		(enum machine_mode, rtx,
+					       struct rtx_const *);
+static int const_hash_rtx		(enum machine_mode, rtx);
+static int compare_constant_rtx		(enum machine_mode, rtx,
+					       struct constant_descriptor *);
+static struct constant_descriptor *record_constant_rtx (enum machine_mode,
+							      rtx);
+static struct pool_constant *find_pool_constant (rtx);
+static void mark_constant_pool		(void);
+static void mark_constants		(rtx);
+static int output_addressed_constants	(tree);
+static void output_after_function_constants (void);
+static void output_constructor		(tree, int);
+static void remove_from_pending_weak_list	(char *);
 #ifdef ASM_OUTPUT_BSS
-static void asm_output_bss		PROTO((FILE *, tree, char *, int, int));
+static void asm_output_bss		(FILE *, tree, char *, int, int);
 #endif
 #ifdef BSS_SECTION_ASM_OP
 #ifdef ASM_OUTPUT_ALIGNED_BSS
-static void asm_output_aligned_bss	PROTO((FILE *, tree, char *, int, int));
+static void asm_output_aligned_bss	(FILE *, tree, char *, int, int);
 #endif
 #endif /* BSS_SECTION_ASM_OP */
 
@@ -162,6 +261,9 @@ static enum in_section { no_section, in_text, in_data, in_named
   , EXTRA_SECTIONS
 #endif
 } in_section = no_section;
+
+// SN-Phil: align-named sections
+int in_align = 0 ;
 
 /* Return a non-zero value if DECL has a section attribute.  */
 #define IN_NAMED_SECTION(DECL) \
@@ -339,14 +441,28 @@ asm_output_bss (file, decl, name, size, rounded)
      char *name;
      int size, rounded;
 {
-  ASM_GLOBALIZE_LABEL (file, name);
-  bss_section ();
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
-  ASM_DECLARE_OBJECT_NAME (file, name, decl);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+    ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
+  else
+  {
+    ASM_GLOBALIZE_LABEL (file, name);
+    bss_section ();
+    ASM_DECLARE_OBJECT_NAME (file, name, decl);
+  } ;
 #else
   /* Standard thing is just output label for the object.  */
-  ASM_OUTPUT_LABEL (file, name);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+    ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
+  else
+  {
+    ASM_GLOBALIZE_LABEL (file, name);
+    bss_section ();
+    ASM_OUTPUT_LABEL (file, name);
+  } ;
 #endif /* ASM_DECLARE_OBJECT_NAME */
   ASM_OUTPUT_SKIP (file, rounded);
 }
@@ -367,15 +483,30 @@ asm_output_aligned_bss (file, decl, name, size, align)
      char *name;
      int size, align;
 {
-  ASM_GLOBALIZE_LABEL (file, name);
-  bss_section ();
-  ASM_OUTPUT_ALIGN (file, floor_log2 (align / BITS_PER_UNIT));
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
-  ASM_DECLARE_OBJECT_NAME (file, name, decl);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+    ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
+  else
+  {
+    ASM_GLOBALIZE_LABEL (file, name);
+    bss_section ();
+    ASM_OUTPUT_ALIGN (file, floor_log2 (align / BITS_PER_UNIT));
+    ASM_DECLARE_OBJECT_NAME (file, name, decl);
+  }
 #else
   /* Standard thing is just output label for the object.  */
-  ASM_OUTPUT_LABEL (file, name);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+    ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
+  else
+  {
+    ASM_GLOBALIZE_LABEL (file, name);
+    bss_section ();
+    ASM_OUTPUT_ALIGN (file, floor_log2 (align / BITS_PER_UNIT));
+    ASM_OUTPUT_LABEL (file, name);
+  } ;
 #endif /* ASM_DECLARE_OBJECT_NAME */
   ASM_OUTPUT_SKIP (file, size ? size : 1);
 }
@@ -440,7 +571,8 @@ variable_section (decl, reloc)
 	 for them.  */
 
 #ifdef SELECT_SECTION
-      SELECT_SECTION (decl, reloc);
+// SN-Phil: align-named sections
+   SELECT_SECTION (decl, reloc,DECL_ALIGN(decl));
 #else
       if (DECL_READONLY_SECTION (decl, reloc))
 	readonly_data_section ();
@@ -1028,6 +1160,17 @@ assemble_start_function (decl, fnname)
   /* Do any machine/system dependent processing of the function name */
 #ifdef ASM_DECLARE_FUNCTION_NAME
   ASM_DECLARE_FUNCTION_NAME (asm_out_file, fnname, current_function_decl);
+  // SN-Phil: Fix for low PC offset in dwarf info.
+  // We must now issue a local label as the label just generated may be weak.
+  // We dont want the low PC refering to a weak label.
+  {
+    char* dynLabel = xmalloc(strlen(fnname)+16) ;
+    if ( dynLabel == 0 )
+      abort() ;
+    sprintf (dynLabel, "*.L_f%s_s",fnname);
+    ASM_OUTPUT_LABEL (asm_out_file, dynLabel);
+    free(dynLabel) ;
+  } ;
 #else
   /* Standard thing is just output label for the function.  */
   ASM_OUTPUT_LABEL (asm_out_file, fnname);
@@ -1323,13 +1466,15 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
 
   /* Handle uninitialized definitions.  */
 
-  if ((DECL_INITIAL (decl) == 0 || DECL_INITIAL (decl) == error_mark_node)
+   if ((DECL_INITIAL (decl) == 0 || DECL_INITIAL (decl) == error_mark_node)
       /* If the target can't output uninitialized but not common global data
 	 in .bss, then we have to use .data.  */
 #if ! defined (ASM_OUTPUT_BSS) && ! defined (ASM_OUTPUT_ALIGNED_BSS)
       && DECL_COMMON (decl)
 #endif
       && DECL_SECTION_NAME (decl) == 0
+// SN-Phil: ADDR ATTR MODS - treat as initialised
+      && ( DECL_ADDR_ATTR(decl) == NULL_TREE )
       && ! dont_output_data)
     {
       int size = TREE_INT_CST_LOW (size_tree);
@@ -1433,8 +1578,9 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
 						  DECL_ALIGN (decl));
 #else
 #ifdef ASM_OUTPUT_ALIGNED_LOCAL
+// SN-Phil: added decl to call
 		ASM_OUTPUT_ALIGNED_LOCAL (asm_out_file, name, size,
-					  DECL_ALIGN (decl));
+					  DECL_ALIGN (decl), DECL_SDA(decl));
 #else
 		ASM_OUTPUT_LOCAL (asm_out_file, name, size, rounded);
 #endif
@@ -1462,7 +1608,9 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
 	}
       else
 #endif
-      ASM_GLOBALIZE_LABEL (asm_out_file, name);
+      // SN-Phil: ADDR ATTR MODS
+      if ( DECL_ADDR_ATTR(decl) == NULL )
+        ASM_GLOBALIZE_LABEL (asm_out_file, name);
     }
 #if 0
   for (d = equivalents; d; d = TREE_CHAIN (d))
@@ -1533,10 +1681,24 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
   /* Do any machine/system dependent processing of the object.  */
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
-  ASM_DECLARE_OBJECT_NAME (asm_out_file, name, decl);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+  {
+    ASM_OUTPUT_LABEL_AND_ADDR (asm_out_file, name, decl);
+    dont_output_data = TRUE ; // dont need space for fixed address attribute
+  }
+  else
+    ASM_DECLARE_OBJECT_NAME (asm_out_file, name, decl);
 #else
   /* Standard thing is just output label for the object.  */
-  ASM_OUTPUT_LABEL (asm_out_file, name);
+// SN-Phil: ADDR ATTR MODS
+  if ( DECL_ADDR_ATTR(decl) != NULL )
+  {
+    ASM_OUTPUT_LABEL_AND_ADDR (asm_out_file, name, decl);
+    dont_output_data = TRUE ; // dont need space for fixed address attribute
+  }
+  else
+    ASM_OUTPUT_LABEL (asm_out_file, name);
 #endif /* ASM_DECLARE_OBJECT_NAME */
 
   if (!dont_output_data)
@@ -1728,7 +1890,8 @@ assemble_static_space (size)
 				 BIGGEST_ALIGNMENT);
 #else
 #ifdef ASM_OUTPUT_ALIGNED_LOCAL
-  ASM_OUTPUT_ALIGNED_LOCAL (asm_out_file, name, size, BIGGEST_ALIGNMENT);
+// SN-Phil: added declsda to call
+  ASM_OUTPUT_ALIGNED_LOCAL (asm_out_file, name, size, BIGGEST_ALIGNMENT, 0);
 #else
   {
     /* Round size up to multiple of BIGGEST_ALIGNMENT bits
@@ -1916,6 +2079,10 @@ assemble_real (d, mode)
       break;
 #endif
 #ifdef ASM_OUTPUT_FLOAT
+    // SN-Phil: PS mods
+    case PSmode:
+      ASM_OUTPUT_FLOAT (asm_out_file, d);
+      // fall through!
     case SFmode:
       ASM_OUTPUT_FLOAT (asm_out_file, d);
       break;
@@ -2369,7 +2536,9 @@ const_hash (exp)
       return const_hash (TREE_OPERAND (exp, 0)) * 7 + 2;
       
     default:
-      abort ();
+// SN-Phil: retro-fix from GCC 3 (fixes LN 8418)
+      /* A language specific constant. Just hash the code. */
+      return (int) code % MAX_HASH_TABLE;
     }
 
   /* Compute hashing function */
@@ -2773,7 +2942,13 @@ record_constant_1 (exp)
       return;
 
     default:
-      abort ();
+// SN-Phil: GCC 3.03 retrofix
+      if (lang_expand_constant)
+        {
+          exp = (*lang_expand_constant) (exp);
+          record_constant_1 (exp);
+        }
+      return;
     }
 
   /* Record constant contents.  */
@@ -3062,7 +3237,8 @@ output_constant_def_contents (exp, reloc, labelno)
     {
       /* First switch to text section, except for writable strings.  */
 #ifdef SELECT_SECTION
-      SELECT_SECTION (exp, reloc);
+// SN-Phil: align-named sections
+//      SELECT_SECTION (exp, reloc); // we do it after we work out the alignment
 #else
       if (((TREE_CODE (exp) == STRING_CST) && flag_writable_strings)
 	  || (flag_pic && reloc))
@@ -3078,6 +3254,9 @@ output_constant_def_contents (exp, reloc, labelno)
   align = CONSTANT_ALIGNMENT (exp, align);
 #endif
 
+// SN-Phil: align-named sections
+  SELECT_SECTION (exp, reloc,align);
+  
   if (align > BITS_PER_UNIT)
     ASM_OUTPUT_ALIGN (asm_out_file, floor_log2 (align / BITS_PER_UNIT));
 
@@ -3519,8 +3698,14 @@ force_const_mem (mode, x)
 
       ++const_labelno;
 
-      desc->label = found
-	= (char *) obstack_copy0 (saveable_obstack, label, strlen (label));
+      desc->label = found	= (char *) obstack_copy0 (saveable_obstack, label, strlen (label));
+      // SN-PHIL: FP consts in small data
+      if ( ((mode == SFmode) || (mode == DFmode)) &&
+           (TARGET_SAFE_SDATA && (g_switch_value != 0)) 
+         )
+      {
+        found[0] = '@' ;    // set sdata relative symbol
+      } ;
 
       /* Add label to symbol hash table.  */
       hash = SYMHASH (found);
@@ -4472,18 +4657,25 @@ make_decl_one_only (decl)
 
   TREE_PUBLIC (decl) = 1;
 
+// SN-Phil: Mod pulled here. STL relies on GNU allowing non-initialised common static members
   if (TREE_CODE (decl) == VAR_DECL
       && (DECL_INITIAL (decl) == 0 || DECL_INITIAL (decl) == error_mark_node))
     DECL_COMMON (decl) = 1;
-  else if (SUPPORTS_ONE_ONLY)
+  else 
+    if (SUPPORTS_ONE_ONLY)
     {
 #ifdef MAKE_DECL_ONE_ONLY
       MAKE_DECL_ONE_ONLY (decl);
 #endif
-      DECL_ONE_ONLY (decl) = 1;
+      // SN-Phil: make debug builds use weak rather than linkonce, this allows CPP debugging of templates etc
+      if ((debug_info_level >= DINFO_LEVEL_NORMAL) && (!flag_force_link_once))
+        DECL_WEAK (decl) = 1;
+      else
+        DECL_ONE_ONLY (decl) = 1;
     }
-  else if (SUPPORTS_WEAK)
-    DECL_WEAK (decl) = 1;
-  else
-    abort ();
+    else 
+      if (SUPPORTS_WEAK)
+        DECL_WEAK (decl) = 1;
+      else
+        abort ();
 }

@@ -18,9 +18,94 @@ along with this program; if not, write to the Free Software
 Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA. */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cccp.c $
+ *
+ *  Last Modified 
+ *  $Date: 5/11/01 14:38 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: cccp.c $
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 5/11/01    Time: 14:38
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed Japanese support
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 1/11/01    Time: 14:04
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Japanese help splash added
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 20/09/01   Time: 15:41
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added -fdevstudio option for vc++ format errors and warnings
+ * 
+ * *****************  Version 6  *****************
+ * User: Dave         Date: 19/09/01   Time: 18:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix to __SN_VER__ - was causing cpp to crash
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 17/09/01   Time: 17:35
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed warn comments from -Wall default
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 12/09/01   Time: 10:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed problem when trying to open directories as include files.
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 1/08/01    Time: 11:40
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Two very small fixes, retro-fitted from 2.95.3
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 1/08/01    Time: 10:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fixed up some build configs
+ * Added __SN_VER__ 
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
+#   define HOST_BITS_PER_WIDEST_INT 32                                        
+#   define HOST_WIDEST_INT long                                               
+#   define HOST_WIDEST_INT_PRINT_DEC "%ld"                                    
+#   define HOST_WIDEST_INT_PRINT_UNSIGNED "%lu"                               
+#   define HOST_WIDEST_INT_PRINT_HEX "0x%lx"                                  
+
+// SN-Phil: fixed up predefs
+#define GCC_INCLUDE_DIR "\\NGC\\include"
+#define GPLUSPLUS_INCLUDE_DIR "\\NGC\\include"
+#define LOCAL_INCLUDE_DIR ""
+#define CROSS_INCLUDE_DIR ""
+#define TOOL_INCLUDE_DIR ""
+
+// SN-Phil: windows kludge for directory sensing
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+// SN-Phil: japanese support
+extern int host_is_japanese () ;
+
+#undef __STDC__
 #include "config.h"
 
+#undef __STDC__
 #include "system.h"
+
 #include <signal.h>
 
 #ifdef HAVE_SYS_RESOURCE_H
@@ -32,6 +117,8 @@ typedef unsigned char U_CHAR;
 #include "pcp.h"
 #include "intl.h"
 #include "prefix.h"
+
+#define __STDC__
 
 #ifdef MULTIBYTE_CHARS
 #include "mbchar.h"
@@ -100,9 +187,20 @@ static int hack_vms_include_specification ();
 #define INCLUDE_LEN_FUDGE 0
 #endif
 
+
+// SN-Phil: undef symbols we always provide
+#define NO_BUILTIN_SIZE_TYPE
+#define NO_BUILTIN_PTRDIFF_TYPE
+
 /* External declarations.  */
 
 extern char *version_string;
+// SN-Phil: SN VERSION
+extern int sn_num_version ;
+
+// SN-Phil: Devstudio option
+int sn_devstudioflag = 0 ;
+
 HOST_WIDEST_INT parse_escape PROTO((char **, HOST_WIDEST_INT));
 HOST_WIDEST_INT parse_c_expression PROTO((char *, int));
 
@@ -1120,71 +1218,81 @@ eprint_string (string, length)
 static void
 print_help ()
 {
-  printf ("Usage: %s [switches] input output\n", progname);
-  printf ("Switches:\n");
-  printf ("  -include <file>           Include the contents of <file> before other files\n");
-  printf ("  -imacros <file>           Accept definition of marcos in <file>\n");
-  printf ("  -iprefix <path>           Specify <path> as a prefix for next two options\n");
-  printf ("  -iwithprefix <dir>        Add <dir> to the end of the system include paths\n");
-  printf ("  -iwithprefixbefore <dir>  Add <dir> to the end of the main include paths\n");
-  printf ("  -isystem <dir>            Add <dir> to the start of the system include paths\n");
-  printf ("  -idirafter <dir>          Add <dir> to the end of the system include paths\n");
-  printf ("  -I <dir>                  Add <dir> to the end of the main include paths\n");
-  printf ("  -nostdinc                 Do not search the system include directories\n");
-  printf ("  -nostdinc++               Do not search the system include directories for C++\n");
-  printf ("  -o <file>                 Put output into <file>\n");
-  printf ("  -pedantic                 Issue all warnings demanded by strict ANSI C\n");
-  printf ("  -traditional              Follow K&R pre-processor behaviour\n");
-  printf ("  -trigraphs                Support ANSI C trigraphs\n");
-  printf ("  -lang-c                   Assume that the input sources are in C\n");
-  printf ("  -lang-c89                 Assume that the input is C89; depricated\n");
-  printf ("  -lang-c++                 Assume that the input sources are in C++\n");
-  printf ("  -lang-objc                Assume that the input sources are in ObjectiveC\n");
-  printf ("  -lang-objc++              Assume that the input sources are in ObjectiveC++\n");
-  printf ("  -lang-asm                 Assume that the input sources are in assembler\n");
-  printf ("  -lang-chill               Assume that the input sources are in Chill\n");
-  printf ("  -std=<std name>           Specify the conformance standard; one of:\n");
-  printf ("                            gnu89, gnu9x, c89, c9x, iso9899:1990,\n");
-  printf ("                            iso9899:199409, iso9899:199x\n");
-  printf ("  -+                        Allow parsing of C++ style features\n");
-  printf ("  -w                        Inhibit warning messages\n");
-  printf ("  -Wtrigraphs               Warn if trigraphs are encountered\n");
-  printf ("  -Wno-trigraphs            Do not warn about trigraphs\n");
-  printf ("  -Wcomment{s}              Warn if one comment starts inside another\n");
-  printf ("  -Wno-comment{s}           Do not warn about comments\n");
-  printf ("  -Wtraditional             Warn if a macro argument is/would be turned into\n");
-  printf ("                             a string if -traditional is specified\n");
-  printf ("  -Wno-traditional          Do not warn about stringification\n");
-  printf ("  -Wundef                   Warn if an undefined macro is used by #if\n");
-  printf ("  -Wno-undef                Do not warn about testing undefined macros\n");
-  printf ("  -Wimport                  Warn about the use of the #import directive\n");
-  printf ("  -Wno-import               Do not warn about the use of #import\n");
-  printf ("  -Werror                   Treat all warnings as errors\n");
-  printf ("  -Wno-error                Do not treat warnings as errors\n");
-  printf ("  -Wall                     Enable all preprocessor warnings\n");
-  printf ("  -M                        Generate make dependencies\n");
-  printf ("  -MM                       As -M, but ignore system header files\n");
-  printf ("  -MD                       As -M, but put output in a .d file\n");
-  printf ("  -MMD                      As -MD, but ignore system header files\n");
-  printf ("  -MG                       Treat missing header file as generated files\n");
-  printf ("  -g                        Include #define and #undef directives in the output\n");
-  printf ("  -D<macro>                 Define a <macro> with string '1' as its value\n");
-  printf ("  -D<macro>=<val>           Define a <macro> with <val> as its value\n");
-  printf ("  -A<question> (<answer>)   Assert the <answer> to <question>\n");
-  printf ("  -U<macro>                 Undefine <macro> \n");
-  printf ("  -u or -undef              Do not predefine any macros\n");
-  printf ("  -v                        Display the version number\n");
-  printf ("  -H                        Print the name of header files as they are used\n");
-  printf ("  -C                        Do not discard comments\n");
-  printf ("  -dM                       Display a list of macro definitions active at end\n");
-  printf ("  -dD                       Preserve macro definitions in output\n");
-  printf ("  -dN                       As -dD except that only the names are preserved\n");
-  printf ("  -dI                       Include #include directives in the output\n");
-  printf ("  -ifoutput                 Describe skipped code blocks in output \n");
-  printf ("  -P                        Do not generate #line directives\n");
-  printf ("  -$                        Do not include '$' in identifiers\n");
-  printf ("  -remap                    Remap file names when including files.\n");
-  printf ("  -h or --help              Display this information\n");
+// SN-Phil: japanese support
+  if ( host_is_japanese () )
+  {
+#include "cppjhelp.c"     // NB. DO NOT EDIT THIS FILE WITH MSDEV
+  }
+  else
+  {
+    printf ("Usage: %s [switches] input output\n", progname);
+    printf ("Switches:\n");
+    printf ("  -include <file>           Include the contents of <file> before other files\n");
+    printf ("  -imacros <file>           Accept definition of marcos in <file>\n");
+    printf ("  -iprefix <path>           Specify <path> as a prefix for next two options\n");
+    printf ("  -iwithprefix <dir>        Add <dir> to the end of the system include paths\n");
+    printf ("  -iwithprefixbefore <dir>  Add <dir> to the end of the main include paths\n");
+    printf ("  -isystem <dir>            Add <dir> to the start of the system include paths\n");
+    printf ("  -idirafter <dir>          Add <dir> to the end of the system include paths\n");
+    printf ("  -I <dir>                  Add <dir> to the end of the main include paths\n");
+    printf ("  -nostdinc                 Do not search the system include directories\n");
+    printf ("  -nostdinc++               Do not search the system include directories for C++\n");
+    printf ("  -o <file>                 Put output into <file>\n");
+    printf ("  -pedantic                 Issue all warnings demanded by strict ANSI C\n");
+    printf ("  -traditional              Follow K&R pre-processor behaviour\n");
+    printf ("  -trigraphs                Support ANSI C trigraphs\n");
+    printf ("  -lang-c                   Assume that the input sources are in C\n");
+    printf ("  -lang-c89                 Assume that the input is C89; depricated\n");
+    printf ("  -lang-c++                 Assume that the input sources are in C++\n");
+    printf ("  -lang-objc                Assume that the input sources are in ObjectiveC\n");
+    printf ("  -lang-objc++              Assume that the input sources are in ObjectiveC++\n");
+    printf ("  -lang-asm                 Assume that the input sources are in assembler\n");
+    printf ("  -lang-chill               Assume that the input sources are in Chill\n");
+    printf ("  -std=<std name>           Specify the conformance standard; one of:\n");
+    printf ("                            gnu89, gnu9x, c89, c9x, iso9899:1990,\n");
+    printf ("                            iso9899:199409, iso9899:199x\n");
+    printf ("  -+                        Allow parsing of C++ style features\n");
+    printf ("  -w                        Inhibit warning messages\n");
+    printf ("  -Wtrigraphs               Warn if trigraphs are encountered\n");
+    printf ("  -Wno-trigraphs            Do not warn about trigraphs\n");
+    printf ("  -Wcomment{s}              Warn if one comment starts inside another\n");
+    printf ("  -Wno-comment{s}           Do not warn about comments\n");
+    printf ("  -Wtraditional             Warn if a macro argument is/would be turned into\n");
+    printf ("                             a string if -traditional is specified\n");
+    printf ("  -Wno-traditional          Do not warn about stringification\n");
+    printf ("  -Wundef                   Warn if an undefined macro is used by #if\n");
+    printf ("  -Wno-undef                Do not warn about testing undefined macros\n");
+    printf ("  -Wimport                  Warn about the use of the #import directive\n");
+    printf ("  -Wno-import               Do not warn about the use of #import\n");
+    printf ("  -Werror                   Treat all warnings as errors\n");
+    printf ("  -Wno-error                Do not treat warnings as errors\n");
+    printf ("  -Wall                     Enable all preprocessor warnings\n");
+    printf ("  -M                        Generate make dependencies\n");
+    printf ("  -MM                       As -M, but ignore system header files\n");
+    printf ("  -MD                       As -M, but put output in a .d file\n");
+    printf ("  -MMD                      As -MD, but ignore system header files\n");
+    printf ("  -MG                       Treat missing header file as generated files\n");
+    printf ("  -g                        Include #define and #undef directives in the output\n");
+    printf ("  -D<macro>                 Define a <macro> with string '1' as its value\n");
+    printf ("  -D<macro>=<val>           Define a <macro> with <val> as its value\n");
+    printf ("  -A<question> (<answer>)   Assert the <answer> to <question>\n");
+    printf ("  -U<macro>                 Undefine <macro> \n");
+    printf ("  -u or -undef              Do not predefine any macros\n");
+    printf ("  -v                        Display the version number\n");
+    printf ("  -H                        Print the name of header files as they are used\n");
+    printf ("  -C                        Do not discard comments\n");
+    printf ("  -dM                       Display a list of macro definitions active at end\n");
+    printf ("  -dD                       Preserve macro definitions in output\n");
+    printf ("  -dN                       As -dD except that only the names are preserved\n");
+    printf ("  -dI                       Include #include directives in the output\n");
+    printf ("  -ifoutput                 Describe skipped code blocks in output \n");
+    printf ("  -P                        Do not generate #line directives\n");
+    printf ("  -$                        Do not include '$' in identifiers\n");
+    printf ("  -remap                    Remap file names when including files.\n");
+  // SN-Phil: DevStudio error messages
+    printf ("  -fdevstudio               Issue errors and warnings in MS dev studio format.\n") ;
+    printf ("  -h or --help              Display this information\n");
+  } ;
 }
 
 int
@@ -1317,7 +1425,8 @@ main (argc, argv)
       else
 	in_fname = argv[i];
     } else {
-      switch (argv[i][1]) {
+      switch (argv[i][1]) 
+      {
 
       case 'i':
 	if (!strcmp (argv[i], "-include")) {
@@ -1527,16 +1636,21 @@ main (argc, argv)
 	else if (!strcmp (argv[i], "-Wall"))
 	  {
 	    warn_trigraphs = 1;
-	    warn_comments = 1;
+// SN-Phil: warn on comments removed from -Wall default
+//	    warn_comments = 1;
 	  }
 	break;
 
       case 'f':
-	if (!strcmp (argv[i], "-fleading-underscore"))
-	  user_label_prefix = "_";
-	else if (!strcmp (argv[i], "-fno-leading-underscore"))
-	  user_label_prefix = "";
-	break;
+        // SN-Phil: devstudio flag
+        if (strcmp (argv[i], "-fdevstudio") == 0)
+	        sn_devstudioflag = 1;
+        else
+          if (!strcmp (argv[i], "-fleading-underscore"))
+            user_label_prefix = "_";
+          else if (!strcmp (argv[i], "-fno-leading-underscore"))
+            user_label_prefix = "";
+        break;
 
       case 'M':
 	/* The style of the choices here is a bit mixed.
@@ -3298,8 +3412,13 @@ randomchar:
 		  error ("recursive use of macro `%s'", hp->name);
 #endif
 		
-		if (output_marks) {
-		  check_expand (op, limit - ibp + 2);
+		if (output_marks) 
+    {
+// SN-Phil: 2.95.3 fix
+      op->bufp = obp ;
+      check_expand (op, limit - ibp + 2);
+// SN-Phil: 2.95.3 fix
+      obp = op->bufp ;
 		  *obp++ = '\n';
 		  *obp++ = '-';
 		}
@@ -3981,7 +4100,8 @@ handle_directive (ip, op)
 	  case '\'':
 	  case '\"':
 	    {
-	      int backslash_newlines_p;
+// SN-Phil: 2.95.3 fixes
+	      int backslash_newlines_p = 0 ;
 
 	      register U_CHAR *bp1
 		= skip_quoted_string (xp - 1, bp, ip->lineno,
@@ -4811,7 +4931,8 @@ absolute_filename (filename)
 
 /* Returns whether or not a given character is a directory separator.
    Used by simplify_filename.  */
-static inline
+// SN-Phil: VC++ inline change
+static __inline
 int
 is_dir_separator(ch)
      char ch;
@@ -5080,6 +5201,17 @@ open_include_file (filename, searchptr, importing, pinc)
 	fd = open (fname, O_RDONLY, 0);
 	if (fd < 0)
 #endif
+    
+    // SN-Phil: Windows dir problem kludge. 
+    // If fname is a dir name we wrongly generate an error of permission deinied. 
+    // As we know this is meant to be a file we check for a dir and patch the
+    // errno if so. (this has happened as STL includes dont have '.h'!)
+    {
+      long int attr = GetFileAttributes(fname) ;
+      if ( attr == FILE_ATTRIBUTE_DIRECTORY ) // if its a dir
+        errno = ENOENT ;    // fake theres not a file there
+    } ;
+
 	  return fd;
       }
 
@@ -9328,7 +9460,11 @@ verror (msgid, args)
 
   if (ip != NULL) {
     eprint_string (ip->nominal_fname, ip->nominal_fname_len);
-    fprintf (stderr, ":%d: ", ip->lineno);
+    // SN-Phil: devstudio option
+    if ( sn_devstudioflag )
+      fprintf (stderr, "(%d) : ", ip->lineno);
+    else
+      fprintf (stderr, ":%d: ", ip->lineno);
   }
   vnotice (msgid, args);
   fprintf (stderr, "\n");
@@ -9355,7 +9491,11 @@ error_from_errno (name)
 
   if (ip != NULL) {
     eprint_string (ip->nominal_fname, ip->nominal_fname_len);
-    fprintf (stderr, ":%d: ", ip->lineno);
+    // SN-Phil: devstudio option
+    if ( sn_devstudioflag )
+      fprintf (stderr, "(%d) : ", ip->lineno);
+    else
+      fprintf (stderr, ":%d: ", ip->lineno);
   }
 
   fprintf (stderr, "%s: %s\n", name, my_strerror (e));
@@ -9407,7 +9547,11 @@ vwarning (msgid, args)
 
   if (ip != NULL) {
     eprint_string (ip->nominal_fname, ip->nominal_fname_len);
-    fprintf (stderr, ":%d: ", ip->lineno);
+    // SN-Phil: devstudio option
+    if ( sn_devstudioflag )
+      fprintf (stderr, "(%d) : ", ip->lineno);
+    else
+      fprintf (stderr, ":%d: ", ip->lineno);
   }
   notice ("warning: ");
   vnotice (msgid, args);
@@ -9454,7 +9598,10 @@ verror_with_line (line, msgid, args)
 
   if (ip != NULL) {
     eprint_string (ip->nominal_fname, ip->nominal_fname_len);
-    fprintf (stderr, ":%d: ", line);
+    if ( sn_devstudioflag )
+      fprintf (stderr, "(%d) : ", line);
+    else
+      fprintf (stderr, ":%d: ", line);
   }
   vnotice (msgid, args);
   fprintf (stderr, "\n");
@@ -9506,7 +9653,10 @@ vwarning_with_line (line, msgid, args)
 
   if (ip != NULL) {
     eprint_string (ip->nominal_fname, ip->nominal_fname_len);
-    fprintf (stderr, line ? ":%d: " : ": ", line);
+    if ( sn_devstudioflag )
+      fprintf (stderr, line ? "(%d) : " : ": ", line);
+    else
+      fprintf (stderr, line ? ":%d: " : ": ", line);
   }
   notice ("warning: ");
   vnotice (msgid, args);
@@ -9588,7 +9738,11 @@ pedwarn_with_file_and_line VPROTO ((const char *file, size_t file_len, int line,
  
   if (file) {
     eprint_string (file, file_len);
-    fprintf (stderr, ":%d: ", line);
+    // SN-Phil: devstudio option
+    if ( sn_devstudioflag )
+      fprintf (stderr, "(%d) : ", line);
+    else
+      fprintf (stderr, ":%d: ", line);
   }
   if (pedantic_errors)
     errors++;
@@ -10094,12 +10248,20 @@ initialize_builtins (inp, outp)
      FILE_BUF *inp;
      FILE_BUF *outp;
 {
+	//SN-Dave: SN VERSION
+	//Convert version info to char*
+	char* vers;
+	vers = (char*)malloc(8);
+	_itoa( sn_num_version, vers, 10 ); //write to vers as base10
+
   install ((U_CHAR *) "__LINE__", -1, T_SPECLINE, NULL_PTR, -1);
   install ((U_CHAR *) "__DATE__", -1, T_DATE, NULL_PTR, -1);
   install ((U_CHAR *) "__FILE__", -1, T_FILE, NULL_PTR, -1);
   install ((U_CHAR *) "__BASE_FILE__", -1, T_BASE_FILE, NULL_PTR, -1);
   install ((U_CHAR *) "__INCLUDE_LEVEL__", -1, T_INCLUDE_LEVEL, NULL_PTR, -1);
   install ((U_CHAR *) "__VERSION__", -1, T_VERSION, NULL_PTR, -1);
+// SN-Phil: SN VERSION
+  install ((U_CHAR *)"__SN_VER__", -1, T_CONST, vers, -1);
 #ifndef NO_BUILTIN_SIZE_TYPE
   install ((U_CHAR *) "__SIZE_TYPE__", -1, T_SIZE_TYPE, NULL_PTR, -1);
 #endif

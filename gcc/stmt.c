@@ -19,6 +19,47 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/stmt.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: stmt.c $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 12/07/01   Time: 11:04
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Disabled switch jump tables
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 11/07/01   Time: 14:53
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * switch table threshold feature
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Fix bad sourcesafe header
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file handles the generation of rtl code from tree structure
    above the level of expressions, using subroutines in exp*.c and emit-rtl.c.
    It also creates the rtl expressions for parameters and auto variables
@@ -56,6 +97,10 @@ Boston, MA 02111-1307, USA.  */
 #define obstack_chunk_alloc xmalloc
 #define obstack_chunk_free free
 struct obstack stmt_obstack;
+
+
+// SN-Phil: switch table threshold
+extern int rs6000_switch_threshold ;
 
 /* Assume that case vectors are not pc-relative.  */
 #ifndef CASE_VECTOR_PC_RELATIVE
@@ -386,31 +431,31 @@ struct label_chain
 static int using_eh_for_cleanups_p = 0;
 
 
-static int n_occurrences		PROTO((int, const char *));
-static void expand_goto_internal	PROTO((tree, rtx, rtx));
-static int expand_fixup			PROTO((tree, rtx, rtx));
-static rtx expand_nl_handler_label	PROTO((rtx, rtx));
-static void expand_nl_goto_receiver	PROTO((void));
-static void expand_nl_goto_receivers	PROTO((struct nesting *));
-static void fixup_gotos			PROTO((struct nesting *, rtx, tree,
-					       rtx, int));
-static void expand_null_return_1	PROTO((rtx, int));
-static void expand_value_return		PROTO((rtx));
-static int tail_recursion_args		PROTO((tree, tree));
-static void expand_cleanups		PROTO((tree, tree, int, int));
-static void check_seenlabel		PROTO((void));
-static void do_jump_if_equal		PROTO((rtx, rtx, rtx, int));
-static int estimate_case_costs		PROTO((case_node_ptr));
-static void group_case_nodes		PROTO((case_node_ptr));
-static void balance_case_nodes		PROTO((case_node_ptr *,
-					       case_node_ptr));
-static int node_has_low_bound		PROTO((case_node_ptr, tree));
-static int node_has_high_bound		PROTO((case_node_ptr, tree));
-static int node_is_bounded		PROTO((case_node_ptr, tree));
-static void emit_jump_if_reachable	PROTO((rtx));
-static void emit_case_nodes		PROTO((rtx, case_node_ptr, rtx, tree));
-static int add_case_node		PROTO((tree, tree, tree, tree *));
-static struct case_node *case_tree2list	PROTO((case_node *, case_node *));
+static int n_occurrences		(int, const char *);
+static void expand_goto_internal	(tree, rtx, rtx);
+static int expand_fixup			(tree, rtx, rtx);
+static rtx expand_nl_handler_label	(rtx, rtx);
+static void expand_nl_goto_receiver	(void);
+static void expand_nl_goto_receivers	(struct nesting *);
+static void fixup_gotos			(struct nesting *, rtx, tree,
+					       rtx, int);
+static void expand_null_return_1	(rtx, int);
+static void expand_value_return		(rtx);
+static int tail_recursion_args		(tree, tree);
+static void expand_cleanups		(tree, tree, int, int);
+static void check_seenlabel		(void);
+static void do_jump_if_equal		(rtx, rtx, rtx, int);
+static int estimate_case_costs		(case_node_ptr);
+static void group_case_nodes		(case_node_ptr);
+static void balance_case_nodes		(case_node_ptr *,
+					       case_node_ptr);
+static int node_has_low_bound		(case_node_ptr, tree);
+static int node_has_high_bound		(case_node_ptr, tree);
+static int node_is_bounded		(case_node_ptr, tree);
+static void emit_jump_if_reachable	(rtx);
+static void emit_case_nodes		(rtx, case_node_ptr, rtx, tree);
+static int add_case_node		(tree, tree, tree, tree *);
+static struct case_node *case_tree2list	(case_node *, case_node *);
 
 void
 using_eh_for_cleanups ()
@@ -5124,11 +5169,16 @@ expand_end_case (orig_index)
       /* If machine does not have a case insn that compares the
 	 bounds, this means extra overhead for dispatch tables
 	 which raises the threshold for using them.  */
+      
 #define CASE_VALUES_THRESHOLD 5
 #endif /* HAVE_casesi */
 #endif /* CASE_VALUES_THRESHOLD */
-
-      else if (TREE_INT_CST_HIGH (range) != 0
+      else
+// SN-Phil: switch table threshold
+// for NGC there seems no cases where a switch table is better than inline code
+// thus we never generate the table.
+/*
+        if (TREE_INT_CST_HIGH (range) != 0
 	       || count < (unsigned int) CASE_VALUES_THRESHOLD
 	       || ((unsigned HOST_WIDE_INT) (TREE_INT_CST_LOW (range))
 		   > 10 * count)
@@ -5136,13 +5186,15 @@ expand_end_case (orig_index)
 	       || flag_pic
 #endif
 	       || TREE_CODE (index_expr) == INTEGER_CST
-	       /* These will reduce to a constant.  */
+	       // These will reduce to a constant.  
 	       || (TREE_CODE (index_expr) == CALL_EXPR
 		   && TREE_CODE (TREE_OPERAND (index_expr, 0)) == ADDR_EXPR
 		   && TREE_CODE (TREE_OPERAND (TREE_OPERAND (index_expr, 0), 0)) == FUNCTION_DECL
 		   && DECL_FUNCTION_CODE (TREE_OPERAND (TREE_OPERAND (index_expr, 0), 0)) == BUILT_IN_CLASSIFY_TYPE)
 	       || (TREE_CODE (index_expr) == COMPOUND_EXPR
 		   && TREE_CODE (TREE_OPERAND (index_expr, 1)) == INTEGER_CST))
+*/
+  if (1)    // always generate inline code
 	{
 	  index = expand_expr (index_expr, NULL_RTX, VOIDmode, 0);
 

@@ -19,6 +19,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/error.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: error.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "tree.h"
@@ -95,27 +121,27 @@ static char *scratch_firstobj;
 
 enum pad { none, before, after };
 
-static void dump_type PROTO((tree, int));
-static void dump_type_real PROTO((tree, int, int));
-static void dump_simple_decl PROTO((tree, tree, int));
-static void dump_decl PROTO((tree, int));
-static void dump_function_decl PROTO((tree, int));
-static void dump_expr PROTO((tree, int));
-static void dump_unary_op PROTO((char *, tree, int));
-static void dump_binary_op PROTO((char *, tree));
-static void dump_aggr_type PROTO((tree, int, int));
-static void dump_type_prefix PROTO((tree, int, int));
-static void dump_type_suffix PROTO((tree, int, int));
-static void dump_function_name PROTO((tree));
-static void dump_expr_list PROTO((tree));
-static void dump_global_iord PROTO((tree));
-static void dump_qualifiers PROTO((tree, enum pad));
-static void dump_char PROTO((int));
-static void dump_parameters PROTO((tree, int, int));
-static void dump_exception_spec PROTO((tree, int));
-static char *aggr_variety PROTO((tree));
-static tree ident_fndecl PROTO((tree));
-static int interesting_scope_p PROTO((tree));
+static void dump_type (tree, int);
+static void dump_type_real (tree, int, int);
+static void dump_simple_decl (tree, tree, int);
+static void dump_decl (tree, int);
+static void dump_function_decl (tree, int);
+static void dump_expr (tree, int);
+static void dump_unary_op (char *, tree, int);
+static void dump_binary_op (char *, tree);
+static void dump_aggr_type (tree, int, int);
+static void dump_type_prefix (tree, int, int);
+static void dump_type_suffix (tree, int, int);
+static void dump_function_name (tree);
+static void dump_expr_list (tree);
+static void dump_global_iord (tree);
+static void dump_qualifiers (tree, enum pad);
+static void dump_char (int);
+static void dump_parameters (tree, int, int);
+static void dump_exception_spec (tree, int);
+static char *aggr_variety (tree);
+static tree ident_fndecl (tree);
+static int interesting_scope_p (tree);
 
 void
 init_error ()

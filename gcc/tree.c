@@ -19,6 +19,59 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/tree.c $
+ *
+ *  Last Modified 
+ *  $Date: 18/12/02 16:37 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: tree.c $
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 18/12/02   Time: 16:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * LN11725 - catch types not having same alignment
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 30/10/01   Time: 11:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Increased hash table size.
+ * Added hash stats.
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 17/10/01   Time: 10:57
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Put back hash table size to GNU standard
+ * 
+ * *****************  Version 3  *****************
+ * User: Bill         Date: 15/10/01   Time: 16:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Changed Hash table to be prime. (But now * 4)
+ * 
+ * *****************  Version 2  *****************
+ * User: Bill         Date: 15/10/01   Time: 9:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Make it go faster !!! Bigger hash table and faste hash range
+ * calcutlation.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* This file contains the low level primitives for operating on tree nodes,
    including allocation, list operations, interning of identifiers,
    construction of data type nodes and statement nodes,
@@ -244,8 +297,20 @@ const char *tree_node_kind_names[] = {
 
 /* Hash table for uniquizing IDENTIFIER_NODEs by name.  */
 
-#define MAX_HASH_TABLE 1009
+
+#define MAX_HASH_TABLE 4999+13
+#define HASH_K_VALUE   613
+
 static tree hash_table[MAX_HASH_TABLE];	/* id hash buckets */
+
+// SN-Phil: hash debug mods
+//#define DEBUG_HASH
+
+#ifdef DEBUG_HASH
+static int hash_total_lookup = 0 ;
+static int hash_total_clash = 0 ;
+static int hash_total_walk = 0 ;
+#endif
 
 /* 0 while creating built-in identifiers.  */
 static int do_identifier_warnings;
@@ -263,9 +328,9 @@ int (*lang_get_alias_set) PROTO((tree));
    codes are made.  */
 #define TYPE_HASH(TYPE) ((unsigned long) (TYPE) & 0777777)
 
-static void set_type_quals PROTO((tree, int));
-static void append_random_chars PROTO((char *));
-static void build_real_from_int_cst_1 PROTO((PTR));
+static void set_type_quals (tree, int);
+static void append_random_chars (char *);
+static void build_real_from_int_cst_1 (PTR);
 
 extern char *mode_name[];
 
@@ -1250,6 +1315,8 @@ get_identifier (text)
   register int i;
   register tree idp;
   register int len, hash_len;
+  // SN-Phil: hash shuffle mod
+  register tree lastIdp = 0 ;
 
   /* Compute length of text in len.  */
   len = strlen (text);
@@ -1260,19 +1327,47 @@ get_identifier (text)
     hash_len = id_clash_len;
 
   /* Compute hash code */
-  hi = hash_len * 613 + (unsigned) text[0];
+#ifdef DEBUG_HASH
+  hash_total_lookup++ ;
+#endif
+  hi = hash_len * HASH_K_VALUE + (unsigned) text[0];
   for (i = 1; i < hash_len; i += 2)
-    hi = ((hi * 613) + (unsigned) (text[i]));
+    hi = ((hi * HASH_K_VALUE) + (unsigned) (text[i]));
 
   hi &= (1 << HASHBITS) - 1;
   hi %= MAX_HASH_TABLE;
   
+
+#ifdef DEBUG_HASH
+  idp = hash_table[hi] ;
+  if ( idp )
+    if (!(IDENTIFIER_LENGTH (idp) == len 
+          && IDENTIFIER_POINTER (idp)[0] == text[0]
+          && !bcmp (IDENTIFIER_POINTER (idp), text, len)))
+      hash_total_clash++ ;
+#endif
+  
   /* Search table for identifier */
   for (idp = hash_table[hi]; idp; idp = TREE_CHAIN (idp))
+  {
     if (IDENTIFIER_LENGTH (idp) == len
 	&& IDENTIFIER_POINTER (idp)[0] == text[0]
 	&& !bcmp (IDENTIFIER_POINTER (idp), text, len))
+    {
+      // SN-Phil: hash table shuffle mod - sort found tree to head
+      if ( lastIdp != 0)
+      {
+        TREE_CHAIN(lastIdp) = TREE_CHAIN(idp) ;   // remove from list
+        TREE_CHAIN(idp) = hash_table[hi] ;        // place at head
+        hash_table[hi] = idp ;
+      } ;
       return idp;		/* <-- return if found */
+    } ;
+    lastIdp = idp ;
+#ifdef DEBUG_HASH
+    hash_total_walk++ ;
+#endif
+  } ;
 
   /* Not found; optionally warn about a similar identifier */
   if (warn_id_clash && do_identifier_warnings && (unsigned)len >= id_clash_len)
@@ -1313,6 +1408,8 @@ maybe_get_identifier (text)
   register int i;
   register tree idp;
   register int len, hash_len;
+  // SN-Phil: hash chain shuffle mod
+  register tree lastIdp = 0 ;
 
   /* Compute length of text in len.  */
   len = strlen (text);
@@ -1323,19 +1420,46 @@ maybe_get_identifier (text)
     hash_len = id_clash_len;
 
   /* Compute hash code */
-  hi = hash_len * 613 + (unsigned) text[0];
+#ifdef DEBUG_HASH
+  hash_total_lookup++ ;
+#endif
+  hi = hash_len * HASH_K_VALUE + (unsigned) text[0];
   for (i = 1; i < hash_len; i += 2)
-    hi = ((hi * 613) + (unsigned) (text[i]));
+    hi = ((hi * HASH_K_VALUE) + (unsigned) (text[i]));
 
   hi &= (1 << HASHBITS) - 1;
   hi %= MAX_HASH_TABLE;
   
+#ifdef DEBUG_HASH
+  idp = hash_table[hi] ;
+  if ( idp )
+    if (!(IDENTIFIER_LENGTH (idp) == len 
+          && IDENTIFIER_POINTER (idp)[0] == text[0]
+          && !bcmp (IDENTIFIER_POINTER (idp), text, len)))
+      hash_total_clash++ ;
+#endif
+
   /* Search table for identifier */
   for (idp = hash_table[hi]; idp; idp = TREE_CHAIN (idp))
+  {
     if (IDENTIFIER_LENGTH (idp) == len
 	&& IDENTIFIER_POINTER (idp)[0] == text[0]
 	&& !bcmp (IDENTIFIER_POINTER (idp), text, len))
+    {
+      // SN-Phil: hash table shuffle mod - sort found tree to head
+      if ( lastIdp != 0)
+      {
+        TREE_CHAIN(lastIdp) = TREE_CHAIN(idp) ;   // remove from list
+        TREE_CHAIN(idp) = hash_table[hi] ;        // place at head
+        hash_table[hi] = idp ;
+      } ;
       return idp;		/* <-- return if found */
+    } ;
+    lastIdp = idp ;
+#ifdef DEBUG_HASH
+    hash_total_walk++ ;
+#endif
+  } ;
 
   return NULL_TREE;
 }
@@ -3714,12 +3838,20 @@ type_hash_lookup (hashcode, type)
      tree type;
 {
   register struct type_hash *h;
+  
+  // LN11725 - catch same type but different alignments
+  // The TYPE_ALIGN field of a type is set by layout_type(), so we
+  // must call that routine before comparing TYPE_ALIGNs. 
+  layout_type (type);
+
   for (h = type_hash_table[hashcode % TYPE_HASH_SIZE]; h; h = h->next)
     if (h->hashcode == hashcode
 	&& TREE_CODE (h->type) == TREE_CODE (type)
 	&& TREE_TYPE (h->type) == TREE_TYPE (type)
         && attribute_list_equal (TYPE_ATTRIBUTES (h->type),
 				   TYPE_ATTRIBUTES (type))
+        // LN11725 - catch same type but different alignments
+        && ( TYPE_ALIGN(h->type) == TYPE_ALIGN(type) )
 	&& (TYPE_MAX_VALUE (h->type) == TYPE_MAX_VALUE (type)
 	    || tree_int_cst_equal (TYPE_MAX_VALUE (h->type),
 				   TYPE_MAX_VALUE (type)))
@@ -4797,6 +4929,12 @@ dump_tree_statistics ()
 #ifdef GATHER_STATISTICS
   int i;
   int total_nodes, total_bytes;
+#endif
+
+// SN-Phil: hash debug
+#ifdef DEBUG_HASH
+  fprintf (stderr, "\n??? hash statistics\n") ;
+  fprintf (stderr, " total = %d, clash = %d, walk = %d\n",hash_total_lookup,hash_total_clash,hash_total_walk) ;
 #endif
 
   fprintf (stderr, "\n??? tree nodes created\n\n");

@@ -24,6 +24,28 @@ Boston, MA 02111-1307, USA.  */
    Every language front end must have a `convert' function
    but what kind of conversions it does will depend on the language.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-convert.c $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:51 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-convert.c $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
+#include "gansidecl.h"
 #include "config.h"
 #include "tree.h"
 #include "flags.h"

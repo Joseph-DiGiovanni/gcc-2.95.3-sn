@@ -18,6 +18,31 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/mbchar.c $
+ *
+ *  Last Modified 
+ *  $Date: 11/04/01 17:50 $ by $Author: Dave $
+ *
+ *  History:
+ *
+ *  $History: mbchar.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 11/04/01   Time: 17:50
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* These functions are used to manipulate multibyte characters.  */
 
 /* Note regarding cross compilation:
@@ -31,8 +56,8 @@ Boston, MA 02111-1307, USA.  */
    leaves the source character values unchanged (except for removing the
    state shifting markers).  */
 
-#ifdef MULTIBYTE_CHARS
 #include "config.h"
+#ifdef MULTIBYTE_CHARS
 #include "system.h"
 #include "mbchar.h"
 #include <locale.h>

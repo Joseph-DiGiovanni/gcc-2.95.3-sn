@@ -19,6 +19,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/tree.c $
+ *
+ *  Last Modified 
+ *  $Date: 22/05/02 11:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: tree.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 22/05/02   Time: 11:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Changed assert to error for LN 9532
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * added anon unions
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "obstack.h"
@@ -28,18 +64,18 @@ Boston, MA 02111-1307, USA.  */
 #include "rtl.h"
 #include "toplev.h"
 
-static tree bot_manip PROTO((tree));
-static tree perm_manip PROTO((tree));
-static tree build_cplus_array_type_1 PROTO((tree, tree));
-static void list_hash_add PROTO((int, tree));
-static int list_hash PROTO((tree, tree, tree));
-static tree list_hash_lookup PROTO((int, tree, tree, tree));
-static void propagate_binfo_offsets PROTO((tree, tree));
-static int avoid_overlap PROTO((tree, tree));
-static int lvalue_p_1 PROTO((tree, int));
-static int equal_functions PROTO((tree, tree));
-static tree no_linkage_helper PROTO((tree));
-static tree build_srcloc PROTO((char *, int));
+static tree bot_manip (tree);
+static tree perm_manip (tree);
+static tree build_cplus_array_type_1 (tree, tree);
+static void list_hash_add (int, tree);
+static int list_hash (tree, tree, tree);
+static tree list_hash_lookup (int, tree, tree, tree);
+static void propagate_binfo_offsets (tree, tree);
+static int avoid_overlap (tree, tree);
+static int lvalue_p_1 (tree, int);
+static int equal_functions (tree, tree);
+static tree no_linkage_helper (tree);
+static tree build_srcloc (char *, int);
 
 #define CEIL(x,y) (((x) + (y) - 1) / (y))
 
@@ -465,6 +501,10 @@ cp_build_qualified_type (type, type_quals)
   if (type == error_mark_node)
     return type;
   
+//Dave - Bugfix from gcc3.0
+  if (type_quals == TYPE_QUALS (type))
+    return type;
+
   /* A restrict-qualified pointer type must be a pointer (or reference)
      to object or incomplete type.  */
   if ((type_quals & TYPE_QUAL_RESTRICT)
@@ -641,8 +681,15 @@ layout_basetypes (rec, max)
      the vbase_types are unshared.  */
   vbase_types = CLASSTYPE_VBASECLASSES (rec);
 
-  my_friendly_assert (TREE_CODE (TYPE_SIZE (rec)) == INTEGER_CST, 19970302);
-  const_size = TREE_INT_CST_LOW (TYPE_SIZE (rec));
+  // SN-Phil: catch and report error rather than assert
+//  my_friendly_assert (TREE_CODE (TYPE_SIZE (rec)) == INTEGER_CST, 19970302);
+  if (TREE_CODE (TYPE_SIZE (rec)) != INTEGER_CST)
+  {
+		cp_error_at ("size of `%D' unknown",rec);
+    const_size = 0 ; 
+  }
+  else
+    const_size = TREE_INT_CST_LOW (TYPE_SIZE (rec));
 
   nonvirtual_const_size = const_size;
 

@@ -7,6 +7,27 @@
    systems that do support those functions.  In this file we only
    declare those functions which are specific to libiberty.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/include/libiberty.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 12:58 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: libiberty.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 12:58
+ * Created in $/Dolphin/gnu tools/gcc/include
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifndef LIBIBERTY_H
 #define LIBIBERTY_H
 

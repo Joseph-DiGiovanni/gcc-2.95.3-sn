@@ -4340,7 +4340,8 @@ override_options ()
      standard linker for this configuration.  */
   /* ??? This does not work when target addresses are DImode.
      This is because we are missing DImode high/lo_sum patterns.  */
-  if (TARGET_GAS && ! TARGET_MIPS16 && TARGET_SPLIT_ADDRESSES && optimize && ! flag_pic
+  /* Dave - Remove the Target_GAS Dependancy)*/
+  if (! TARGET_MIPS16 && TARGET_SPLIT_ADDRESSES && optimize && ! flag_pic
       && Pmode == SImode)
     mips_split_addresses = 1;
   else
@@ -5137,7 +5138,8 @@ mips_output_filename (stream, name)
       current_function_file = name;
       ASM_OUTPUT_FILENAME (stream, num_source_filenames, name);
       /* This tells mips-tfile that stabs will follow.  */
-      if (!TARGET_GAS && write_symbols == DBX_DEBUG)
+	  /*Dave - Target_GAS Dependancy, remove it !! */
+      if (write_symbols == DBX_DEBUG)
 	fprintf (stream, "\t#@stabs\n");
     }
 
@@ -5152,7 +5154,8 @@ mips_output_filename (stream, name)
   else if (name != current_function_file
       && strcmp (name, current_function_file) != 0)
     {
-      if (inside_function && !TARGET_GAS)
+  	  /*Dave - Target_GAS Dependancy, remove it !! */
+      if (inside_function)
 	{
 	  if (!file_in_function_warning)
 	    {
@@ -6733,7 +6736,8 @@ function_epilogue (file, size)
      the text to be diverted to a tempfile, so that data decls come before
      references to the data).  */
 
-  if (TARGET_GP_OPT && ! TARGET_MIPS16 && ! TARGET_GAS)
+  /*Dave - Target_GAS Dependancy, remove it !! */
+  if (TARGET_GP_OPT && ! TARGET_MIPS16)
     asm_out_file = asm_out_data_file;
 }
 

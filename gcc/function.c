@@ -18,6 +18,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/function.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 10:41 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: function.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/02/03    Time: 10:41
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * LN12083 - dont remove addr of when alignment might be  an issue
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file handles the generation of rtl code from tree structure
    at the level of the function as a whole.
@@ -470,57 +501,57 @@ struct insns_for_mem_entry {
 
 /* Forward declarations.  */
 
-static rtx assign_outer_stack_local PROTO ((enum machine_mode, HOST_WIDE_INT,
-					    int, struct function *));
-static rtx assign_stack_temp_for_type PROTO ((enum machine_mode, HOST_WIDE_INT,
-					      int, tree));
-static struct temp_slot *find_temp_slot_from_address  PROTO((rtx));
-static void put_reg_into_stack	PROTO((struct function *, rtx, tree,
+static rtx assign_outer_stack_local (enum machine_mode, HOST_WIDE_INT,
+					    int, struct function *);
+static rtx assign_stack_temp_for_type (enum machine_mode, HOST_WIDE_INT,
+					      int, tree);
+static struct temp_slot *find_temp_slot_from_address  (rtx);
+static void put_reg_into_stack	(struct function *, rtx, tree,
 				       enum machine_mode, enum machine_mode,
 				       int, int, int, 
-				       struct hash_table *));
-static void fixup_var_refs	PROTO((rtx, enum machine_mode, int, 
-				       struct hash_table *));
+				       struct hash_table *);
+static void fixup_var_refs	(rtx, enum machine_mode, int, 
+				       struct hash_table *);
 static struct fixup_replacement
-  *find_fixup_replacement	PROTO((struct fixup_replacement **, rtx));
-static void fixup_var_refs_insns PROTO((rtx, enum machine_mode, int,
-					rtx, int, struct hash_table *));
-static void fixup_var_refs_1	PROTO((rtx, enum machine_mode, rtx *, rtx,
-				       struct fixup_replacement **));
-static rtx fixup_memory_subreg	PROTO((rtx, rtx, int));
-static rtx walk_fixup_memory_subreg  PROTO((rtx, rtx, int));
-static rtx fixup_stack_1	PROTO((rtx, rtx));
-static void optimize_bit_field	PROTO((rtx, rtx, rtx *));
-static void instantiate_decls	PROTO((tree, int));
-static void instantiate_decls_1	PROTO((tree, int));
-static void instantiate_decl	PROTO((rtx, int, int));
-static int instantiate_virtual_regs_1 PROTO((rtx *, rtx, int));
-static void delete_handlers	PROTO((void));
-static void pad_to_arg_alignment PROTO((struct args_size *, int));
+  *find_fixup_replacement	(struct fixup_replacement **, rtx);
+static void fixup_var_refs_insns (rtx, enum machine_mode, int,
+					rtx, int, struct hash_table *);
+static void fixup_var_refs_1	(rtx, enum machine_mode, rtx *, rtx,
+				       struct fixup_replacement **);
+static rtx fixup_memory_subreg	(rtx, rtx, int);
+static rtx walk_fixup_memory_subreg  (rtx, rtx, int);
+static rtx fixup_stack_1	(rtx, rtx);
+static void optimize_bit_field	(rtx, rtx, rtx *);
+static void instantiate_decls	(tree, int);
+static void instantiate_decls_1	(tree, int);
+static void instantiate_decl	(rtx, int, int);
+static int instantiate_virtual_regs_1 (rtx *, rtx, int);
+static void delete_handlers	(void);
+static void pad_to_arg_alignment (struct args_size *, int);
 #ifndef ARGS_GROW_DOWNWARD
-static void pad_below		PROTO((struct args_size *, enum  machine_mode,
-				       tree));
+static void pad_below		(struct args_size *, enum  machine_mode,
+				       tree);
 #endif
 #ifdef ARGS_GROW_DOWNWARD
-static tree round_down		PROTO((tree, int));
+static tree round_down		(tree, int);
 #endif
-static rtx round_trampoline_addr PROTO((rtx));
-static tree blocks_nreverse	PROTO((tree));
-static int all_blocks		PROTO((tree, tree *));
+static rtx round_trampoline_addr (rtx);
+static tree blocks_nreverse	(tree);
+static int all_blocks		(tree, tree *);
 #if defined (HAVE_prologue) || defined (HAVE_epilogue)
-static int *record_insns	PROTO((rtx));
-static int contains		PROTO((rtx, int *));
+static int *record_insns	(rtx);
+static int contains		(rtx, int *);
 #endif /* HAVE_prologue || HAVE_epilogue */
-static void put_addressof_into_stack PROTO((rtx, struct hash_table *));
-static void purge_addressof_1	PROTO((rtx *, rtx, int, int, 
-				       struct hash_table *));
-static struct hash_entry *insns_for_mem_newfunc PROTO((struct hash_entry *,
+static void put_addressof_into_stack (rtx, struct hash_table *);
+static void purge_addressof_1	(rtx *, rtx, int, int, 
+				       struct hash_table *);
+static struct hash_entry *insns_for_mem_newfunc (struct hash_entry *,
 						       struct hash_table *,
-						       hash_table_key));
-static unsigned long insns_for_mem_hash PROTO ((hash_table_key));
-static boolean insns_for_mem_comp PROTO ((hash_table_key, hash_table_key));
-static int insns_for_mem_walk   PROTO ((rtx *, void *));
-static void compute_insns_for_mem PROTO ((rtx, rtx, struct hash_table *));
+						       hash_table_key);
+static unsigned long insns_for_mem_hash (hash_table_key);
+static boolean insns_for_mem_comp (hash_table_key, hash_table_key);
+static int insns_for_mem_walk   (rtx *, void *);
+static void compute_insns_for_mem (rtx, rtx, struct hash_table *);
 
 
 /* Pointer to chain of `struct function' for containing functions.  */
@@ -3173,6 +3204,16 @@ purge_addressof_1 (loc, insn, force, store, ht)
 	      abort ();
 	    }
 
+          // SN-Phil: LN12083. Dont substitute a float for a int addressof
+          // The Gekko CPU can load/store SImode on non-aligned boundrys. However
+          // FPmode must be aligned. We stop the substitution here between SI and SF
+          // mode as we cannot guarantee the SI mode addressof is aligned. This was shown
+          // in the user's use of memcpy from an unaligned pointer being collapsed into
+          // a (bad) SFmode move.
+          {
+            if ( GET_MODE(x) == SImode && GET_MODE(sub) == SFmode )
+              goto give_up ;
+          } ;
 	  size_x = GET_MODE_BITSIZE (GET_MODE (x));
 	  size_sub = GET_MODE_BITSIZE (GET_MODE (sub));
 

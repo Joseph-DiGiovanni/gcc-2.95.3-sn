@@ -691,16 +691,16 @@ static int loop_depth;
 
 static int loop_cost;
 
-static rtx scan_one_insn	PROTO((rtx, int));
-static void record_reg_classes	PROTO((int, int, rtx *, enum machine_mode *,
-				       char *, const char **, rtx));
-static int copy_cost		PROTO((rtx, enum machine_mode, 
-				       enum reg_class, int));
-static void record_address_regs	PROTO((rtx, enum reg_class, int));
+static rtx scan_one_insn	(rtx, int);
+static void record_reg_classes	(int, int, rtx *, enum machine_mode *,
+				       char *, const char **, rtx);
+static int copy_cost		(rtx, enum machine_mode, 
+				       enum reg_class, int);
+static void record_address_regs	(rtx, enum reg_class, int);
 #ifdef FORBIDDEN_INC_DEC_CLASSES
-static int auto_inc_dec_reg_p	PROTO((rtx, enum machine_mode));
+static int auto_inc_dec_reg_p	(rtx, enum machine_mode);
 #endif
-static void reg_scan_mark_refs	PROTO((rtx, rtx, int, int));
+static void reg_scan_mark_refs	(rtx, rtx, int, int);
 
 /* Return the reg_class in which pseudo reg number REGNO is best allocated.
    This function is sometimes called before the info has been computed.

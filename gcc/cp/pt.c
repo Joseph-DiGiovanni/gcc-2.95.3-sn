@@ -20,6 +20,46 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/pt.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:48 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: pt.c $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 4  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * added anon unions
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 31/08/01   Time: 16:00
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 3/04/01    Time: 12:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Devstudio Integration error messages patched in
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Known bugs or deficiencies include:
 
      all methods must be provided in header files; can't use a source
@@ -50,6 +90,8 @@ extern struct obstack permanent_obstack;
 
 extern int lineno;
 extern char *input_filename;
+extern int devstudioflag;
+
 
 tree current_template_parms;
 HOST_WIDE_INT processing_template_decl;
@@ -93,74 +135,74 @@ static size_t inline_parm_levels_used;
 #define GTB_IGNORE_TYPE 2 /* We don't need to try to unify the current
 			     type with the desired type.  */
 
-static int resolve_overloaded_unification PROTO((tree, tree, tree, tree,
-						 unification_kind_t, int));
-static int try_one_overload PROTO((tree, tree, tree, tree, tree,
-				   unification_kind_t, int));
-static int unify PROTO((tree, tree, tree, tree, int));
-static void add_pending_template PROTO((tree));
-static int push_tinst_level PROTO((tree));
-static tree classtype_mangled_name PROTO((tree));
-static char *mangle_class_name_for_template PROTO((char *, tree, tree));
-static tree tsubst_expr_values PROTO((tree, tree));
-static int list_eq PROTO((tree, tree));
-static tree get_class_bindings PROTO((tree, tree, tree));
-static tree coerce_template_parms PROTO((tree, tree, tree, int, int));
-static void tsubst_enum	PROTO((tree, tree, tree));
-static tree add_to_template_args PROTO((tree, tree));
-static tree add_outermost_template_args PROTO((tree, tree));
-static void maybe_adjust_types_for_deduction PROTO((unification_kind_t, tree*,
-						    tree*)); 
-static int  type_unification_real PROTO((tree, tree, tree, tree,
-					 int, unification_kind_t, int));
-static void note_template_header PROTO((int));
-static tree maybe_fold_nontype_arg PROTO((tree));
-static tree convert_nontype_argument PROTO((tree, tree));
-static tree convert_template_argument PROTO ((tree, tree, tree, int,
-					      int , tree));
-static tree get_bindings_overload PROTO((tree, tree, tree));
-static int for_each_template_parm PROTO((tree, tree_fn_t, void*));
-static tree build_template_parm_index PROTO((int, int, int, tree, tree));
-static int inline_needs_template_parms PROTO((tree));
-static void push_inline_template_parms_recursive PROTO((tree, int));
-static tree retrieve_specialization PROTO((tree, tree));
-static tree register_specialization PROTO((tree, tree, tree));
-static int unregister_specialization PROTO((tree, tree));
-static tree reduce_template_parm_level PROTO((tree, tree, int));
-static tree build_template_decl PROTO((tree, tree));
-static int mark_template_parm PROTO((tree, void *));
-static tree tsubst_friend_function PROTO((tree, tree));
-static tree tsubst_friend_class PROTO((tree, tree));
-static tree get_bindings_real PROTO((tree, tree, tree, int));
-static int template_decl_level PROTO((tree));
-static tree maybe_get_template_decl_from_type_decl PROTO((tree));
-static int check_cv_quals_for_unify PROTO((int, tree, tree));
-static tree tsubst_template_arg_vector PROTO((tree, tree, int));
-static tree tsubst_template_parms PROTO((tree, tree, int));
-static void regenerate_decl_from_template PROTO((tree, tree));
-static tree most_specialized PROTO((tree, tree, tree));
-static tree most_specialized_class PROTO((tree, tree));
-static tree most_general_template PROTO((tree));
-static void set_mangled_name_for_template_decl PROTO((tree));
-static int template_class_depth_real PROTO((tree, int));
-static tree tsubst_aggr_type PROTO((tree, tree, int, tree, int));
-static tree tsubst_decl PROTO((tree, tree, tree, tree));
-static tree tsubst_arg_types PROTO((tree, tree, int, tree));
-static tree tsubst_function_type PROTO((tree, tree, int, tree));
-static void check_specialization_scope PROTO((void));
-static tree process_partial_specialization PROTO((tree));
-static void set_current_access_from_decl PROTO((tree));
-static void check_default_tmpl_args PROTO((tree, tree, int, int));
-static tree tsubst_call_declarator_parms PROTO((tree, tree, int, tree));
-static tree get_template_base_recursive PROTO((tree, tree,
-					       tree, tree, tree, int)); 
-static tree get_template_base PROTO((tree, tree, tree, tree));
-static tree try_class_unification PROTO((tree, tree, tree, tree));
-static int coerce_template_template_parms PROTO((tree, tree, int,
-						 tree, tree));
-static tree determine_specialization PROTO((tree, tree, tree *, int));
-static int template_args_equal PROTO((tree, tree));
-static void print_template_context PROTO((int));
+static int resolve_overloaded_unification (tree, tree, tree, tree,
+						 unification_kind_t, int);
+static int try_one_overload (tree, tree, tree, tree, tree,
+				   unification_kind_t, int);
+static int unify (tree, tree, tree, tree, int);
+static void add_pending_template (tree);
+static int push_tinst_level (tree);
+static tree classtype_mangled_name (tree);
+static char *mangle_class_name_for_template (char *, tree, tree);
+static tree tsubst_expr_values (tree, tree);
+static int list_eq (tree, tree);
+static tree get_class_bindings (tree, tree, tree);
+static tree coerce_template_parms (tree, tree, tree, int, int);
+static void tsubst_enum	(tree, tree, tree);
+static tree add_to_template_args (tree, tree);
+static tree add_outermost_template_args (tree, tree);
+static void maybe_adjust_types_for_deduction (unification_kind_t, tree*,
+						    tree*); 
+static int  type_unification_real (tree, tree, tree, tree,
+					 int, unification_kind_t, int);
+static void note_template_header (int);
+static tree maybe_fold_nontype_arg (tree);
+static tree convert_nontype_argument (tree, tree);
+static tree convert_template_argument (tree, tree, tree, int,
+					      int , tree);
+static tree get_bindings_overload (tree, tree, tree);
+static int for_each_template_parm (tree, tree_fn_t, void*);
+static tree build_template_parm_index (int, int, int, tree, tree);
+static int inline_needs_template_parms (tree);
+static void push_inline_template_parms_recursive (tree, int);
+static tree retrieve_specialization (tree, tree);
+static tree register_specialization (tree, tree, tree);
+static int unregister_specialization (tree, tree);
+static tree reduce_template_parm_level (tree, tree, int);
+static tree build_template_decl (tree, tree);
+static int mark_template_parm (tree, void *);
+static tree tsubst_friend_function (tree, tree);
+static tree tsubst_friend_class (tree, tree);
+static tree get_bindings_real (tree, tree, tree, int);
+static int template_decl_level (tree);
+static tree maybe_get_template_decl_from_type_decl (tree);
+static int check_cv_quals_for_unify (int, tree, tree);
+static tree tsubst_template_arg_vector (tree, tree, int);
+static tree tsubst_template_parms (tree, tree, int);
+static void regenerate_decl_from_template (tree, tree);
+static tree most_specialized (tree, tree, tree);
+static tree most_specialized_class (tree, tree);
+static tree most_general_template (tree);
+static void set_mangled_name_for_template_decl (tree);
+static int template_class_depth_real (tree, int);
+static tree tsubst_aggr_type (tree, tree, int, tree, int);
+static tree tsubst_decl (tree, tree, tree, tree);
+static tree tsubst_arg_types (tree, tree, int, tree);
+static tree tsubst_function_type (tree, tree, int, tree);
+static void check_specialization_scope (void);
+static tree process_partial_specialization (tree);
+static void set_current_access_from_decl (tree);
+static void check_default_tmpl_args (tree, tree, int, int);
+static tree tsubst_call_declarator_parms (tree, tree, int, tree);
+static tree get_template_base_recursive (tree, tree,
+					       tree, tree, tree, int); 
+static tree get_template_base (tree, tree, tree, tree);
+static tree try_class_unification (tree, tree, tree, tree);
+static int coerce_template_template_parms (tree, tree, int,
+						 tree, tree);
+static tree determine_specialization (tree, tree, tree *, int);
+static int template_args_equal (tree, tree);
+static void print_template_context (int);
 
 /* We use TREE_VECs to hold template arguments.  If there is only one
    level of template arguments, then the TREE_VEC contains the
@@ -4265,6 +4307,8 @@ int last_template_error_tick;
    working on.  If ERR, we are being called from cp_thing, so do
    the right thing for an error message.  */
 
+
+//Dave - This function changed for devstudio errors/warnings
 static void
 print_template_context (err)
      int err;
@@ -4297,13 +4341,46 @@ print_template_context (err)
 
   for (; p; p = p->next)
     {
-      fprintf (stderr, "%s:%d:   instantiated from `%s'\n", file, line,
+	  //Dave - we don't want the compiler to produce errors here if we use -fpermissive
+	  if (devstudioflag)
+	  {
+		  if (!flag_permissive)
+		  {
+			  fprintf (stderr, "%s(%d) : error :  instantiated from `%s'\n", file, line,
+				  decl_as_string (p->decl, 0));
+		  }
+		  else
+		  {
+			  fprintf (stderr, "%s(%d) : warning :  instantiated from `%s'\n", file, line,
+				  decl_as_string (p->decl, 0));
+		  }
+	  }
+	else
+		fprintf (stderr, "%s:%d:   instantiated from `%s'\n", file, line,
 	       decl_as_string (p->decl, 0));
+
+ /*     fprintf (stderr, "%s:%d:   instantiated from `%s'\n", file, line,
+	       decl_as_string (p->decl, 0));*/
       line = p->line;
       file = p->file;
     }
-  fprintf (stderr, "%s:%d:   instantiated from here\n", file, line);
+   	if (devstudioflag)
+	{
+		if (!flag_permissive)
+		{
+			fprintf (stderr, "%s(%d) : error :  instantiated from here\n", file, line);
+		}
+		else
+		{
+			fprintf (stderr, "%s(%d) : warning :  instantiated from here\n", file, line);
+		}
+	}
+	else
+		fprintf (stderr, "%s:%d:   instantiated from here\n", file, line);
+
+//  fprintf (stderr, "%s:%d:   instantiated from here\n", file, line);
 }
+//End Dave.
 
 /* Called from cp_thing to print the template context for an error.  */
 
@@ -4886,8 +4963,9 @@ instantiate_class_template (type)
   TYPE_PACKED (type) = TYPE_PACKED (pattern);
   TYPE_ALIGN (type) = TYPE_ALIGN (pattern);
   TYPE_FOR_JAVA (type) = TYPE_FOR_JAVA (pattern); /* For libjava's JArray<T> */
-  if (ANON_UNION_TYPE_P (pattern))
-    SET_ANON_UNION_TYPE_P (type);
+  //SN-Dave anon
+  if (ANON_AGGR_TYPE_P (pattern))
+    SET_ANON_AGGR_TYPE_P (type);
 
   /* We must copy the arguments to the permanent obstack since
      during the tsubst'ing below they may wind up in the

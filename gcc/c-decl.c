@@ -18,6 +18,94 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-decl.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 14:12 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-decl.c $
+ * 
+ * *****************  Version 15  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * byte bool switch
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 18/12/02   Time: 16:38
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Force link once switch
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 3/10/02    Time: 14:54
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * No alias fix
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 3/05/02    Time: 12:08
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Migrated opt-dwarf back from GCC 3
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 7  *****************
+ * User: Dave         Date: 29/08/01   Time: 12:37
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 6  *****************
+ * User: Dave         Date: 20/08/01   Time: 10:30
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 3/07/01    Time: 10:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added __sync instrinsic
+ * 
+ * *****************  Version 4  *****************
+ * User: Dave         Date: 11/05/01   Time: 10:59
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 10/05/01   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mods
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 17:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added address attribute support for fixed location globals
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Process declarations and symbol lookup for C front end.
    Also constructs types; the standard scalar types at initialization,
@@ -139,6 +227,10 @@ tree unsigned_wchar_type_node;
 tree float_type_node;
 tree double_type_node;
 tree long_double_type_node;
+
+// SN-Phil: PS mods
+tree signed_PS_type_node ;
+tree sn_ps_type_node ;
 
 tree complex_integer_type_node;
 tree complex_float_type_node;
@@ -423,20 +515,20 @@ tree static_ctors, static_dtors;
 
 /* Forward declarations.  */
 
-static struct binding_level * make_binding_level	PROTO((void));
-static void clear_limbo_values		PROTO((tree));
-static int duplicate_decls		PROTO((tree, tree, int));
-static int redeclaration_error_message	PROTO((tree, tree));
-static void storedecls			PROTO((tree));
-static void storetags			PROTO((tree));
-static tree lookup_tag			PROTO((enum tree_code, tree,
-					       struct binding_level *, int));
-static tree lookup_tag_reverse		PROTO((tree));
-static tree grokdeclarator		PROTO((tree, tree, enum decl_context,
-					       int));
-static tree grokparms			PROTO((tree, int));
-static int field_decl_cmp		PROTO((const GENERIC_PTR, const GENERIC_PTR));
-static void layout_array_type		PROTO((tree));
+static struct binding_level * make_binding_level	(void);
+static void clear_limbo_values		(tree);
+static int duplicate_decls		(tree, tree, int);
+static int redeclaration_error_message	(tree, tree);
+static void storedecls			(tree);
+static void storetags			(tree);
+static tree lookup_tag			(enum tree_code, tree,
+					       struct binding_level *, int);
+static tree lookup_tag_reverse		(tree);
+static tree grokdeclarator		(tree, tree, enum decl_context,
+					       int);
+static tree grokparms			(tree, int);
+static int field_decl_cmp		(const GENERIC_PTR, const GENERIC_PTR);
+static void layout_array_type		(tree);
 
 /* C-specific option variables.  */
 
@@ -724,6 +816,27 @@ c_decode_option (argc, argv)
     flag_short_enums = 1;
   else if (!strcmp (p, "-fno-short-enums"))
     flag_short_enums = 0;
+// SN-Phil: short wchar mod
+  else if (!strcmp (p, "-fshort-wchar"))
+    flag_short_wchar = 1;
+  else if (!strcmp (p, "-fno-short-wchar"))
+    flag_short_wchar = 0;
+// SN-Phil: opt dwarf
+  else if (!strcmp (p, "-fopt-dwarf"))
+    opt_dwarf = 1;
+  else if (!strcmp (p, "-fno-opt-dwarf"))
+    opt_dwarf = 0;
+// SN-Phil: force link_once
+  else if (!strcmp (p, "-fforce-link-once"))
+    flag_force_link_once = 1;
+  else if (!strcmp (p, "-fno-force-link-once"))
+    flag_force_link_once = 0;
+// SN-Phil: byte bools
+  else if (!strcmp (p, "-fbyte-bool"))
+    byte_bools = 1;
+  else if (!strcmp (p, "-fno-byte-bool"))
+    byte_bools = 0;
+
   else if (!strcmp (p, "-fcond-mismatch"))
     flag_cond_mismatch = 1;
   else if (!strcmp (p, "-fno-cond-mismatch"))
@@ -820,6 +933,12 @@ c_decode_option (argc, argv)
     warn_conversion = 1;
   else if (!strcmp (p, "-Wno-conversion"))
     warn_conversion = 0;
+// SN-Phil: warn promotion of doubles
+  else if (!strcmp (p, "-Wpromote-doubles"))
+    warn_double_promotion = 1;
+  else if (!strcmp (p, "-Wno-promote-doubles"))
+    warn_double_promotion = 0;
+
   else if (!strcmp (p, "-Wparentheses"))
     warn_parentheses = 1;
   else if (!strcmp (p, "-Wno-parentheses"))
@@ -2002,6 +2121,14 @@ duplicate_decls (newdecl, olddecl, different_binding_level)
       if (DECL_SECTION_NAME (newdecl) == NULL_TREE)
 	DECL_SECTION_NAME (newdecl) = DECL_SECTION_NAME (olddecl);
 
+// SN-Phil: ADDR ATTR MODS
+      /* Merge the address attribute. */
+      if (DECL_ADDR_ATTR (newdecl) == NULL_TREE)
+	      DECL_ADDR_ATTR (newdecl) = DECL_ADDR_ATTR (olddecl);
+// SN-Phil: NOALIAS MODS
+      // merge the noalias attribute
+      DECL_NOALIAS(newdecl) |= DECL_NOALIAS(olddecl) ;
+
       if (TREE_CODE (newdecl) == FUNCTION_DECL)
 	{
 	  DECL_STATIC_CONSTRUCTOR(newdecl) |= DECL_STATIC_CONSTRUCTOR(olddecl);
@@ -3010,6 +3137,89 @@ lookup_name_current_level (name)
   return t;
 }
 
+// SN-Phil: PS MODS
+/* Finish processing a builtin type TYPE.  It's name is NAME,
+   its fields are in the array FIELDS.  LEN is the number of elements
+   in FIELDS minus one, or put another way, it is the maximum subscript
+   used in FIELDS.
+
+   It is given the same alignment as ALIGN_TYPE.  */
+
+void
+finish_builtin_type (type, name, fields, len, align_type)
+     tree type;
+     const char *name;
+     tree fields[];
+     int len;
+     tree align_type;
+{
+  register int i;
+
+  TYPE_FIELDS (type) = fields[0];
+  for (i = 0; i < len; i++)
+    {
+      layout_type (TREE_TYPE (fields[i]));
+      DECL_FIELD_CONTEXT (fields[i]) = type;
+      TREE_CHAIN (fields[i]) = fields[i+1];
+    }
+  DECL_FIELD_CONTEXT (fields[i]) = type;
+  TYPE_ALIGN (type) = TYPE_ALIGN (align_type);
+  layout_type (type);
+#if 0 /* not yet, should get fixed properly later */
+  TYPE_NAME (type) = make_type_decl (get_identifier (name), type);
+#else
+  TYPE_NAME (type) = build_decl (TYPE_DECL, get_identifier (name), type);
+#endif
+  TYPE_STUB_DECL (type) = TYPE_NAME (type);
+  layout_decl (TYPE_NAME (type), 0);
+}
+
+tree build_ps_type ()
+// for ease of use, we declare this builtin type as follows:
+//
+// struct SN_PS_flt
+// {
+//   float hi, lo ;
+// } ;
+// union SN_PS_type 
+// {
+//   void ps __attribute__ ((MODE(PS))) ;
+//   SN_PS_flt flt ;
+// } ;
+{
+  tree u;
+  tree fields[2];     // union fields
+  tree t;           
+  tree rfields[2] ;   // record fields
+  tree name ;
+  tree type [1] ;
+
+  type[0] = make_node(REAL_TYPE) ;
+  TYPE_MODE(type[0]) = PSmode ; 
+  TYPE_PRECISION (type[0]) = DOUBLE_TYPE_SIZE;
+  layout_type(type[0]) ;
+  TYPE_MODE(type[0]) = PSmode ; // layout type reset it to float
+
+  u = make_node (UNION_TYPE);
+  name = get_identifier ("ps");
+  fields[0] = build_decl (FIELD_DECL, name, type[0]);
+
+  t = make_node (RECORD_TYPE);
+  name = get_identifier ("hi");
+  rfields[0] = build_decl (FIELD_DECL,name,float_type_node);
+  name = get_identifier ("lo");
+  rfields[1] = build_decl (FIELD_DECL,name,float_type_node);
+  finish_builtin_type (t, "SN_PS_flt", rfields, 1, float_type_node);
+  pushdecl (build_decl (TYPE_DECL, get_identifier ("SN_PS_flt"), t));
+
+  name = get_identifier ("flt");
+  fields[1] = build_decl (FIELD_DECL, name,t);
+
+  finish_builtin_type (u, "SN_PS_type", fields, 1, type[0]);
+
+  return u ;
+} ;
+// SN-Phil: PS MODS
 /* Create the predefined scalar types of C,
    and some nodes representing standard constants (0, 1, (void *) 0).
    Initialize the global binding level.
@@ -3158,6 +3368,21 @@ init_decl_processing ()
 			long_double_type_node));
   layout_type (long_double_type_node);
 
+// SN-Phil: PS mods NB. must be called after float_type_node created above
+  // create primitive ps type
+  signed_PS_type_node = make_node(REAL_TYPE) ;
+  TYPE_MODE(signed_PS_type_node) = PSmode ; 
+  TYPE_PRECISION (signed_PS_type_node) = DOUBLE_TYPE_SIZE;
+  layout_type(signed_PS_type_node) ;
+  TYPE_MODE(signed_PS_type_node) = PSmode ; // layout type reset it to float
+  pushdecl (build_decl (TYPE_DECL, get_identifier ("__ps_t"), signed_PS_type_node));
+  if (TARGET_PS_FLOAT)
+  {
+    // create compound ps type
+    sn_ps_type_node = build_ps_type() ;
+    pushdecl (build_decl (TYPE_DECL, get_identifier ("SN_PS_type"), sn_ps_type_node));
+  } ;
+
   complex_integer_type_node = make_node (COMPLEX_TYPE);
   pushdecl (build_decl (TYPE_DECL, get_identifier ("complex int"),
 			complex_integer_type_node));
@@ -3182,8 +3407,13 @@ init_decl_processing ()
   TREE_TYPE (complex_long_double_type_node) = long_double_type_node;
   layout_type (complex_long_double_type_node);
 
-  wchar_type_node
-    = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (get_identifier (WCHAR_TYPE)));
+  // SN-Phil: short wchar mod
+//  wchar_type_node
+//    = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (get_identifier (flag_short_wchar ? "short unsigned int" : WCHAR_TYPE)));
+  wchar_type_node = get_identifier (flag_short_wchar
+				    ? "short unsigned int"
+				    : WCHAR_TYPE);
+  wchar_type_node = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (wchar_type_node));
   wchar_type_size = TYPE_PRECISION (wchar_type_node);
   signed_wchar_type_node = signed_type (wchar_type_node);
   unsigned_wchar_type_node = unsigned_type (wchar_type_node);
@@ -3525,6 +3755,9 @@ init_decl_processing ()
 		    build_function_type (void_type_node, endlink),
 		    BUILT_IN_TRAP, NULL_PTR);
 
+  // SN-Phil: NGC builtins
+  builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
+
   /* In an ANSI C program, it is okay to supply built-in meanings
      for these functions, since applications cannot validly use them
      with any other meaning.
@@ -3588,6 +3821,9 @@ init_decl_processing ()
   builtin_function ("__builtin_getman", double_ftype_double, BUILT_IN_GETMAN,
 		    NULL_PTR);
 #endif
+
+  // SN-Phil: SNAPS
+  c_common_nodes_and_builtins ();
 
   pedantic_lvalues = pedantic;
 
@@ -6044,6 +6280,8 @@ finish_struct (t, fieldlist, attributes)
 
   TYPE_FIELDS (t) = fieldlist;
 
+  //Dave - 
+#if 0
   /* If there are lots of fields, sort so we can look through them fast.
      We arbitrarily consider 16 or more elts to be "a lot".  */
   {
@@ -6080,6 +6318,7 @@ finish_struct (t, fieldlist, attributes)
 	qsort (field_array, len, sizeof (tree), field_decl_cmp);
       }
   }
+#endif
 
   for (x = TYPE_MAIN_VARIANT (t); x; x = TYPE_NEXT_VARIANT (x))
     {
@@ -6533,9 +6772,11 @@ start_function (declspecs, declarator, prefix_attributes, attributes, nested)
       tree args;
       int argct = 0;
 
-      if (TYPE_MAIN_VARIANT (TREE_TYPE (TREE_TYPE (decl1)))
+	  //Dave - Since gamecube doesn't return from main, this warning is irrelevant, and irritating!
+
+      /*if (TYPE_MAIN_VARIANT (TREE_TYPE (TREE_TYPE (decl1)))
 	   != integer_type_node)
-	pedwarn_with_decl (decl1, "return type of `%s' is not `int'");
+	pedwarn_with_decl (decl1, "return type of `%s' is not `int'");*/
 
       for (args = TYPE_ARG_TYPES (TREE_TYPE (decl1)); args;
 	   args = TREE_CHAIN (args))
@@ -7246,8 +7487,9 @@ finish_function (nested)
 	{
 	  /* If warn_main is 1 (-Wmain) or 2 (-Wall), we have already warned.
 	     If warn_main is -1 (-Wno-main) we don't want to be warned. */
-	  if (! warn_main)
-	    pedwarn_with_decl (fndecl, "return type of `%s' is not `int'");
+// Dave - Why is GNU so crap ????  Remove this once AGAIN, dammit!!
+//	  if (! warn_main)
+//	    pedwarn_with_decl (fndecl, "return type of `%s' is not `int'");
 	}
       else
 	{

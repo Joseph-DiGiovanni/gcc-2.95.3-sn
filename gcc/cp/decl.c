@@ -19,6 +19,86 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/decl.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/02/03 14:12 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: decl.c $
+ * 
+ * *****************  Version 13  *****************
+ * User: Phil         Date: 3/02/03    Time: 14:12
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * byte bool switch
+ * 
+ * *****************  Version 12  *****************
+ * User: Phil         Date: 26/09/02   Time: 15:15
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Add noalias support for function prototypes
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 7/06/02    Time: 15:27
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * PS mods
+ * Only catch exceptions in non-debug mode
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 13/05/02   Time: 16:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * SNAPS migrated back from GCC3.0.4
+ * 
+ * *****************  Version 9  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 8  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 7  *****************
+ * User: Phil         Date: 7/11/01    Time: 14:49
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Fixed wrong macro name in anon patch
+ * 
+ * *****************  Version 6  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 5  *****************
+ * User: Dave         Date: 6/11/01    Time: 18:54
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Dave - anon structure support
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 3/07/01    Time: 10:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Added __sync instrinsic
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 12/06/01   Time: 14:15
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 10/05/01   Time: 14:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Process declarations and symbol lookup for C front end.
    Also constructs types; the standard scalar types at initialization,
@@ -105,12 +185,10 @@ static struct stack_level *decl_stack;
 #define LONG_DOUBLE_TYPE_SIZE (BITS_PER_WORD * 2)
 #endif
 
+// SN-Phil: byte bools mod
+extern int byte_bools ;     // from toplev, -fbyte-bool
 #ifndef BOOL_TYPE_SIZE
-#ifdef SLOW_BYTE_ACCESS
-#define BOOL_TYPE_SIZE ((SLOW_BYTE_ACCESS) ? (POINTER_SIZE) : (CHAR_TYPE_SIZE))
-#else
-#define BOOL_TYPE_SIZE CHAR_TYPE_SIZE
-#endif
+#define BOOL_TYPE_SIZE ((byte_bools) ? (CHAR_TYPE_SIZE) : (POINTER_SIZE))
 #endif
 
 /* We let tm.h override the types used here, to handle trivial differences
@@ -131,67 +209,67 @@ static struct stack_level *decl_stack;
 #define WCHAR_TYPE "int"
 #endif
 
-static tree grokparms				PROTO((tree, int));
-static tree lookup_nested_type			PROTO((tree, tree));
-static const char *redeclaration_error_message	PROTO((tree, tree));
+static tree grokparms				(tree, int);
+static tree lookup_nested_type			(tree, tree);
+static const char *redeclaration_error_message	(tree, tree);
 
-static struct stack_level *push_decl_level PROTO((struct stack_level *,
-						  struct obstack *));
-static void push_binding_level PROTO((struct binding_level *, int,
-				      int));
-static void pop_binding_level PROTO((void));
-static void suspend_binding_level PROTO((void));
-static void resume_binding_level PROTO((struct binding_level *));
-static struct binding_level *make_binding_level PROTO((void));
-static void declare_namespace_level PROTO((void));
-static void signal_catch PROTO((int)) ATTRIBUTE_NORETURN;
-static void storedecls PROTO((tree));
-static void require_complete_types_for_parms PROTO((tree));
-static void push_overloaded_decl_1 PROTO((tree));
-static int ambi_op_p PROTO((tree));
-static int unary_op_p PROTO((tree));
-static tree store_bindings PROTO((tree, tree));
-static tree lookup_tag_reverse PROTO((tree, tree));
-static tree obscure_complex_init PROTO((tree, tree));
-static tree maybe_build_cleanup_1 PROTO((tree, tree));
-static tree lookup_name_real PROTO((tree, int, int, int));
-static void warn_extern_redeclared_static PROTO((tree, tree));
-static void grok_reference_init PROTO((tree, tree, tree));
-static tree grokfndecl PROTO((tree, tree, tree, tree, int,
+static struct stack_level *push_decl_level (struct stack_level *,
+						  struct obstack *);
+static void push_binding_level (struct binding_level *, int,
+				      int);
+static void pop_binding_level (void);
+static void suspend_binding_level (void);
+static void resume_binding_level (struct binding_level *);
+static struct binding_level *make_binding_level (void);
+static void declare_namespace_level (void);
+static void signal_catch (int) ATTRIBUTE_NORETURN;
+static void storedecls (tree);
+static void require_complete_types_for_parms (tree);
+static void push_overloaded_decl_1 (tree);
+static int ambi_op_p (tree);
+static int unary_op_p (tree);
+static tree store_bindings (tree, tree);
+static tree lookup_tag_reverse (tree, tree);
+static tree obscure_complex_init (tree, tree);
+static tree maybe_build_cleanup_1 (tree, tree);
+static tree lookup_name_real (tree, int, int, int);
+static void warn_extern_redeclared_static (tree, tree);
+static void grok_reference_init (tree, tree, tree);
+static tree grokfndecl (tree, tree, tree, tree, int,
 			      enum overload_flags, tree,
-			      tree, int, int, int, int, int, int, tree));
-static tree grokvardecl PROTO((tree, tree, RID_BIT_TYPE *, int, int, tree));
-static tree lookup_tag PROTO((enum tree_code, tree,
-			      struct binding_level *, int));
+			      tree, int, int, int, int, int, int, tree);
+static tree grokvardecl (tree, tree, RID_BIT_TYPE *, int, int, tree);
+static tree lookup_tag (enum tree_code, tree,
+			      struct binding_level *, int);
 static void set_identifier_type_value_with_scope
-	PROTO((tree, tree, struct binding_level *));
-static void record_builtin_type PROTO((enum rid, const char *, tree));
-static void record_unknown_type PROTO((tree, const char *));
-static int member_function_or_else PROTO((tree, tree, const char *));
-static void bad_specifiers PROTO((tree, const char *, int, int, int, int,
-				  int));
-static void lang_print_error_function PROTO((char *));
-static tree maybe_process_template_type_declaration PROTO((tree, int, struct binding_level*));
-static void check_for_uninitialized_const_var PROTO((tree));
-static unsigned long typename_hash PROTO((hash_table_key));
-static boolean typename_compare PROTO((hash_table_key, hash_table_key));
-static void push_binding PROTO((tree, tree, struct binding_level*));
-static int add_binding PROTO((tree, tree));
-static void pop_binding PROTO((tree, tree));
-static tree local_variable_p PROTO((tree));
-static tree find_binding PROTO((tree, tree));
-static tree select_decl PROTO((tree, int));
-static tree unqualified_namespace_lookup PROTO((tree, int));
-static int lookup_flags PROTO((int, int));
-static tree qualify_lookup PROTO((tree, int));
-static tree record_builtin_java_type PROTO((const char *, int));
-static const char *tag_name PROTO((enum tag_types code));
-static void find_class_binding_level PROTO((void));
-static struct binding_level *innermost_nonclass_level PROTO((void));
-static tree poplevel_class PROTO((void));
-static void warn_about_implicit_typename_lookup PROTO((tree, tree));
-static int walk_namespaces_r PROTO((tree, walk_namespaces_fn, void *));
-static int walk_globals_r PROTO((tree, void *));
+	(tree, tree, struct binding_level *);
+static void record_builtin_type (enum rid, const char *, tree);
+static void record_unknown_type (tree, const char *);
+static int member_function_or_else (tree, tree, const char *);
+static void bad_specifiers (tree, const char *, int, int, int, int,
+				  int);
+static void lang_print_error_function (char *);
+static tree maybe_process_template_type_declaration (tree, int, struct binding_level*);
+static void check_for_uninitialized_const_var (tree);
+static unsigned long typename_hash (hash_table_key);
+static boolean typename_compare (hash_table_key, hash_table_key);
+static void push_binding (tree, tree, struct binding_level*);
+static int add_binding (tree, tree);
+static void pop_binding (tree, tree);
+static tree local_variable_p (tree);
+static tree find_binding (tree, tree);
+static tree select_decl (tree, int);
+static tree unqualified_namespace_lookup (tree, int);
+static int lookup_flags (int, int);
+static tree qualify_lookup (tree, int);
+static tree record_builtin_java_type (const char *, int);
+static const char *tag_name (enum tag_types code);
+static void find_class_binding_level (void);
+static struct binding_level *innermost_nonclass_level (void);
+static tree poplevel_class (void);
+static void warn_about_implicit_typename_lookup (tree, tree);
+static int walk_namespaces_r (tree, walk_namespaces_fn, void *);
+static int walk_globals_r (tree, void *);
 
 #if defined (DEBUG_CP_BINDING_LEVELS)
 static void indent PROTO((void));
@@ -234,6 +312,11 @@ tree wchar_decl_node;
 tree float_type_node;
 tree double_type_node;
 tree long_double_type_node;
+
+// SN-Phil: PS mods
+tree signed_PS_type_node ;
+tree sn_ps_type_node ;
+
 
 tree complex_integer_type_node;
 tree complex_float_type_node;
@@ -3600,6 +3683,9 @@ duplicate_decls (newdecl, olddecl)
   if (! DECL_EXTERNAL (olddecl))
     DECL_EXTERNAL (newdecl) = 0;
   
+  // SN-Phil: NOALIAS MODS
+  DECL_NOALIAS(newdecl) |= DECL_NOALIAS(olddecl) ;
+
   if (DECL_LANG_SPECIFIC (newdecl) && DECL_LANG_SPECIFIC (olddecl))
     {
       DECL_INTERFACE_KNOWN (newdecl) |= DECL_INTERFACE_KNOWN (olddecl);
@@ -4343,7 +4429,9 @@ pushdecl_class_level (x)
       if (TREE_CODE (x) == TYPE_DECL)
 	set_identifier_type_value (name, TREE_TYPE (x));
     }
-  else if (ANON_UNION_TYPE_P (TREE_TYPE (x)))
+  else 
+    // SN-Phil: fixed anon patch
+    if (ANON_AGGR_TYPE_P (TREE_TYPE (x)))
     {
       tree f;
 
@@ -6192,6 +6280,56 @@ auto_function (name, type, code)
 					      0)));
 }
 
+// SN-Phil: PS MODS
+tree build_ps_type ()
+// for ease of use, we declare this builtin type as follows:
+//
+// struct SN_PS_flt
+// {
+//   float hi, lo ;
+// } ;
+// union SN_PS_type 
+// {
+//   void ps __attribute__ ((MODE(PS))) ;
+//   SN_PS_flt flt ;
+// } ;
+{
+  tree u;
+  tree fields[2];     // union fields
+  tree t;           
+  tree rfields[2] ;   // record fields
+  tree name ;
+  tree type [1] ;
+
+  type[0] = make_node(REAL_TYPE) ;
+  TYPE_MODE(type[0]) = PSmode ; 
+  TYPE_PRECISION (type[0]) = DOUBLE_TYPE_SIZE;
+  layout_type(type[0]) ;
+  TYPE_MODE(type[0]) = PSmode ; // layout type reset it to float
+
+  u = make_lang_type (UNION_TYPE);
+  SET_IS_AGGR_TYPE (u, 0);
+  name = get_identifier ("ps");
+  fields[0] = build_lang_field_decl (FIELD_DECL, name, type[0]);
+
+  t = make_lang_type (RECORD_TYPE);
+  SET_IS_AGGR_TYPE (t, 0);
+  name = get_identifier ("hi");
+  rfields[0] = build_lang_field_decl (FIELD_DECL,name,float_type_node);
+  name = get_identifier ("lo");
+  rfields[1] = build_lang_field_decl (FIELD_DECL,name,float_type_node);
+  finish_builtin_type (t, "SN_PS_flt", rfields, 1, float_type_node);
+  pushdecl (build_decl (TYPE_DECL, get_identifier ("SN_PS_flt"), t));
+
+  name = get_identifier ("flt");
+  fields[1] = build_lang_field_decl (FIELD_DECL, name,t);
+
+  finish_builtin_type (u, "SN_PS_type", fields, 1, type[0]);
+
+  return u ;
+} ;
+// SN-Phil: PS MODS
+
 /* Create the predefined scalar types of C,
    and some nodes representing standard constants (0, 1, (void *)0).
    Initialize the global binding level.
@@ -6246,8 +6384,10 @@ init_decl_processing ()
   /* Because most segmentation signals can be traced back into user
      code, catch them and at least give the user a chance of working
      around compiler bugs.  */
+// SN-Phil: debug mode
+#ifndef _DEBUG
   signal (SIGSEGV, signal_catch);
-
+#endif
   /* We will also catch aborts in the back-end through signal_catch and
      give the user a chance to see where the error might be, and to defeat
      aborts in the back-end when there have been errors previously in their
@@ -6398,6 +6538,22 @@ init_decl_processing ()
   record_builtin_type (RID_MAX, "long double", long_double_type_node);
   layout_type (long_double_type_node);
 
+// SN-Phil: PS mods NB. must be called after float_type_node created above
+  // create primitive ps type
+  signed_PS_type_node = make_node(REAL_TYPE) ;
+  TYPE_MODE(signed_PS_type_node) = PSmode ; 
+  TYPE_PRECISION (signed_PS_type_node) = DOUBLE_TYPE_SIZE;
+  layout_type(signed_PS_type_node) ;
+  TYPE_MODE(signed_PS_type_node) = PSmode ; // layout type reset it to float
+  pushdecl (build_decl (TYPE_DECL, get_identifier ("__ps_t"), signed_PS_type_node));
+  // SN-Phil: removed ala GCC 3 as its in a header now
+//  if (TARGET_PS_FLOAT)
+//  {
+//    // create compound ps type
+//    sn_ps_type_node = build_ps_type() ;
+//    pushdecl (build_decl (TYPE_DECL, get_identifier ("SN_PS_type"), sn_ps_type_node));
+//  } ;
+  
   complex_integer_type_node = make_node (COMPLEX_TYPE);
   pushdecl (build_decl (TYPE_DECL, get_identifier ("complex int"),
 			complex_integer_type_node));
@@ -6699,6 +6855,9 @@ init_decl_processing ()
   builtin_function ("__builtin_cosl", ldouble_ftype_ldouble, 
 		    BUILT_IN_COS, "cosl");
 
+  // SN-Phil: NGC builtins
+  builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
+
   if (!flag_no_builtin)
     {
       builtin_function ("abs", int_ftype_int, BUILT_IN_ABS, NULL_PTR);
@@ -6784,8 +6943,13 @@ init_decl_processing ()
   record_builtin_type (RID_MAX, 0, opaque_type_node);
 
   /* This is special for C++ so functions can be overloaded.  */
-  wchar_type_node
-    = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (get_identifier (WCHAR_TYPE)));
+  // SN-Phil: short wchar mod
+//  wchar_type_node
+//    = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (get_identifier (flag_short_wchar ? "short unsigned int" : WCHAR_TYPE)));
+  wchar_type_node = get_identifier (flag_short_wchar
+				    ? "short unsigned int"
+				    : WCHAR_TYPE);
+  wchar_type_node = TREE_TYPE (IDENTIFIER_GLOBAL_VALUE (wchar_type_node));
   wchar_type_size = TYPE_PRECISION (wchar_type_node);
   signed_wchar_type_node = make_signed_type (wchar_type_size);
   unsigned_wchar_type_node = make_unsigned_type (wchar_type_size);
@@ -6938,6 +7102,9 @@ init_decl_processing ()
   if (! supports_one_only ())
     flag_weak = 0;
 
+  // SN-Phil: SNAPS
+  c_common_nodes_and_builtins ();
+
   /* Create the global bindings for __FUNCTION__ and __PRETTY_FUNCTION__.  */
   declare_function_name ();
 
@@ -6948,7 +7115,7 @@ init_decl_processing ()
   using_eh_for_cleanups ();
 
   print_error_function = lang_print_error_function;
-  lang_get_alias_set = &c_get_alias_set;
+  lang_get_alias_set = c_get_alias_set;
   valid_lang_attribute = cp_valid_lang_attribute;
 
   /* Maintain consistency.  Perhaps we should just complain if they
@@ -7005,7 +7172,67 @@ define_function (name, type, function_code, pfn, library_name)
     }
   return decl;
 }
-
+
+/* When we call finish_struct for an anonymous union, we create
+   default copy constructors and such.  But, an anonymous union
+   shouldn't have such things; this function undoes the damage to the
+   anonymous union type T.
+
+   (The reason that we create the synthesized methods is that we don't
+   distinguish `union { int i; }' from `typedef union { int i; } U'.
+   The first is an anonymous union; the second is just an ordinary
+   union type.)  */
+
+void
+fixup_anonymous_aggr (t)
+       tree t;
+  {
+   tree probe;
+   int once = 0;
+  
+   for (probe = TYPE_METHODS (t); probe; probe = TREE_CHAIN (probe))
+     if (! DECL_ARTIFICIAL (probe))
+       {
+         if (!once)
+           error ("an anonymous union cannot have function members");
+         once = 1;
+         cp_error_at ("  %#D", probe);
+       }
+}
+  
+#if 0
+void
+fixup_anonymous_aggr (t)
+     tree t;
+{
+  tree *q;
+
+  /* Wipe out memory of synthesized methods */
+  TYPE_HAS_CONSTRUCTOR (t) = 0;
+  TYPE_HAS_DEFAULT_CONSTRUCTOR (t) = 0;
+  TYPE_HAS_INIT_REF (t) = 0;
+  TYPE_HAS_CONST_INIT_REF (t) = 0;
+  TYPE_HAS_ASSIGN_REF (t) = 0;
+  TYPE_HAS_CONST_ASSIGN_REF (t) = 0;
+
+  /* Splice the implicitly generated functions out of the TYPE_METHODS
+     list.  */
+  q = &TYPE_METHODS (t);
+  while (*q)
+    {
+      if (DECL_ARTIFICIAL (*q))
+	*q = TREE_CHAIN (*q);
+      else
+	q = &TREE_CHAIN (*q);
+    }
+
+  /* ANSI C++ June 5 1992 WP 9.5.3.  Anonymous unions may not have
+     function members.  */
+  if (TYPE_METHODS (t))
+    error ("an anonymous union cannot have function members");
+}
+#endif
+
 /* When we call finish_struct for an anonymous union, we create
    default copy constructors and such.  But, an anonymous union
    shouldn't have such things; this function undoes the damage to the
@@ -7104,12 +7331,16 @@ check_tag_decl (declspecs)
   /* Check for an anonymous union.  We're careful
      accessing TYPE_IDENTIFIER because some built-in types, like
      pointer-to-member types, do not have TYPE_NAME.  */
-  else if (t && TREE_CODE (t) == UNION_TYPE
+  //SN-Dave anon
+  else if (t && IS_AGGR_TYPE_CODE (TREE_CODE (t))
 	   && TYPE_NAME (t)
 	   && ANON_AGGRNAME_P (TYPE_IDENTIFIER (t)))
     {
       /* Anonymous unions are objects, so they can have specifiers.  */;
-      SET_ANON_UNION_TYPE_P (t);
+      SET_ANON_AGGR_TYPE_P (t);
+
+      if (TREE_CODE (t) != UNION_TYPE && pedantic && ! in_system_header)
+		  pedwarn ("ISO C++ prohibits anonymous structs");
     }
 
   else if (ob_modifier)
@@ -7155,9 +7386,10 @@ shadow_tag (declspecs)
      union { ... } ;
      because there is no declarator after the union, the parser
      sends that declaration here.  */
-  if (t && ANON_UNION_TYPE_P (t))
+  //SN-Dave anon
+  if (t && ANON_AGGR_TYPE_P (t))
     {
-      fixup_anonymous_union (t);
+      fixup_anonymous_aggr (t);
 
       if (TYPE_FIELDS (t))
 	{
@@ -10087,7 +10319,9 @@ grokdeclarator (declarator, declspecs, decl_context, initialized, attrlist)
   /* Static anonymous unions are dealt with here.  */
   if (staticp && decl_context == TYPENAME
       && TREE_CODE (declspecs) == TREE_LIST
-      && ANON_UNION_TYPE_P (TREE_VALUE (declspecs)))
+	  //SN-Dave anon
+      //&& ANON_UNION_TYPE_P (TREE_VALUE (declspecs)))
+	  && ANON_AGGR_TYPE_P (TREE_VALUE (declspecs)))
     decl_context = FIELD;
 
   /* Give error if `const,' `volatile,' `inline,' `friend,' or `virtual'
@@ -13384,17 +13618,22 @@ start_function (declspecs, declarator, attrs, pre_parsed_p)
 
       if (TREE_CODE (fntype) == METHOD_TYPE)
 	ctype = TYPE_METHOD_BASETYPE (fntype);
+
+#if 0
+	  //SN-Dave - hacked out to stop all that whingy complaining.
       else if (DECL_MAIN_P (decl1))
 	{
 	  /* If this doesn't return integer_type, complain.  */
 	  if (TREE_TYPE (TREE_TYPE (decl1)) != integer_type_node)
 	    {
-	      if (pedantic || warn_return_type)
-		pedwarn ("return type for `main' changed to `int'");
+	      //if (pedantic || warn_return_type)
+		//pedwarn ("return type for `main' changed to `int'");
 	      TREE_TYPE (decl1) = fntype = default_function_type;
 	    }
 	}
-    }
+#endif
+
+  }
 
   /* Warn if function was previously implicitly declared
      (but not if we warned then).  */

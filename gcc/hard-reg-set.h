@@ -18,6 +18,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/hard-reg-set.h $
+ *
+ *  Last Modified 
+ *  $Date: 16/05/01 16:30 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: hard-reg-set.h $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 16/05/01   Time: 16:30
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed no longer needed ps hard reg set.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 15/05/01   Time: 15:22
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * PS mods
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* Define the type of a set of hard registers.  */
 
@@ -406,7 +437,7 @@ extern char call_used_regs[FIRST_PSEUDO_REGISTER];
 /* The same info as a HARD_REG_SET.  */
 
 extern HARD_REG_SET call_used_reg_set;
-  
+
 /* Registers that we don't want to caller save.  */
 extern HARD_REG_SET losing_caller_save_reg_set;
 

@@ -19,6 +19,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/lex.c $
+ *
+ *  Last Modified 
+ *  $Date: 23/08/02 16:42 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: lex.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file is the lexical analyzer for GNU C++.  */
 
@@ -50,41 +86,45 @@ Boston, MA 02111-1307, USA.  */
 #define DIR_SEPARATOR '/'
 #endif
 
+// SN-Phil: default single floats
+extern int flag_default_single_float;
+
+
 extern struct obstack permanent_obstack;
 extern struct obstack *current_obstack, *saveable_obstack;
 
 extern void yyprint PROTO((FILE *, int, YYSTYPE));
 
-static tree get_time_identifier PROTO((const char *));
-static int check_newline PROTO((void));
-static int skip_white_space PROTO((int));
-static void finish_defarg PROTO((void));
-static int my_get_run_time PROTO((void));
-static int get_last_nonwhite_on_line PROTO((void));
-static int interface_strcmp PROTO((const char *));
-static int readescape PROTO((int *));
-static char *extend_token_buffer PROTO((const char *));
-static void consume_string PROTO((struct obstack *, int));
-static int set_typedecl_interface_info PROTO((tree *, void *));
-static void feed_defarg PROTO((tree, tree));
-static int set_vardecl_interface_info PROTO((tree *, void *));
-static void store_pending_inline PROTO((tree, struct pending_inline *));
-static void reinit_parse_for_expr PROTO((struct obstack *));
-static int *init_cpp_parse PROTO((void));
-static int handle_cp_pragma PROTO((const char *));
+static tree get_time_identifier (const char *);
+static int check_newline (void);
+static int skip_white_space (int);
+static void finish_defarg (void);
+static int my_get_run_time (void);
+static int get_last_nonwhite_on_line (void);
+static int interface_strcmp (const char *);
+static int readescape (int *);
+static char *extend_token_buffer (const char *);
+static void consume_string (struct obstack *, int);
+static int set_typedecl_interface_info (tree *, void *);
+static void feed_defarg (tree, tree);
+static int set_vardecl_interface_info (tree *, void *);
+static void store_pending_inline (tree, struct pending_inline *);
+static void reinit_parse_for_expr (struct obstack *);
+static int *init_cpp_parse (void);
+static int handle_cp_pragma (const char *);
 #ifdef HANDLE_GENERIC_PRAGMAS
-static int handle_generic_pragma PROTO((int));
+static int handle_generic_pragma (int);
 #endif
 #ifdef GATHER_STATISTICS
 #ifdef REDUCE_LENGTH
-static int reduce_cmp PROTO((int *, int *));
-static int token_cmp PROTO((int *, int *));
+static int reduce_cmp (int *, int *);
+static int token_cmp (int *, int *);
 #endif
 #endif
-static void begin_definition_of_inclass_inline PROTO((struct pending_inline*));
-static void parse_float PROTO((PTR));
-static int is_global PROTO((tree));
-static void init_filename_times PROTO((void));
+static void begin_definition_of_inclass_inline (struct pending_inline*);
+static void parse_float (PTR);
+static int is_global (tree);
+static void init_filename_times (void);
 
 /* Given a file name X, return the nondirectory portion.
    Keep in mind that X can be computed more than once.  */
@@ -291,13 +331,9 @@ int interface_unknown;		/* whether or not we know this class
 
 /* lexical analyzer */
 
-#ifndef WCHAR_TYPE_SIZE
-#ifdef INT_TYPE_SIZE
-#define WCHAR_TYPE_SIZE INT_TYPE_SIZE
-#else
-#define WCHAR_TYPE_SIZE	BITS_PER_WORD
-#endif
-#endif
+// SN-Phil: short wchar mod
+#undef WCHAR_TYPE_SIZE
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 /* Number of bytes in a wide character.  */
 #define WCHAR_BYTES (WCHAR_TYPE_SIZE / BITS_PER_UNIT)
@@ -397,7 +433,7 @@ lang_init_options ()
 #endif
 
   /* Default exceptions on.  */
-  flag_exceptions = 1;
+  flag_exceptions = 0;
 }
 
 void
@@ -3201,6 +3237,10 @@ parse_float (data)
       args->c = getch ();
     }
   
+  // SN-Phil: default consts to floats, not doubles
+  if (flag_default_single_float == 1)
+    fflag = 1;
+  
   /* The second argument, machine_mode, of REAL_VALUE_ATOF
      tells the desired precision of the binary result
      of decimal-to-binary conversion.  */
@@ -3230,6 +3270,9 @@ parse_float (data)
       args->value = REAL_VALUE_ATOF (copy, TYPE_MODE (args->type));
       if (REAL_VALUE_ISINF (args->value) && pedantic)
 	warning ("floating point number exceeds range of `double'");
+      // Sn-Phil: warn if promoting to double.
+      if (warn_double_promotion)
+        warning ("constant promoted to double");
     }
 }
 

@@ -18,6 +18,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/c-lex.c $
+ *
+ *  Last Modified 
+ *  $Date: 23/08/02 16:42 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: c-lex.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 23/08/02   Time: 16:42
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * warn promote doubles and default single flags
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 21/01/02   Time: 14:14
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added GCC 3 short wchar switch
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 
@@ -91,13 +127,12 @@ extern int yydebug;
 /* File used for outputting assembler code.  */
 extern FILE *asm_out_file;
 
-#ifndef WCHAR_TYPE_SIZE
-#ifdef INT_TYPE_SIZE
-#define WCHAR_TYPE_SIZE INT_TYPE_SIZE
-#else
-#define WCHAR_TYPE_SIZE	BITS_PER_WORD
-#endif
-#endif
+// SN-Phil: for default single floats
+extern int flag_default_single_float;
+
+// SN-Phil: short wchar mod
+#undef WCHAR_TYPE_SIZE
+#define WCHAR_TYPE_SIZE TYPE_PRECISION (wchar_type_node)
 
 /* Number of bytes in a wide character.  */
 #define WCHAR_BYTES (WCHAR_TYPE_SIZE / BITS_PER_UNIT)
@@ -118,14 +153,14 @@ static int nextchar = -1;
 #endif
 
 #ifdef HANDLE_GENERIC_PRAGMAS
-static int handle_generic_pragma	PROTO((int));
+static int handle_generic_pragma	(int);
 #endif /* HANDLE_GENERIC_PRAGMAS */
-static int whitespace_cr		PROTO((int));
-static int skip_white_space		PROTO((int));
-static int skip_white_space_on_line	PROTO((void));
-static char *extend_token_buffer	PROTO((const char *));
-static int readescape			PROTO((int *));
-static void parse_float			PROTO((PTR));
+static int whitespace_cr		(int);
+static int skip_white_space		(int);
+static int skip_white_space_on_line	(void);
+static char *extend_token_buffer	(const char *);
+static int readescape			(int *);
+static void parse_float			(PTR);
 
 /* Do not insert generated code into the source, instead, include it.
    This allows us to build gcc automatically even for targets that
@@ -1157,6 +1192,10 @@ parse_float (data)
       args->c = GETC();
     }
 
+  // SN-Phil: ensure that const floats remain as float, and don't get promoted to double.
+  if (flag_default_single_float == 1)
+    fflag = 1;
+  
   /* The second argument, machine_mode, of REAL_VALUE_ATOF
      tells the desired precision of the binary result
      of decimal-to-binary conversion.  */
@@ -1201,6 +1240,9 @@ parse_float (data)
       args->conversion_errno = errno;
       if (REAL_VALUE_ISINF (args->value) && pedantic)
 	warning ("floating point number exceeds range of `double'");
+// SN-Phil: warn if const has been promoted to a double
+      if (warn_double_promotion)
+        warning ("constant promoted to double");
     }
 }
  

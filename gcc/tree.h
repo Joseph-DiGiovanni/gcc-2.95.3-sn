@@ -18,6 +18,47 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/tree.h $
+ *
+ *  Last Modified 
+ *  $Date: 6/12/01 16:11 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: tree.h $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 6/12/01    Time: 16:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * noalias attribute mod
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 5/07/01    Time: 16:09
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * SDA attribute mods
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/07/01    Time: 10:05
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added __sync intrinsic
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 28/03/01   Time: 17:10
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Added address attribute support for fixed location globals
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "machmode.h"
 
 #ifndef RTX_CODE
@@ -122,6 +163,9 @@ enum built_in_function
   BUILT_IN_VEC_NEW,
   BUILT_IN_DELETE,
   BUILT_IN_VEC_DELETE,
+  
+  // SN-Phil: NGC specific
+  BUILT_IN_SYNC,      // sync instruction
 
   /* Upper bound on non-language-specific builtins. */
   END_BUILTINS
@@ -1025,6 +1069,11 @@ struct tree_type
 /* Records the section name in a section attribute.  Used to pass
    the name from decl_attributes to make_function_rtl and make_decl_rtl.  */
 #define DECL_SECTION_NAME(NODE) (DECL_CHECK (NODE)->decl.section_name)
+
+// SN-Phil: ADDR ATTR MODS
+/* Records the address attribute. */
+#define DECL_ADDR_ATTR(NODE) (DECL_CHECK (NODE)->decl.addr_attr)
+
 /*  For FIELD_DECLs, this is the
     RECORD_TYPE, UNION_TYPE, or QUAL_UNION_TYPE node that the field is
     a member of.  For VAR_DECL, PARM_DECL, FUNCTION_DECL, LABEL_DECL,
@@ -1154,6 +1203,14 @@ struct tree_type
    put in .common, if possible.  If a DECL_INITIAL is given, and it
    is not error_mark_node, then the decl cannot be put in .common.  */
 #define DECL_COMMON(NODE) (DECL_CHECK (NODE)->decl.common_flag)
+
+// SN-Phil: SDA ATTR MODS
+/* flags to force vars into or out of small data area. */
+#define DECL_SDA(NODE) (DECL_CHECK (NODE)->decl.sda_flag)
+#define DECL_NOSDA(NODE) (DECL_CHECK (NODE)->decl.no_sda_flag)
+
+// SN-Phil: NOALIAS ATTR MODS
+#define DECL_NOALIAS(NODE) (DECL_CHECK (NODE)->decl.no_alias_flag)
 
 /* Language-specific decl information.  */
 #define DECL_LANG_SPECIFIC(NODE) (DECL_CHECK (NODE)->decl.lang_specific)
@@ -1333,6 +1390,13 @@ struct tree_decl
   unsigned no_instrument_function_entry_exit : 1;
   unsigned no_check_memory_usage : 1;
   unsigned comdat_flag : 1;
+  
+  // SN-Phil: SDA ATTR MODS
+  unsigned sda_flag:1 ;
+  unsigned no_sda_flag:1 ;
+  
+  // SN-Phil: NOALIAS ATTR MODS
+  unsigned no_alias_flag:1 ;
 
   /* For a FUNCTION_DECL, if inline, this is the size of frame needed.
      If built-in, this is the code for which built-in function.
@@ -1351,6 +1415,10 @@ struct tree_decl
   union tree_node *abstract_origin;
   union tree_node *assembler_name;
   union tree_node *section_name;
+  
+  // SN-Phil: ADDR ATTR MODS
+  union tree_node *addr_attr ;
+
   union tree_node *machine_attributes;
   struct rtx_def *rtl;	/* acts as link to register transfer language
 				   (rtl) info */

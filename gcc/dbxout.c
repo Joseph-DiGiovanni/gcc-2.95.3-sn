@@ -19,6 +19,32 @@ the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/dbxout.c $
+ *
+ *  Last Modified 
+ *  $Date: 3/05/02 15:47 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: dbxout.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Output dbx-format symbol table data.
    This consists of many symbol table entries, each of them
    a .stabs assembler pseudo-op with four operands:
@@ -324,27 +350,27 @@ void dbxout_args ();
 void dbxout_symbol ();
 
 #if defined(ASM_OUTPUT_SECTION_NAME)
-static void dbxout_function_end		PROTO((void));
+static void dbxout_function_end		(void);
 #endif
-static void dbxout_typedefs		PROTO((tree));
-static void dbxout_type_index		PROTO((tree));
+static void dbxout_typedefs		(tree);
+static void dbxout_type_index		(tree);
 #if DBX_CONTIN_LENGTH > 0
-static void dbxout_continue		PROTO((void));
+static void dbxout_continue		(void);
 #endif
-static void dbxout_type_fields		PROTO((tree));
-static void dbxout_type_method_1	PROTO((tree, char *));
-static void dbxout_type_methods		PROTO((tree));
-static void dbxout_range_type		PROTO((tree));
-static void dbxout_type			PROTO((tree, int, int));
-static void print_int_cst_octal		PROTO((tree));
-static void print_octal			PROTO((unsigned HOST_WIDE_INT, int));
-static void dbxout_type_name		PROTO((tree));
-static void dbxout_symbol_location	PROTO((tree, tree, char *, rtx));
-static void dbxout_symbol_name		PROTO((tree, char *, int));
-static void dbxout_prepare_symbol	PROTO((tree));
-static void dbxout_finish_symbol	PROTO((tree));
-static void dbxout_block		PROTO((tree, int, tree));
-static void dbxout_really_begin_function PROTO((tree));
+static void dbxout_type_fields		(tree);
+static void dbxout_type_method_1	(tree, char *);
+static void dbxout_type_methods		(tree);
+static void dbxout_range_type		(tree);
+static void dbxout_type			(tree, int, int);
+static void print_int_cst_octal		(tree);
+static void print_octal			(unsigned HOST_WIDE_INT, int);
+static void dbxout_type_name		(tree);
+static void dbxout_symbol_location	(tree, tree, char *, rtx);
+static void dbxout_symbol_name		(tree, char *, int);
+static void dbxout_prepare_symbol	(tree);
+static void dbxout_finish_symbol	(tree);
+static void dbxout_block		(tree, int, tree);
+static void dbxout_really_begin_function (tree);
 
 #if defined(ASM_OUTPUT_SECTION_NAME)
 static void

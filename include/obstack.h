@@ -20,6 +20,27 @@
    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,
    USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/include/obstack.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 12:58 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: obstack.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 12:58
+ * Created in $/Dolphin/gnu tools/gcc/include
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Summary:
 
 All the apparent functions defined here are macros. The idea

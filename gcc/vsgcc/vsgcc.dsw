@@ -1,0 +1,379 @@
+Microsoft Developer Studio Workspace File, Format Version 6.00
+# WARNING: DO NOT EDIT OR DELETE THIS WORKSPACE FILE!
+
+###############################################################################
+
+Project: "VSCPP"="..\VSCPP\VSCPP.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/VSCPP", VKLCAAAA
+    ..\vscpp
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vscc1"="..\vscc1\vscc1.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vscc1", BUFCAAAA
+    ..\vscc1
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgenattr
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenattrtab
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgencheck
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgencodes
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenconfig
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenemit
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenextract
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenflags
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenopinit
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenoutput
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenpeep
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenrecog
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgcc"=".\vsgcc.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgcc", WSFCAAAA
+    .
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgenattr
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenattrtab
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgencheck
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgencodes
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenconfig
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenemit
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenextract
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenflags
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenopinit
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenoutput
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenpeep
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenrecog
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenattr"="..\vsgenattr\vsgenattr.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenattr", FTFCAAAA
+    ..\vsgenattr
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vsgenattrtab"="..\vsgenattrtab\vsgenattrtab.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenattrtab", ZTFCAAAA
+    ..\vsgenattrtab
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgenconfig
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgencheck"="..\vsgencheck\vsgencheck.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgencheck", BTFCAAAA
+    ..\vsgencheck
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vsgencodes"="..\vsgencodes\vsgencodes.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgencodes", HTFCAAAA
+    ..\vsgencodes
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenconfig"="..\vsgenconfig\vsgenconfig.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenconfig", JTFCAAAA
+    ..\vsgenconfig
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vsgenemit"="..\vsgenemit\vsgenemit.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenemit", XTFCAAAA
+    ..\vsgenemit
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenextract"="..\vsgenextract\vsgenextract.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenextract", TTFCAAAA
+    ..\vsgenextract
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name vsgenconfig
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenflags"="..\vsgenflags\vsgenflags.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenflags", LTFCAAAA
+    ..\vsgenflags
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgengenrtl"="..\vsgengenrtl\vsgengenrtl.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgengenrtl", DTFCAAAA
+    ..\vsgengenrtl
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vsgenopinit"="..\vsgenopinit\vsgenopinit.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenopinit", PTFCAAAA
+    ..\vsgenopinit
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "vsgenoutput"="..\vsgenoutput\vsgenoutput.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenoutput", VTFCAAAA
+    ..\vsgenoutput
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenpeep"="..\vsgenpeep\vsgenpeep.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenpeep", NTFCAAAA
+    ..\vsgenpeep
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Project: "vsgenrecog"="..\vsgenrecog\vsgenrecog.dsp" - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgenrecog", RTFCAAAA
+    ..\vsgenrecog
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name vsgengenrtl
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Global:
+
+Package=<5>
+{{{
+    begin source code control
+    "$/Dolphin/gnu tools/gcc/gcc/vsgcc", WSFCAAAA
+    .
+    end source code control
+}}}
+
+Package=<3>
+{{{
+}}}
+
+###############################################################################
+

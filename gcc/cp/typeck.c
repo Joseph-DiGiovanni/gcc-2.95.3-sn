@@ -19,6 +19,42 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/typeck.c $
+ *
+ *  Last Modified 
+ *  $Date: 16/05/02 17:44 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: typeck.c $
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 16/05/02   Time: 17:44
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed warning if -fcheck-new on
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * add anon unions
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* This file is part of the C++ front end.
    It contains routines to build C++ expressions given their operands,
@@ -39,26 +75,26 @@ Boston, MA 02111-1307, USA.  */
 #include "expr.h"
 #include "toplev.h"
 
-static tree convert_for_assignment PROTO((tree, tree, const char *, tree,
-					  int));
-static tree pointer_int_sum PROTO((enum tree_code, tree, tree));
-static tree rationalize_conditional_expr PROTO((enum tree_code, tree));
-static int comp_target_parms PROTO((tree, tree, int));
-static int comp_ptr_ttypes_real PROTO((tree, tree, int));
-static int comp_ptr_ttypes_const PROTO((tree, tree));
-static int comp_ptr_ttypes_reinterpret PROTO((tree, tree));
-static int comp_array_types PROTO((int (*) (tree, tree, int), tree,
-				   tree, int));
-static tree common_base_type PROTO((tree, tree));
+static tree convert_for_assignment (tree, tree, const char *, tree,
+					  int);
+static tree pointer_int_sum (enum tree_code, tree, tree);
+static tree rationalize_conditional_expr (enum tree_code, tree);
+static int comp_target_parms (tree, tree, int);
+static int comp_ptr_ttypes_real (tree, tree, int);
+static int comp_ptr_ttypes_const (tree, tree);
+static int comp_ptr_ttypes_reinterpret (tree, tree);
+static int comp_array_types (int (*) (tree, tree, int), tree,
+				   tree, int);
+static tree common_base_type (tree, tree);
 #if 0
-static tree convert_sequence PROTO((tree, tree));
+static tree convert_sequence (tree, tree);
 #endif
-static tree lookup_anon_field PROTO((tree, tree));
-static tree pointer_diff PROTO((tree, tree, tree));
-static tree build_component_addr PROTO((tree, tree));
-static tree qualify_type PROTO((tree, tree));
-static tree get_delta_difference PROTO((tree, tree, int));
-static int comp_cv_target_types PROTO((tree, tree, int));
+static tree lookup_anon_field (tree, tree);
+static tree pointer_diff (tree, tree, tree);
+static tree build_component_addr (tree, tree);
+static tree qualify_type (tree, tree);
+static tree get_delta_difference (tree, tree, int);
+static int comp_cv_target_types (tree, tree, int);
 
 /* Return the target type of TYPE, which meas return T for:
    T*, T&, T[], T (...), and otherwise, just T.  */
@@ -2011,7 +2047,9 @@ lookup_anon_field (t, type)
 
       /* Otherwise, it could be nested, search harder.  */
       if (DECL_NAME (field) == NULL_TREE
-	  && TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+	  //&& TREE_CODE (TREE_TYPE (field)) == UNION_TYPE)
+	  //SN-Dave anon
+	  && ANON_AGGR_TYPE_P (TREE_TYPE (field)))
 	{
 	  tree subfield = lookup_anon_field (TREE_TYPE (field), type);
 	  if (subfield)
@@ -2221,7 +2259,9 @@ build_component_ref (datum, component, basetype_path, protect)
       tree context = DECL_FIELD_CONTEXT (field);
       tree base = context;
       while (!same_type_p (base, basetype) && TYPE_NAME (base)
-	     && ANON_UNION_TYPE_P (base))
+	     //&& ANON_UNION_TYPE_P (base))
+		 //SN-Dave anon
+		 && ANON_AGGR_TYPE_P (base))
 	{
 	  base = TYPE_CONTEXT (base);
 	}
@@ -2251,7 +2291,8 @@ build_component_ref (datum, component, basetype_path, protect)
       basetype = base;
  
       /* Handle things from anon unions here...  */
-      if (TYPE_NAME (context) && ANON_UNION_TYPE_P (context))
+	  //SN-Dave anon
+      if (TYPE_NAME (context) && ANON_AGGR_TYPE_P (context))
 	{
 	  tree subfield = lookup_anon_field (basetype, context);
 	  tree subdatum = build_component_ref (datum, subfield,
@@ -7361,12 +7402,16 @@ c_expand_return (retval)
       return;
     }
 
-  /* Only operator new(...) throw(), can return NULL [expr.new/13].  */
-  if ((DECL_NAME (current_function_decl) == ansi_opname[(int) NEW_EXPR]
-       || DECL_NAME (current_function_decl) == ansi_opname[(int) VEC_NEW_EXPR])
-      && !TYPE_NOTHROW_P (TREE_TYPE (current_function_decl))
-      && null_ptr_cst_p (retval))
-    cp_warning ("operator new should throw an exception, not return NULL");
+  // SN-Phil: check-new feature
+  if (!flag_check_new)
+  {
+    /* Only operator new(...) throw(), can return NULL [expr.new/13].  */
+    if ((DECL_NAME (current_function_decl) == ansi_opname[(int) NEW_EXPR]
+         || DECL_NAME (current_function_decl) == ansi_opname[(int) VEC_NEW_EXPR])
+        && !TYPE_NOTHROW_P (TREE_TYPE (current_function_decl))
+        && null_ptr_cst_p (retval))
+      cp_warning ("operator new should throw an exception, not return NULL");
+  } ;
   
   if (retval == NULL_TREE)
     {

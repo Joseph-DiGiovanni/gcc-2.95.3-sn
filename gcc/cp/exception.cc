@@ -145,11 +145,19 @@ __start_cp_handler (void)
 /* Allocate a buffer for a cp_eh_info and an exception object of size SIZE,
    and return a pointer to the beginning of the object's space.  */
 
-extern "C" void * malloc (size_t);
+//extern "C" void * malloc (size_t);
+extern "C" void* (*_register_malloc) (size_t size);
+extern "C" void OSPanic(int, int, char*, ...);
 extern "C" void *
 __eh_alloc (size_t size)
 {
-  void *p = malloc (size);
+  void *p;
+    //SN-Dave: check for _register_malloc
+  if (_register_malloc == NULL)
+  {
+	  OSPanic(0, 0, "\n*** Library error ***\nException handling requires access to heap memory\nHook _register_malloc to your malloc routine - see ProDG manual.\n");
+  }
+  p = _register_malloc (size);
   if (p == 0)
     terminate ();
   return p;
@@ -158,11 +166,18 @@ __eh_alloc (size_t size)
 /* Free the memory for an cp_eh_info and associated exception, given
    a pointer to the cp_eh_info.  */
 
-extern "C" void free (void *);
+extern "C" void (*_register_free) (void*);
+//extern "C" void free (void *);
 extern "C" void
 __eh_free (void *p)
 {
-  free (p);
+  //SN-Dave: check for _register_free
+  if (_register_free == NULL)
+  {
+	  OSPanic(0, 0, "\n*** Library error ***\nException handling requires access to heap memory\nHook _register_free to your heap freeing routine - see ProDG manual.\n");
+  }
+  
+  _register_free (p);
 }
 
 
@@ -247,10 +262,10 @@ __cp_pop_exception (cp_eh_info *p)
 
   if (p->cleanup)
     /* 2 is a magic value for destructors; see build_delete().  */
-    p->cleanup (p->value, 2);
+    p->cleanup (p->original_value, 2);  // value may have been adjusted.
 
   if (! __is_pointer (p->type))
-    __eh_free (p->original_value);  // value may have been co-erced.
+    __eh_free (p->original_value);  // value may have been adjusted.
 
   __eh_free (p);
 }

@@ -24,6 +24,32 @@
    Software Foundation, 59 Temple Place - Suite 330, Boston, MA
    02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/semantics.c $
+ *
+ *  Last Modified 
+ *  $Date: 2/10/01 16:11 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: semantics.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 2/10/01    Time: 16:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Fixed case where while loop can be terminted without a line note
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:53
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "tree.h"
@@ -248,7 +274,11 @@ finish_while_stmt (while_stmt)
   if (processing_template_decl)
     RECHAIN_STMTS_FROM_CHAIN (while_stmt, WHILE_BODY (while_stmt));
   else
+  {
+    // SN-Phil: add line note before end of while
+    emit_line_note (input_filename, lineno);
     expand_end_loop ();
+  } ;
   finish_stmt ();
 }
 

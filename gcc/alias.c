@@ -19,6 +19,37 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/alias.c $
+ *
+ *  Last Modified 
+ *  $Date: 26/09/02 15:15 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: alias.c $
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 26/09/02   Time: 15:15
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Add noalias support for function prototypes
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:47
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO macro use. Was causing VisualAssist to spin it wheels.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:50
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #include "config.h"
 #include "system.h"
 #include "rtl.h"
@@ -29,6 +60,7 @@ Boston, MA 02111-1307, USA.  */
 #include "output.h"
 #include "toplev.h"
 #include "splay-tree.h"
+#include "tree.h"
 
 /* The alias sets assigned to MEMs assist the back-end in determining
    which MEMs can alias which other MEMs.  In general, two MEMs in
@@ -72,23 +104,23 @@ typedef struct alias_set_entry {
   splay_tree children;
 }* alias_set_entry;
 
-static rtx canon_rtx			PROTO((rtx));
-static int rtx_equal_for_memref_p	PROTO((rtx, rtx));
-static rtx find_symbolic_term		PROTO((rtx));
-static int memrefs_conflict_p		PROTO((int, rtx, int, rtx,
-					       HOST_WIDE_INT));
-static void record_set			PROTO((rtx, rtx));
-static rtx find_base_term		PROTO((rtx));
-static int base_alias_check		PROTO((rtx, rtx, enum machine_mode,
-					       enum machine_mode));
-static rtx find_base_value		PROTO((rtx));
-static int mems_in_disjoint_alias_sets_p PROTO((rtx, rtx));
-static int insert_subset_children       PROTO((splay_tree_node,
-					       void*));
-static alias_set_entry get_alias_set_entry PROTO((int));
-static rtx fixed_scalar_and_varying_struct_p PROTO((rtx, rtx, int (*)(rtx)));
-static int aliases_everything_p         PROTO((rtx));
-static int write_dependence_p           PROTO((rtx, rtx, int));
+static rtx canon_rtx			(rtx);
+static int rtx_equal_for_memref_p	(rtx, rtx);
+static rtx find_symbolic_term		(rtx);
+static int memrefs_conflict_p		(int, rtx, int, rtx,
+					       HOST_WIDE_INT);
+static void record_set			(rtx, rtx);
+static rtx find_base_term		(rtx);
+static int base_alias_check		(rtx, rtx, enum machine_mode,
+					       enum machine_mode);
+static rtx find_base_value		(rtx);
+static int mems_in_disjoint_alias_sets_p (rtx, rtx);
+static int insert_subset_children       (splay_tree_node,
+					       void*);
+static alias_set_entry get_alias_set_entry (int);
+static rtx fixed_scalar_and_varying_struct_p (rtx, rtx, int (*)(rtx));
+static int aliases_everything_p         (rtx);
+static int write_dependence_p           (rtx, rtx, int);
 
 /* Set up all info needed to perform alias analysis on memory references.  */
 
@@ -877,6 +909,10 @@ base_alias_check (x, y, x_mode, y_mode)
   if ((GET_CODE (x_base) == ADDRESS && GET_MODE (x_base) == Pmode)
       || (GET_CODE (y_base) == ADDRESS && GET_MODE (y_base) == Pmode))
     return 0;
+
+  // SN-Phil: NOALIAS mods
+  if ( DECL_NOALIAS(current_function_decl) )
+    return 0 ;
 
   if (! flag_argument_noalias)
     return 1;

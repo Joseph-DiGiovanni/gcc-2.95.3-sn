@@ -1,3 +1,24 @@
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/acconfig.h $
+ *
+ *  Last Modified 
+ *  $Date: 28/03/01 13:50 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: acconfig.h $
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:50
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /* Define if you can safely include both <string.h> and <strings.h>.  */
 #undef STRING_WITH_STRINGS
 

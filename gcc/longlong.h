@@ -16,6 +16,32 @@
    Foundation, Inc., 59 Temple Place - Suite 330,
    Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/longlong.h $
+ *
+ *  Last Modified 
+ *  $Date: 6/07/01 9:13 $ by $Author: Bill $
+ *
+ *  History:
+ *
+ *  $History: longlong.h $
+ * 
+ * *****************  Version 2  *****************
+ * User: Bill         Date: 6/07/01    Time: 9:13
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Add sda support.
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:51
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 #ifndef SI_TYPE_SIZE
 #define SI_TYPE_SIZE 32
 #endif
@@ -1230,7 +1256,7 @@ UDItype __umulsidi3 (USItype, USItype);
 #endif
 
 #if !defined (count_leading_zeros)
-extern const UQItype __clz_tab[];
+extern const UQItype __clz_tab[] __attribute__ ((section(".sdata2")));
 #define count_leading_zeros(count, x) \
   do {									\
     USItype __xr = (x);							\

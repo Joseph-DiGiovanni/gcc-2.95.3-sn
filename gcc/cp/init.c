@@ -18,6 +18,47 @@ You should have received a copy of the GNU General Public License
 along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/cp/init.c $
+ *
+ *  Last Modified 
+ *  $Date: 16/05/03 14:41 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: init.c $
+ * 
+ * *****************  Version 5  *****************
+ * User: Phil         Date: 16/05/03   Time: 14:41
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Pulled peephole for empty vector loops
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 28/03/03   Time: 16:17
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Peephole for empty vec_new loops
+ * 
+ * *****************  Version 3  *****************
+ * User: Phil         Date: 3/05/02    Time: 15:48
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * Removed PROTO macro use. Was causing VisualAssist to spin its wheels.
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 7/11/01    Time: 13:11
+ * Updated in $/Dolphin/gnu tools/gcc/gcc/cp
+ * added anon unions
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc/cp
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 
 /* High-level class interface.  */
 
@@ -43,23 +84,23 @@ Boston, MA 02111-1307, USA.  */
    line.  Perhaps this was not intended.  */
 tree current_base_init_list, current_member_init_list;
 
-static void expand_aggr_vbase_init_1 PROTO((tree, tree, tree, tree));
-static void construct_virtual_bases PROTO((tree, tree, tree, tree, tree));
-static void expand_aggr_init_1 PROTO((tree, tree, tree, tree, int));
-static void expand_default_init PROTO((tree, tree, tree, tree, int));
-static tree build_vec_delete_1 PROTO((tree, tree, tree, tree, tree,
-				      int));
-static void perform_member_init PROTO((tree, tree, tree, int));
-static void sort_base_init PROTO((tree, tree *, tree *));
-static tree build_builtin_delete_call PROTO((tree));
-static int member_init_ok_or_else PROTO((tree, tree, const char *));
-static void expand_virtual_init PROTO((tree, tree));
-static tree sort_member_init PROTO((tree));
-static tree initializing_context PROTO((tree));
-static void expand_vec_init_try_block PROTO((tree));
-static void expand_vec_init_catch_clause PROTO((tree, tree, tree, tree));
-static tree build_java_class_ref PROTO((tree));
-static void expand_cleanup_for_base PROTO((tree, tree));
+static void expand_aggr_vbase_init_1 (tree, tree, tree, tree);
+static void construct_virtual_bases (tree, tree, tree, tree, tree);
+static void expand_aggr_init_1 (tree, tree, tree, tree, int);
+static void expand_default_init (tree, tree, tree, tree, int);
+static tree build_vec_delete_1 (tree, tree, tree, tree, tree,
+				      int);
+static void perform_member_init (tree, tree, tree, int);
+static void sort_base_init (tree, tree *, tree *);
+static tree build_builtin_delete_call (tree);
+static int member_init_ok_or_else (tree, tree, const char *);
+static void expand_virtual_init (tree, tree);
+static tree sort_member_init (tree);
+static tree initializing_context (tree);
+static void expand_vec_init_try_block (tree);
+static void expand_vec_init_catch_clause (tree, tree, tree, tree);
+static tree build_java_class_ref (tree);
+static void expand_cleanup_for_base (tree, tree);
 
 /* Cache the identifier nodes for the magic field of a new cookie.  */
 static tree nc_nelts_field_id;
@@ -140,7 +181,7 @@ expand_direct_vtbls_init (real_binfo, binfo, init_self, can_elide, addr)
       expand_virtual_init (real_binfo, base_ptr);
     }
 }
-
+
 /* 348 - 351 */
 /* Subroutine of emit_base_init.  */
 
@@ -154,15 +195,31 @@ perform_member_init (member, name, init, explicit)
 
   expand_start_target_temps ();
 
+#if 0
   if (TYPE_NEEDS_CONSTRUCTING (type)
       || (init && TYPE_HAS_CONSTRUCTOR (type)))
+#endif
+
+   decl = build_component_ref (current_class_ref, name, NULL_TREE, explicit);
+ 
+   /* Deal with this here, as we will get confused if we try to call the
+      assignment op for an anonymous union.  This can happen in a
+      synthesized copy constructor.  */
+   if (ANON_AGGR_TYPE_P (type))
+     {
+       init = build (INIT_EXPR, type, decl, TREE_VALUE (init));
+       TREE_SIDE_EFFECTS (init) = 1;
+       expand_expr_stmt (init);
+     }
+   else if (TYPE_NEEDS_CONSTRUCTING (type)
+ 	   || (init && TYPE_HAS_CONSTRUCTOR (type)))
     {
       /* Since `init' is already a TREE_LIST on the current_member_init_list,
 	 only build it into one if we aren't already a list.  */
       if (init != NULL_TREE && TREE_CODE (init) != TREE_LIST)
 	init = build_expr_list (NULL_TREE, init);
 
-      decl = build_component_ref (current_class_ref, name, NULL_TREE, explicit);
+ //     decl = build_component_ref (current_class_ref, name, NULL_TREE, explicit);
 
       if (explicit
 	  && TREE_CODE (type) == ARRAY_TYPE
@@ -216,8 +273,8 @@ perform_member_init (member, name, init, explicit)
 	 current_member_init_list.  */
       if (init || explicit)
 	{
-	  decl = build_component_ref (current_class_ref, name, NULL_TREE,
-				      explicit);
+//	  decl = build_component_ref (current_class_ref, name, NULL_TREE,
+//				      explicit);
 	  expand_expr_stmt (build_modify_expr (decl, INIT_EXPR, init));
 	}
     }
@@ -244,7 +301,6 @@ perform_member_init (member, name, init, explicit)
       pop_obstacks ();
     }
 }
-
 extern int warn_reorder;
 
 /* Subroutine of emit_member_init.  */
@@ -275,6 +331,7 @@ sort_member_init (t)
 	    continue;
 	  name = TREE_PURPOSE (x);
 
+#if 0 //Dave - Blank this section out for anon structs
 #if 0
 	  /* This happens in templates, since the IDENTIFIER is replaced
              with the COMPONENT_REF in tsubst_expr.  */
@@ -285,6 +342,15 @@ sort_member_init (t)
 	  my_friendly_assert (TREE_CODE (name) != COMPONENT_REF, 348);
 	  field = IDENTIFIER_CLASS_VALUE (name);
 #endif
+#endif
+ 	  if (TREE_CODE (name) == IDENTIFIER_NODE)
+ 	    field = IDENTIFIER_CLASS_VALUE (name);
+ 	  else
+ 	    {
+ 	      my_friendly_assert (TREE_CODE (name) == FIELD_DECL, 348); 
+ 	      field = name;
+ 	    }
+//end Dave
 
 	  /* If one member shadows another, get the outermost one.  */
 	  if (TREE_CODE (field) == TREE_LIST)
@@ -612,6 +678,7 @@ emit_base_init (t, immediately)
 	  init = TREE_VALUE (mem_init_list);
 	  from_init_list = 1;
 
+#if 0 //Dave - blank for anon union
 #if 0
 	  if (TREE_CODE (name) == COMPONENT_REF)
 	    name = DECL_NAME (TREE_OPERAND (name, 1));
@@ -621,6 +688,10 @@ emit_base_init (t, immediately)
 	     a continue.  */
 	  my_friendly_assert (TREE_CODE (name) != COMPONENT_REF, 349);
 #endif
+#endif
+ 	  my_friendly_assert (TREE_CODE (name) == IDENTIFIER_NODE
+ 			      || TREE_CODE (name) == FIELD_DECL, 349);
+//End Dave
 	}
       else
 	{
@@ -649,9 +720,17 @@ emit_base_init (t, immediately)
 	{
 	  name = TREE_PURPOSE (mem_init_list);
 	  init = TREE_VALUE (mem_init_list);
+//Dave - anon struct
+#if 0
 	  /* XXX: this may need the COMPONENT_REF operand 0 check if
 	     it turns out we actually get them.  */
 	  field = IDENTIFIER_CLASS_VALUE (name);
+#endif
+ 	  if (TREE_CODE (name) == IDENTIFIER_NODE)
+ 	    field = IDENTIFIER_CLASS_VALUE (name);
+ 	  else
+ 	    field = name;
+//End Dave.
 
 	  /* If one member shadows another, get the outermost one.  */
 	  if (TREE_CODE (field) == TREE_LIST)
@@ -865,7 +944,8 @@ initializing_context (field)
 
   /* Anonymous union members can be initialized in the first enclosing
      non-anonymous union context.  */
-  while (t && ANON_UNION_TYPE_P (t))
+  //SN-Dave - anon patch
+  while (t && ANON_AGGR_TYPE_P (t))
     t = TYPE_CONTEXT (t);
   return t;
 }
@@ -2929,7 +3009,9 @@ expand_vec_init (decl, base, maxindex, init, from_array)
 			   array_type_nelts (type), 0, 0);
 	}
       else
+      {
 	expand_aggr_init (build1 (INDIRECT_REF, type, base), init, 0);
+      } ;
 
       expand_assignment (base,
 			 build (PLUS_EXPR, build_pointer_type (type), 

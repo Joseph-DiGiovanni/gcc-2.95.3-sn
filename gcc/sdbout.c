@@ -18,6 +18,32 @@ along with GNU CC; see the file COPYING.  If not, write to
 the Free Software Foundation, 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+/* ===============================================================
+ *
+ *  SN Systems Ltd : File Revision History
+ *
+ *  $Archive: /Dolphin/gnu tools/gcc/gcc/sdbout.c $
+ *
+ *  Last Modified 
+ *  $Date: 9/05/02 17:16 $ by $Author: Phil $
+ *
+ *  History:
+ *
+ *  $History: sdbout.c $
+ * 
+ * *****************  Version 2  *****************
+ * User: Phil         Date: 9/05/02    Time: 17:16
+ * Updated in $/Dolphin/gnu tools/gcc/gcc
+ * Removed PROTO usage
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 28/03/01   Time: 13:52
+ * Created in $/Dolphin/gnu tools/gcc/gcc
+ * 
+ *  $NoKeywords: $
+ *
+ * =============================================================== */
+
 /*  mike@tredysvr.Tredydev.Unisys.COM says:
 I modified the struct.c example and have a nm of a .o resulting from the
 AT&T C compiler.  From the example below I would conclude the following:
@@ -104,20 +130,20 @@ extern tree current_function_decl;
 
 #include "sdbout.h"
 
-static char *gen_fake_label		PROTO((void));
-static int plain_type			PROTO((tree));
-static int template_name_p		PROTO((tree));
-static void sdbout_record_type_name	PROTO((tree));
-static int plain_type_1			PROTO((tree, int));
-static void sdbout_block		PROTO((tree));
-static void sdbout_syms			PROTO((tree));
-static void sdbout_queue_anonymous_type	PROTO((tree));
-static void sdbout_dequeue_anonymous_types PROTO((void));
-static void sdbout_type			PROTO((tree));
-static void sdbout_field_types		PROTO((tree));
-static void sdbout_one_type		PROTO((tree));
-static void sdbout_parms		PROTO((tree));
-static void sdbout_reg_parms		PROTO((tree));
+static char *gen_fake_label		(void);
+static int plain_type			(tree);
+static int template_name_p		(tree);
+static void sdbout_record_type_name	(tree);
+static int plain_type_1			(tree, int);
+static void sdbout_block		(tree);
+static void sdbout_syms			(tree);
+static void sdbout_queue_anonymous_type	(tree);
+static void sdbout_dequeue_anonymous_types (void);
+static void sdbout_type			(tree);
+static void sdbout_field_types		(tree);
+static void sdbout_one_type		(tree);
+static void sdbout_parms		(tree);
+static void sdbout_reg_parms		(tree);
 
 /* Define the default sizes for various types.  */
 
@@ -164,8 +190,9 @@ static void sdbout_reg_parms		PROTO((tree));
 #endif
 
 /* Maximum number of dimensions the assembler will allow.  */
+//Dave - we support 6
 #ifndef SDB_MAX_DIM
-#define SDB_MAX_DIM 4
+#define SDB_MAX_DIM 6
 #endif
 
 #ifndef PUT_SDB_SCL
@@ -571,8 +598,9 @@ plain_type_1 (type, level)
 	  return (TREE_UNSIGNED (type) ? T_USHORT : T_SHORT);
 	if (size == LONG_TYPE_SIZE)
 	  return (TREE_UNSIGNED (type) ? T_ULONG : T_LONG);
-	if (size == LONG_LONG_TYPE_SIZE)	/* better than nothing */
-	  return (TREE_UNSIGNED (type) ? T_ULONG : T_LONG);
+        if (size == LONG_LONG_TYPE_SIZE)        /* better than nothing.  DAVE: Actually, nothing is what we want */
+          return T_NULL;  /* Return NULL for long long */
+          /*return (TREE_UNSIGNED (type) ? T_ULONG : T_LONG);*/
 	return 0;
       }
 
@@ -1270,14 +1298,20 @@ sdbout_one_type (type)
 	       Also omit fields with variable size or position.
 	       Also omit non FIELD_DECL nodes that GNU C++ may put here.  */
 	    if (TREE_CODE (tem) == FIELD_DECL
-		&& DECL_NAME (tem) != 0
+			//Dave - anon union debug bug.
+		//&& DECL_NAME (tem) != 0
 		&& TREE_CODE (DECL_SIZE (tem)) == INTEGER_CST
 		&& TREE_CODE (DECL_FIELD_BITPOS (tem)) == INTEGER_CST)
 	      {
 		char *name;
 
 		CONTIN;
-		name = IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (tem));
+		//Dave - anon union bug
+		if (DECL_ASSEMBLER_NAME (tem) == 0)
+			name = gen_fake_label ();
+		else
+			name = IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (tem));
+
 		PUT_SDB_DEF (name);
 		if (DECL_BIT_FIELD_TYPE (tem))
 		  {
