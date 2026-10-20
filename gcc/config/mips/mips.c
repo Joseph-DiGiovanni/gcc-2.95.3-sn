@@ -8781,8 +8781,8 @@ machine_dependent_reorg (first)
   rtx insn;
   struct constant *constants;
 
-  if (TARGET_MIPS5900)
-    mips_r5900_lengthen_loops (first);
+  /* No mips_r5900_lengthen_loops: the game code is assembled by Ps2EeAs,
+     which pads short loops itself, and padding them twice is wrong.  */
       
   if (! TARGET_MIPS16)
     return;
