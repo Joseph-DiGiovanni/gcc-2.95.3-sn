@@ -4649,10 +4649,7 @@ override_options ()
 			    && size == 2 * UNITS_PER_WORD)));
 
 	  else if (MD1_REG_P (regno))
-	    temp = (class == MODE_INT
-		    && (size <= UNITS_PER_WORD
-			|| (regno == MD1_REG_FIRST
-			    && size == 2 * UNITS_PER_WORD)));
+	    temp = 0;
 
 	  else
 	    temp = 0;
