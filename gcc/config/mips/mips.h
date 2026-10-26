@@ -732,6 +732,11 @@ do									\
 	fixed_regs[LO1_REGNUM] = 0;					\
 	fixed_regs[HILO1_REGNUM] = 0;					\
       }									\
+    {									\
+      int regno;							\
+      for (regno = 80; regno <= 110; regno++)				\
+	fixed_regs[regno] = call_used_regs[regno] = 1;			\
+    }									\
     SUBTARGET_CONDITIONAL_REGISTER_USAGE				\
   }									\
 while (0)
@@ -1622,7 +1627,7 @@ extern int mips_max_skip_funcs;
 #define FIRST_PSEUDO_REGISTER 76
 
 #undef FIRST_PSEUDO_REGISTER
-#define FIRST_PSEUDO_REGISTER 79
+#define FIRST_PSEUDO_REGISTER 111
 
 /* 1 for registers that have pervasive standard uses
    and are not available for the register allocator.
@@ -1637,6 +1642,7 @@ extern int mips_max_skip_funcs;
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1					\
   , 1, 1, 1                                                             \
+  , 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 }
 
 
@@ -1655,6 +1661,7 @@ extern int mips_max_skip_funcs;
   1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1					\
   , 1, 1, 1                                                             \
+  , 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 \
 }
 
 
@@ -1892,6 +1899,8 @@ enum reg_class
   LO01_AND_GR_REGS,
   HILO01_AND_GR_REGS,
   ST_REGS,			/* status registers (fp status) */
+  VU_REGS,			/* vu0 macro mode registers */
+  TI_REGS,			/* integer and vu0 registers */
   ALL_REGS,			/* all registers */
   LIM_REG_CLASSES		/* max value + 1 */
 };
@@ -1935,6 +1944,8 @@ enum reg_class
   "LO01_AND_GR_REGS",							\
   "HILO01_AND_GR_REGS",							\
   "ST_REGS",								\
+  "VU_REGS",								\
+  "TI_REGS",								\
   "ALL_REGS"								\
 }
 
@@ -1980,7 +1991,9 @@ enum reg_class
   { 0xffffffff, 0x00000000, 0x00002002 },				\
   { 0xffffffff, 0x00000000, 0x00004004 },				\
   { 0x00000000, 0x00000000, 0x000007f8 },	/* status registers */	\
-  { 0xffffffff, 0xffffffff, 0x000078ff }	/* all registers */	\
+  { 0x00000000, 0x00000000, 0xffff8000, 0x00007fff },	/* vu0 registers */	\
+  { 0xffffffff, 0x00000000, 0xffff8000, 0x00007fff },	/* integer and vu0 */	\
+  { 0xffffffff, 0xffffffff, 0xffffffff, 0x00007fff }	/* all registers */	\
 }
 
 
@@ -2031,6 +2044,7 @@ extern enum reg_class mips_regno_to_class[];
   48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,	\
   64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75			\
   , 76, 77, 78								\
+  , 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 \
 }
 
 /* ORDER_REGS_FOR_LOCAL_ALLOC is a macro which permits reg_alloc_order
@@ -4118,6 +4132,38 @@ while (0)
   &mips_reg_names[76][0],						\
   &mips_reg_names[77][0],						\
   &mips_reg_names[78][0],						\
+  &mips_reg_names[79][0],						\
+  &mips_reg_names[80][0],						\
+  &mips_reg_names[81][0],						\
+  &mips_reg_names[82][0],						\
+  &mips_reg_names[83][0],						\
+  &mips_reg_names[84][0],						\
+  &mips_reg_names[85][0],						\
+  &mips_reg_names[86][0],						\
+  &mips_reg_names[87][0],						\
+  &mips_reg_names[88][0],						\
+  &mips_reg_names[89][0],						\
+  &mips_reg_names[90][0],						\
+  &mips_reg_names[91][0],						\
+  &mips_reg_names[92][0],						\
+  &mips_reg_names[93][0],						\
+  &mips_reg_names[94][0],						\
+  &mips_reg_names[95][0],						\
+  &mips_reg_names[96][0],						\
+  &mips_reg_names[97][0],						\
+  &mips_reg_names[98][0],						\
+  &mips_reg_names[99][0],						\
+  &mips_reg_names[100][0],						\
+  &mips_reg_names[101][0],						\
+  &mips_reg_names[102][0],						\
+  &mips_reg_names[103][0],						\
+  &mips_reg_names[104][0],						\
+  &mips_reg_names[105][0],						\
+  &mips_reg_names[106][0],						\
+  &mips_reg_names[107][0],						\
+  &mips_reg_names[108][0],						\
+  &mips_reg_names[109][0],						\
+  &mips_reg_names[110][0],						\
 }
 
 /* print-rtl.c can't use REGISTER_NAMES, since it depends on mips.c.
@@ -4135,6 +4181,38 @@ while (0)
   "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",	\
   "$fcc5","$fcc6","$fcc7","$rap"					\
   , "hi1",  "lo1",  "accum1"						\
+  , "vf0"							\
+  , "vf1"							\
+  , "vf2"							\
+  , "vf3"							\
+  , "vf4"							\
+  , "vf5"							\
+  , "vf6"							\
+  , "vf7"							\
+  , "vf8"							\
+  , "vf9"							\
+  , "vf10"							\
+  , "vf11"							\
+  , "vf12"							\
+  , "vf13"							\
+  , "vf14"							\
+  , "vf15"							\
+  , "vf16"							\
+  , "vf17"							\
+  , "vf18"							\
+  , "vf19"							\
+  , "vf20"							\
+  , "vf21"							\
+  , "vf22"							\
+  , "vf23"							\
+  , "vf24"							\
+  , "vf25"							\
+  , "vf26"							\
+  , "vf27"							\
+  , "vf28"							\
+  , "vf29"							\
+  , "vf30"							\
+  , "vf31"							\
 }
 
 /* If defined, a C initializer for an array of structures

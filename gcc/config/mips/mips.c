@@ -348,7 +348,7 @@ char mips_reg_names[][8] =
  "$f24", "$f25", "$f26", "$f27", "$f28", "$f29", "$f30", "$f31",
  "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",
  "$fcc5","$fcc6","$fcc7","$rap"
- , "hi1",  "lo1",  "accum1"
+ , "hi1",  "lo1",  "accum1", "vf0", "vf1", "vf2", "vf3", "vf4", "vf5", "vf6", "vf7", "vf8", "vf9", "vf10", "vf11", "vf12", "vf13", "vf14", "vf15", "vf16", "vf17", "vf18", "vf19", "vf20", "vf21", "vf22", "vf23", "vf24", "vf25", "vf26", "vf27", "vf28", "vf29", "vf30", "vf31"
 };
 
 /* Mips software names for the registers, used to overwrite the
@@ -366,7 +366,7 @@ char mips_sw_reg_names[][8] =
   "$f24", "$f25", "$f26", "$f27", "$f28", "$f29", "$f30", "$f31",
   "hi",   "lo",   "accum","$fcc0","$fcc1","$fcc2","$fcc3","$fcc4",
   "$fcc5","$fcc6","$fcc7","$rap"
-  , "hi1",  "lo1",  "accum1"
+  , "hi1",  "lo1",  "accum1", "vf0", "vf1", "vf2", "vf3", "vf4", "vf5", "vf6", "vf7", "vf8", "vf9", "vf10", "vf11", "vf12", "vf13", "vf14", "vf15", "vf16", "vf17", "vf18", "vf19", "vf20", "vf21", "vf22", "vf23", "vf24", "vf25", "vf26", "vf27", "vf28", "vf29", "vf30", "vf31"
 };
 
 /* Map hard register number to register class */
@@ -392,6 +392,7 @@ enum reg_class mips_regno_to_class[] =
   ST_REGS,	ST_REGS,	ST_REGS,	ST_REGS,
   ST_REGS,	ST_REGS,	ST_REGS,	GR_REGS
   , HI1_REG,	LO1_REG,	HILO1_REG
+  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS  , VU_REGS
 };
 
 /* Map register constraint character to register class.  */
@@ -4584,6 +4585,7 @@ override_options ()
   mips_char_to_class['b'] = ALL_REGS;
   mips_char_to_class['y'] = GR_REGS;
   mips_char_to_class['z'] = ST_REGS;
+  mips_char_to_class['j'] = VU_REGS;
 
   /* Set up array to map GCC register number to debug register number.
      Ignore the special purpose register numbers.  */

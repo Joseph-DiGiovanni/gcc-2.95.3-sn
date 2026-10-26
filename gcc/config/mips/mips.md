@@ -5405,8 +5405,8 @@ move\\t%0,%z4\\n\\
 }")
 
 (define_insn "movti_internal"
-  [(set (match_operand:TI 0 "nonimmediate_operand" "=d,d,d,R,m,d,d,d,d,d")
-	(match_operand:TI 1 "movti_operand"         "d,R,m,d,d,J,K,L,M,i"))]
+  [(set (match_operand:TI 0 "nonimmediate_operand" "=d,j,j,d,d,d,R,m,j,j,R,m,d,d,d,d,d")
+	(match_operand:TI 1 "movti_operand"         "d,j,d,j,R,m,d,d,R,m,j,j,J,K,L,M,i"))]
   "TARGET_MIPS5900
    && (register_operand (operands[0], TImode)
        || se_register_operand (operands[1], TImode)
@@ -5414,20 +5414,27 @@ move\\t%0,%z4\\n\\
        || operands[1] == CONST0_RTX (TImode))"
   "@
   por %0,$0,%1
+  vmove %0,%1
+  qmtc2 %1, %0
+  qmfc2 %0, %1
   lq %0,%1
   lq %0,%1
   sq %1,%0
   sq %1,%0
+  lqc2 %0,%1
+  lqc2 %0,%1
+  sqc2 %1,%0
+  sqc2 %1,%0
   por %0,%.,%.
   por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# ori
   por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# lui
   por\\t%0,%.,%.\;dli\\t%0,%1 \\t\\t\\t# general li macro
   dli\\t%0,%M1\;pcpyld\\t%0,%0,%.\;dli\\t%0,%L1"
-  [(set_attr "type"	"move,load,load,store,store,move,move,move,move,move")
+  [(set_attr "type"	"move,move,xfer,xfer,load,load,store,store,load,load,store,store,move,move,move,move,move")
 ;; Really DI, but not important for the cases we care about.
    (set_attr "mode"	"DI")
 ;; The general li macro on a 64 bit machine can be up to 7 instructions long.
-   (set_attr "length"	"1,1,1,1,1,1,2,2,8,15")])
+   (set_attr "length"	"1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,8,15")])
 
 
 ;; 64-bit integer moves
