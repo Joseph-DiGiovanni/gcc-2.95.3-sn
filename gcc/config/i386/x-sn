@@ -1,5 +1,6 @@
 # SN Systems built its cc1.exe and cc1plus.exe with MSVC on 32-bit
-# Windows.  An i686 MinGW host builds them the same way:
+# Windows.  An i386 GNU/Linux host (gcc -m32) or an i686 MinGW host
+# builds them the same way:
 #  - a 64-bit HOST_WIDE_INT (__int64 in SN's build) on the 32-bit host,
 #    printed in decimal with "%d", which msvcrt reads as the low word;
 #  - double arithmetic in 53 bits (SSE2), not the x87's extended

@@ -3617,7 +3617,7 @@ for machine in $build $host $target; do
 		;;
 	i[34567]86-*-linux-gnu*)	# Intel 80386's running GNU/Linux
 					# aka GNU/Linux C library 6
-		xmake_file=x-linux
+		xmake_file="x-linux i386/x-sn"
 		tm_file=i386/linux.h
 		tmake_file="t-linux i386/t-crtstuff"
 		extra_parts="crtbegin.o crtbeginS.o crtend.o crtendS.o"

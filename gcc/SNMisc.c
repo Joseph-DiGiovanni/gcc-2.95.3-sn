@@ -21,6 +21,7 @@
  * =============================================================== */
 
 
+#ifdef _WIN32
 // SN-Phil: windows kludge for directory sensing
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -35,3 +36,11 @@ int host_is_japanese(void)
   return 0;
 } ;
 
+#else /* not _WIN32 */
+/* Other hosts are not Japanese.  */
+
+int host_is_japanese(void)
+{
+  return 0;
+}
+#endif

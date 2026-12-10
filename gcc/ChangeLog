@@ -1,5 +1,15 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Build cc1 and cc1plus on an i386 GNU/Linux host (gcc -m32), an
+	ILP32 host like the Win32 one SN built on.
+	* configure.in (i[34567]86-*-linux-gnu*): Use config/i386/x-sn.
+	* configure: Regenerate.
+	* config/i386/x-sn: For the GNU/Linux host too.
+	* SNMisc.c (host_is_japanese): Return 0 on hosts other than
+	Windows.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Build cc1 and cc1plus with configure for an i686 MinGW host, a
 	32-bit Windows host like the one SN built on.
 	* config.h, auto-host.h, hconfig.h, tconfig.h, tm.h: Remove SN's
