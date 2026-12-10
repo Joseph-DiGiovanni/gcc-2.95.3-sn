@@ -31,4 +31,5 @@ allow the files to be distributed as part of this tree.
 Ten patches of the Lombyte project by Mateusz Kłysz, licensed under
 version 3 of the GPL only, change gcc/c-common.c, gcc/configure.in,
 gcc/configure, gcc/expr.c, gcc/config/mips/mips.c, mips.h and mips.md,
-and include/obstack.h.
+and include/obstack.h; their entries in gcc/ChangeLog and
+include/ChangeLog are dated October 2026.

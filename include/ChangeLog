@@ -1,3 +1,8 @@
+2026-10-26  Mateusz Kłysz  <mateuszklysz@icloud.com>
+
+	* obstack.h (obstack_ptr_grow): Do not use a cast as an lvalue.
+	(Lombyte patch sn-2.95.2/0000, GNU GPL version 3.)
+
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* COPYING: The GNU GPL version 3, not version 2.

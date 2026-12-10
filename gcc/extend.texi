@@ -2141,6 +2141,10 @@ up to a maximum of 8 byte alignment, then specifying @code{aligned(16)}
 in an @code{__attribute__} will still only provide you with 8 byte
 alignment.  See your linker documentation for further information.
 
+The @code{aligned} attribute on a @code{typedef} of an array type
+makes a new array type with that alignment; the array type that the
+@code{typedef} names stays as it was.
+
 @item packed
 This attribute, attached to an @code{enum}, @code{struct}, or
 @code{union} type definition, specified that the minimum required memory

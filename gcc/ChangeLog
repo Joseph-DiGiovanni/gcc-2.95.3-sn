@@ -1,5 +1,50 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* extend.texi (Type Attributes): `aligned' on an array typedef
+	makes a new type.
+
+2026-10-26  Mateusz Kłysz  <mateuszklysz@icloud.com>
+
+	* configure.in (mips64r5900*-*-elf*): New target.
+	* configure: Regenerate.
+	* expr.c (check_max_integer_computation_mode): Strip NOPs first.
+	(expand_expr): Check the computation mode only when it differs
+	from the mode of the expression, and not for an RTL_EXPR.
+	* c-common.c (decl_attributes): `aligned' on a typedef of an array
+	type makes a new type.
+	* config/mips/mips.h (FIRST_PSEUDO_REGISTER): 111.
+	(FIXED_REGISTERS, CALL_USED_REGISTERS, REGISTER_NAMES,
+	DEBUG_REGISTER_NAMES): Add the VU0 registers vf0-vf31.
+	(CONDITIONAL_REGISTER_USAGE): Fix them.
+	(enum reg_class, REG_CLASS_NAMES, REG_CLASS_CONTENTS): Add VU_REGS
+	and TI_REGS.
+	* config/mips/mips.c (mips_reg_names, mips_sw_reg_names,
+	mips_regno_to_class): Likewise.
+	(override_options): `j' is VU_REGS.  No mode fits in HI1/LO1.
+	(expand_block_move): Align 16-byte blocks to 16 on the R5900.
+	(output_block_move): Move them with lq/sq.
+	(mips_output_double, mips_output_float): Print the value in the
+	comment as msvcrt does.
+	(sn_format_g): New function.
+	* config/mips/mips.md (movti_internal): Add the VU0 alternatives.
+	(Lombyte patches sn-2.95.2/0001 to 0006, GNU GPL version 3.)
+
+2026-10-23  Mateusz Kłysz  <mateuszklysz@icloud.com>
+
+	* config/mips/mips.h (CLASS_MAX_NREGS): One general register for a
+	TImode value on the R5900.
+	(Lombyte patch sce-991111b/0064, GNU GPL version 3.)
+
+2026-10-20  Mateusz Kłysz  <mateuszklysz@icloud.com>
+
+	* config/mips/mips.c (override_options): Save every GPR in TImode
+	on the R5900.
+	(machine_dependent_reorg): Do not pad short loops; the assembler
+	does.
+	(Lombyte patches sce-991111b/0001 and 0054, GNU GPL version 3.)
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* COPYING: The GNU GPL version 3, not version 2.
 
 Sun Oct 24 23:54:10 PDT 1999 Jeff Law  (law@cygnus.com)
