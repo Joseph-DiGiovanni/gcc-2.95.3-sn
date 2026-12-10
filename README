@@ -15,3 +15,20 @@ GNU General Public License terms under which you can copy the files.
 
 REPORTING BUGS: Again, see gdb/README, binutils/README, etc., for info
 on where and how to report problems.
+
+
+			Licence of this branch
+
+This tree, GCC 2.95, SN Systems' GCC sources, the R5900 back end of
+Sony's GCC 2.9-ee and the changes to them, is distributed under the GNU
+General Public License, version 3 (COPYING).  Those sources are free
+software under version 2 of that licence (COPYING.GPLv2) or (at your
+option) any later version, which allows that; their files keep their
+notices.  The files under other licences, the GNU Library General Public
+License (COPYING.LIB) and the licences in their headers, keep them; they
+allow the files to be distributed as part of this tree.
+
+Ten patches of the Lombyte project by Mateusz Kłysz, licensed under
+version 3 of the GPL only, change gcc/c-common.c, gcc/configure.in,
+gcc/configure, gcc/expr.c, gcc/config/mips/mips.c, mips.h and mips.md,
+and include/obstack.h.
