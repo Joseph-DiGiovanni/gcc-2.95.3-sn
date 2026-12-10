@@ -1,3 +1,7 @@
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mingw32-cc: New file.
+
 Sun Oct 24 23:54:10 PDT 1999 Jeff Law  (law@cygnus.com)
 
 	* gcc-2.95.2 Released.

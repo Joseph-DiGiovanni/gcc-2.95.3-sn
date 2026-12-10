@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* decl.c (grokdeclarator): Keep the name of a destructor in a
+	variable of the function, not of the block it escapes from.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Merge the GCC 2.95.2 -> 2.95.3 changes.
 	* call.c, class.c, cp-tree.h, decl.c, decl2.c, init.c, method.c,
 	pt.c, rtti.c, search.c, typeck2.c: Update to GCC 2.95.3, with

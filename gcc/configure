@@ -3867,7 +3867,7 @@ for machine in $build $host $target; do
 		xm_file="${xm_file} i386/xm-mingw32.h"
 		tmake_file="i386/t-cygwin i386/t-mingw32"
 		extra_objs=winnt.o
-		xmake_file=i386/x-cygwin
+		xmake_file="i386/x-cygwin i386/x-sn"
  		if test x$enable_threads = xyes; then
 			thread_file='win32'
 		fi
@@ -6029,7 +6029,7 @@ if test "${with_gcc_version_trigger+set}" = set; then
 else
 	gcc_version_trigger=${srcdir}/version.c
 fi
-gcc_version=`sed -e 's/.*\"\([^ \"]*\)[ \"].*/\1/' < ${gcc_version_trigger}`
+gcc_version=`sed -n -e 's/^char \*version_string = \"\([^ \"]*\)[ \"].*/\1/p' < ${gcc_version_trigger}`
 
 # Internationalization
 PACKAGE=gcc

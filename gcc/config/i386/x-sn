@@ -1,0 +1,13 @@
+# SN Systems built its cc1.exe and cc1plus.exe with MSVC on 32-bit
+# Windows.  An i686 MinGW host builds them the same way:
+#  - a 64-bit HOST_WIDE_INT (__int64 in SN's build) on the 32-bit host,
+#    printed in decimal with "%d", which msvcrt reads as the low word;
+#  - double arithmetic in 53 bits (SSE2), not the x87's extended
+#    precision;
+#  - the GNU C89 the sources are written in, with wrapping signed
+#    overflow, no strict aliasing, null pointer checks kept and common
+#    variables, as an older compiler built them.
+X_CFLAGS = -DHOST_BITS_PER_WIDE_INT=64 '-DHOST_WIDE_INT=long long' \
+  '-DHOST_WIDE_INT_PRINT_DEC="%d"' \
+  -msse2 -mfpmath=sse -std=gnu89 -fwrapv -fno-strict-aliasing \
+  -fno-delete-null-pointer-checks -fcommon

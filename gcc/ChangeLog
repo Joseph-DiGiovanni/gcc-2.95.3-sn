@@ -1,5 +1,23 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Build cc1 and cc1plus with configure for an i686 MinGW host, a
+	32-bit Windows host like the one SN built on.
+	* config.h, auto-host.h, hconfig.h, tconfig.h, tm.h: Remove SN's
+	MSVC configuration; configure makes these files.
+	* config/i386/x-sn: New file: SN's host settings, a 64-bit
+	HOST_WIDE_INT printed with "%d" as SN's cc1.exe prints it, SSE2
+	doubles and GNU C89.
+	* configure.in (i[34567]86-*-mingw32*): Use it.
+	(gcc_version): Read the version_string line of version.c only.
+	* configure: Regenerate.
+	* Makefile.in (mainversion): Read the version_string line of
+	version.c only.
+	(OBJS): Add SNMisc.o.
+	(stamp-objlist): Also prefix objects whose names start with a
+	capital letter.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Merge the GCC 2.95.2 -> 2.95.3 changes to the files cc1 and
 	cc1plus are built from (SN's PS2 compilers are 2.95.3).
 	* alias.c, c-decl.c, c-typeck.c, calls.c, combine.c, cse.c,

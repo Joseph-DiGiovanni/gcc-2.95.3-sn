@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure: Read the gcc version from the version_string line
+	of gcc/version.c only.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* README: Say where the Lombyte patches' ChangeLog entries are.
 
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
