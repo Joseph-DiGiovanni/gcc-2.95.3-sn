@@ -27,7 +27,8 @@ along with GNU CC; see the top-level file COPYING.  If not, see
 
 /* SN's EE compiler makes long long 128 bits wide (sizeof 16, aligned to 16):
    a TImode type, while arithmetic stays limited to DImode
-   (MAX_INTEGER_COMPUTATION_MODE), so long long arithmetic is an error.  */
+   (MAX_INTEGER_COMPUTATION_MODE), so long long arithmetic is an error
+   unless -frelax-128 is given.  */
 #undef LONG_LONG_TYPE_SIZE
 #define LONG_LONG_TYPE_SIZE 128
 

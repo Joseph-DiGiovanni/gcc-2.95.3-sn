@@ -260,6 +260,9 @@ extern int flag_opt_stabs;
 
 /* SN (PS2): -frel-stabs, no line number stabs.  */
 extern int flag_rel_stabs;
+
+/* SN (PS2): -frelax-128, allow arithmetic on 128-bit integers.  */
+extern int flag_relax_128;
 #endif
 
 // SN-Phil: byte bools

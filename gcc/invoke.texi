@@ -332,6 +332,7 @@ in the following sections.
 -mno-memcpy  -mno-mips-tfile  -mno-rnames  -mno-stats
 -mrnames  -msoft-float
 -m4650  -m5900  -msingle-float  -mmad  -mvu0-use-vf0-vf@var{n}
+-frelax-128
 -mstats  -EL  -EB  -G @var{num}  -nocpp
 -mabi=32 -mabi=n32 -mabi=64 -mabi=eabi
 
@@ -5054,6 +5055,27 @@ values with @samp{vmove}, @samp{qmtc2}, @samp{qmfc2}, @samp{lqc2} and
 (the constant register) is never allocated.  If @var{n} is missing or
 not a number all of @samp{vf1} to @samp{vf31} are used, and @var{n} is
 at most 31.  This is an option of SN Systems' PS2 compiler.
+
+@item -frelax-128
+Compile arithmetic and comparisons on the 128-bit @code{long long} types
+of the R5900 target (@pxref{Long Long}), which are otherwise an error
+(@samp{unsupported wide integer operation}).  They are expanded as for
+any integer two words wide: in 64-bit words, or with library calls
+(@code{__multi3}, @code{__divti3}, @code{__ashlti3}, @code{__negti2},
+@code{__cmpti2}, @code{__floattidf} and so on) for multiplication,
+division, most shifts, negation, some comparisons and conversions to and
+from floating point.  But one general register holds all 128 bits of
+such a value, so its second word is the register after it, which the
+compiler does not reserve: only the low 64 bits of a result are computed
+in the value's register (an addition, subtraction or bitwise operation
+gets them right, losing any carry or borrow out of them), the upper 64
+bits are undefined, a comparison also tests the registers after its
+operands', and the second words can overwrite live values.  Without
+optimization the expansion can need more registers than reload finds
+(@samp{Could not find a spill register}), and with
+@samp{-fschedule-insns} (on at @samp{-O2}) a test of such a value
+against zero can crash the compiler.  This is an option of SN Systems'
+PS2 compiler, which behaves the same.
 
 @item -mips16
 @itemx -mno-mips16

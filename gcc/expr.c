@@ -5579,6 +5579,12 @@ check_max_integer_computation_mode (exp)
   enum tree_code code;
   enum machine_mode mode;
 
+#ifdef SN_PS2_BUILD
+  /* -frelax-128: SN's PS2 compiler expands wide integer operations.  */
+  if (flag_relax_128)
+    return;
+#endif
+
   /* Strip any NOPs that don't change the mode.  */
   STRIP_NOPS (exp);
   code = TREE_CODE (exp);
@@ -5782,7 +5788,11 @@ expand_expr (exp, target, tmode, modifier)
       && TREE_CODE (exp) != INDIRECT_REF
       && TREE_CODE (exp) != CALL_EXPR
       && TREE_CODE (exp) != VAR_DECL
-      && TREE_CODE (exp) != RTL_EXPR)
+      && TREE_CODE (exp) != RTL_EXPR
+#ifdef SN_PS2_BUILD
+      && ! flag_relax_128
+#endif
+      )
     {
       enum machine_mode mode = GET_MODE (target);
 
@@ -5802,7 +5812,11 @@ expand_expr (exp, target, tmode, modifier)
       && TREE_CODE (exp) != CALL_EXPR
       && TREE_CODE (exp) != RTL_EXPR
       && GET_MODE_CLASS (tmode) == MODE_INT
-      && tmode > MAX_INTEGER_COMPUTATION_MODE)
+      && tmode > MAX_INTEGER_COMPUTATION_MODE
+#ifdef SN_PS2_BUILD
+      && ! flag_relax_128
+#endif
+      )
     fatal ("unsupported wide integer operation");
 
   check_max_integer_computation_mode (exp);

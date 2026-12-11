@@ -91,9 +91,6 @@ SN's do.  Use them with the preprocessor, driver and assembler of SN's
 or Sony's PS2 toolchain, e.g. in place of
 lib/gcc-lib/ee/2.95.3/cc1.exe and cc1plus.exe.
 
-A few options of SN's compiler (`cc1.exe --help' lists them) are not
-reconstructed, and cc1 and cc1plus reject them: -frelax-128.
-
 The target is mips64r5900-sf-elf.  With no options cc1 has, as SN's
 cc1.exe has, -m5900 -mcpu=R5900 -msingle-float -mgp64 -mfp64 -mlong64
 -mgas -msplit-addresses (`cc1 -version' lists them): 64-bit long, 32-bit
@@ -143,13 +140,20 @@ patches:
     goes to .data or .sdata as zeros.
   - long long is 128 bits wide, as in SN's PS2 compilers, and arithmetic
     and comparisons stay limited to 64 bits ("unsupported wide integer
-    operation").  That error comes only from an operation that has to
-    be expanded in 128 bits, not from fold: `ul & ~(3ULL << 28)' with an
-    unsigned long ul compiles.  Conversions between long long and the
-    narrower integer types compile.  A widening one computes the high
-    word as for any two-word integer, and as a TImode value takes one
-    register, the high word goes to the register after the value's:
-    the upper 64 bits of the long long are undefined.
+    operation") unless -frelax-128 is given.  That error comes only from
+    an operation that has to be expanded in 128 bits, not from fold:
+    `ul & ~(3ULL << 28)' with an unsigned long ul compiles.  Conversions
+    between long long and the narrower integer types compile.  A
+    widening one computes the high word as for any two-word integer, and
+    as a TImode value takes one register, the high word goes to the
+    register after the value's: the upper 64 bits of the long long are
+    undefined.
+  - -frelax-128 (SN's option) lets arithmetic and comparisons on long
+    long through: they are expanded in 64-bit words or with TImode
+    library calls (__multi3, __ashlti3, __cmpti2, ...), the second words
+    in the registers after the values', as SN's compiler does.  Without
+    optimization reload can run out of registers, and the scheduler can
+    crash on a test against zero, in SN's compiler too.
   - In find_reloads, a one-register reload must not use a register of a
     group if it conflicts with a group reload (reload_nongroup); SN's
     compiler sizes that other reload as one register when its input mode
@@ -233,6 +237,11 @@ patches:
     one's did (remove_handler compares pointers to labels already
     freed); whether it does depends on the heap of the host running it.
     This tree compares the label numbers too and never drops an entry.
+  - Known difference: an internal compiler error is reported in GCC's
+    form ("Internal compiler error in `f', at file.c:N" and the request
+    for a bug report), where SN's compiler prints "Internal compiler
+    error at file.c:N" with its own line numbers.  This applies to the
+    crashes the two compilers share, such as those of -frelax-128 above.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

@@ -591,6 +591,11 @@ int flag_opt_stabs = 0;
 
 /* SN (PS2): -frel-stabs, no line number stabs (dbxout.c).  */
 int flag_rel_stabs = 0;
+
+/* SN (PS2): -frelax-128.  Reconstructed from the behaviour of SN's PS2
+   cc1.exe (2.95.3 SN BUILD 1.14): arithmetic and comparisons on 128-bit
+   integers are expanded rather than rejected.  */
+int flag_relax_128 = 0;
 #endif
 
 // SN-Phil: byte bool mod - <> 0 means byte size bools else pointer size
@@ -1100,6 +1105,9 @@ lang_independent_options f_options[] =
    "Any integer will default to type float rather than double"},
 
 #ifdef SN_PS2_BUILD
+  {"relax-128", &flag_relax_128, 1,
+   "128 bit maths will be allowed.  This will not work when the upper \
+64 bits are used"},
   {"byte-bool", &byte_bools, 1,
    "byte sized bool type"},
   {"opt-stabs", &flag_opt_stabs, 1,

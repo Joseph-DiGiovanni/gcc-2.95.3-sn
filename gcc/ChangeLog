@@ -1,5 +1,18 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* toplev.c (flag_relax_128): New variable for SN_PS2_BUILD.
+	(f_options): Add -frelax-128.
+	* flags.h (flag_relax_128): Declare for SN_PS2_BUILD.
+	* expr.c (check_max_integer_computation_mode): Return at once if
+	flag_relax_128, if SN_PS2_BUILD.
+	(expand_expr): Likewise for the checks of TARGET and TMODE.
+	* config/mips/sn-ee.h (LONG_LONG_TYPE_SIZE): Update comment.
+	* invoke.texi (MIPS Options): Document -frelax-128.
+	* extend.texi (Long Long): Mention it.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* flags.h (warn_software_math_library, warn_software_extern_library,
 	sn_libcall_warning): Declare for SN_PS2_BUILD.
 	* toplev.c (warn_software_math_library, warn_software_extern_library,
