@@ -596,6 +596,10 @@ int flag_rel_stabs = 0;
    cc1.exe (2.95.3 SN BUILD 1.14): arithmetic and comparisons on 128-bit
    integers are expanded rather than rejected.  */
 int flag_relax_128 = 0;
+
+/* SN (PS2): -fopt-stack.  Reconstructed from the behaviour of SN's PS2
+   cc1.exe (2.95.3 SN BUILD 1.36): GPRs are saved in 8-byte slots.  */
+int flag_opt_stack = 0;
 #endif
 
 // SN-Phil: byte bool mod - <> 0 means byte size bools else pointer size
@@ -1114,6 +1118,8 @@ lang_independent_options f_options[] =
    "optimise stabs debug info"},
   {"rel-stabs", &flag_rel_stabs, 1,
    "release mode (i.e. no source) stabs debug info"},
+  {"opt-stack", &flag_opt_stack, 1,
+   "Optimise stack frame"},
 #endif
 
   {"branch-count-reg",&flag_branch_on_count_reg, 1,

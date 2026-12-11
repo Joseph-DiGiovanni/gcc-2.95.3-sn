@@ -280,3 +280,9 @@ The following changes make the tree behave as SN's later PS2 compiler,
   - GPR saves: every GPR but $31 is saved with sq/lq and $31 with
     sd/ld, from $16 up, the first register in the highest slot, so $31
     is saved lowest.
+  - -fopt-stack (SN's option): GPRs are saved with sd/ld in 8-byte
+    slots, except in functions with variable arguments.  A GPR that
+    holds a 128-bit value somewhere in the function keeps a 16-byte
+    sq/lq slot; those slots come first, from the bottom of the save
+    area, then the 8-byte ones, each group in register order.  The
+    .frame comment still counts 16-byte slots.

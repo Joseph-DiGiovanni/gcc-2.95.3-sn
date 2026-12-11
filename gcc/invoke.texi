@@ -333,6 +333,7 @@ in the following sections.
 -mrnames  -msoft-float
 -m4650  -m5900  -msingle-float  -mmad  -mvu0-use-vf0-vf@var{n}
 -frelax-128
+-fopt-stack
 -mstats  -EL  -EB  -G @var{num}  -nocpp
 -mabi=32 -mabi=n32 -mabi=64 -mabi=eabi
 
@@ -5076,6 +5077,15 @@ optimization the expansion can need more registers than reload finds
 @samp{-fschedule-insns} (on at @samp{-O2}) a test of such a value
 against zero can crash the compiler.  This is an option of SN Systems'
 PS2 compiler, which behaves the same.
+
+@item -fopt-stack
+On the R5900, save general registers in 8-byte slots with @samp{sd} and
+@samp{ld} instead of 16-byte slots with @samp{sq} and @samp{lq}.  A
+register that holds a 128-bit value in the function keeps a 16-byte
+slot; these slots are lowest, followed by the 8-byte ones, each group in
+register order.  A function that takes variable arguments keeps 16-byte
+slots for all.  This is an option of SN Systems' PS2 compiler (2.95.3 SN
+BUILD 1.36).
 
 @item -mips16
 @itemx -mno-mips16

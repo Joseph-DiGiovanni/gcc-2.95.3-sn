@@ -4176,16 +4176,34 @@ trace (s, s1, s2)
   fprintf (stderr, s, s1, s2);
 }
 
+/* SN (PS2): -fopt-stack applies to the current function unless it takes
+   variable arguments; SN's cc1 keeps 16-byte save slots for those.  */
+
+static int
+sn_opt_stack_p ()
+{
+#ifdef SN_PS2_BUILD
+  return (flag_opt_stack
+	  && ! (current_function_stdarg || current_function_varargs));
+#else
+  return 0;
+#endif
+}
+
+static void sn_scan_gp_modes PROTO ((void));
+
 /* Set the modes the R5900 prologue saves GPRs in.  SN's 2.95.3 v1.36
-   uses sq/lq for every GPR but the return address, which gets sd/ld.  */
+   uses sq/lq for every GPR but the return address, which gets sd/ld, and
+   sd/ld for all with -fopt-stack.  */
 
 static void
 sn_set_gp_save_modes ()
 {
+  int opt_stack = sn_opt_stack_p ();
   int regno;
 
   for (regno = GP_REG_FIRST; regno <= GP_REG_LAST; regno++)
-    mips_reg_mode[regno] = TImode;
+    mips_reg_mode[regno] = opt_stack ? DImode : TImode;
   mips_reg_mode[GP_REG_FIRST + 31] = DImode;
 }
 
@@ -5961,6 +5979,7 @@ compute_frame_size (size)
   long fmask;			/* mask of saved fp registers */
   int  fp_inc;			/* 1 or 2 depending on the size of fp regs */
   long fp_bits;			/* bitmask to use for each fp register */
+  int gp_count = 0;		/* # gp registers saved */
 
   gp_reg_size = 0;
   fp_reg_size = 0;
@@ -5971,7 +5990,13 @@ compute_frame_size (size)
   args_size = MIPS_STACK_ALIGN (current_function_outgoing_args_size);
 
   if (TARGET_MIPS5900)
-    sn_set_gp_save_modes ();
+    {
+      sn_set_gp_save_modes ();
+      /* With -fopt-stack a GPR that holds a TImode value still needs a
+	 16-byte slot, so the frame size depends on the modes.  */
+      if (sn_opt_stack_p ())
+	sn_scan_gp_modes ();
+    }
 
   /* The MIPS 3.0 linker does not like functions that dynamically
      allocate the stack and have 0 for STACK_DYNAMIC_OFFSET, since it
@@ -6007,7 +6032,11 @@ compute_frame_size (size)
 		  || (GET_MODE_SIZE (DECL_MODE (DECL_RESULT (current_function_decl)))
 		      <= 4))))
 	{
-	  gp_reg_size += GET_MODE_SIZE (mips_reg_mode[0]);
+	  if (TARGET_MIPS5900 && sn_opt_stack_p ())
+	    gp_reg_size += GET_MODE_SIZE (mips_reg_mode[regno]);
+	  else
+	    gp_reg_size += GET_MODE_SIZE (mips_reg_mode[0]);
+	  gp_count++;
 	  mask |= 1L << (regno - GP_REG_FIRST);
 
 	  /* The entry and exit pseudo instructions can not save $17
@@ -6089,6 +6118,9 @@ compute_frame_size (size)
   current_frame_info.fmask = fmask;
   current_frame_info.initialized = reload_completed;
   current_frame_info.num_gp = gp_reg_size / UNITS_PER_WORD;
+  /* SN's .frame comment counts 16-byte slots even with -fopt-stack.  */
+  if (TARGET_MIPS5900 && sn_opt_stack_p ())
+    current_frame_info.num_gp = 2 * gp_count;
   current_frame_info.num_fp = fp_reg_size / (fp_inc * UNITS_PER_FPREG);
 
   if (mask)
@@ -6147,13 +6179,43 @@ mips_check_reg_mode (x, set)
      rtx x;
      rtx set;
 {
-  if (GET_CODE (x) == REG 
-      && REGNO (x) <= GP_REG_LAST
-      && (GET_MODE_SIZE (GET_MODE (x))
-	  > GET_MODE_SIZE (mips_reg_mode[REGNO (x)])))
+  int regno;
+
+  if (GET_CODE (x) != REG)
+    return;
+
+  /* SN: while reload runs, a pseudo stands for the hard register it
+     was given (sn_scan_gp_modes).  */
+  regno = REGNO (x);
+  if (regno >= FIRST_PSEUDO_REGISTER)
     {
-      mips_reg_mode[REGNO (x)] = GET_MODE (x);
+      if (reg_renumber == 0 || reg_renumber[regno] < 0)
+	return;
+      regno = reg_renumber[regno];
     }
+
+  if (regno <= GP_REG_LAST
+      && (GET_MODE_SIZE (GET_MODE (x))
+	  > GET_MODE_SIZE (mips_reg_mode[regno])))
+    {
+      mips_reg_mode[regno] = GET_MODE (x);
+    }
+}
+
+/* SN (PS2): raise mips_reg_mode of each GPR the function sets in a mode
+   wider than its save mode, as the R5900 prologue does before it saves
+   them, so that compute_frame_size can size the slots with -fopt-stack.  */
+
+static void
+sn_scan_gp_modes ()
+{
+  rtx insn;
+
+  push_topmost_sequence ();
+  for (insn = get_insns (); insn != NULL_RTX; insn = NEXT_INSN (insn))
+    if (GET_RTX_CLASS (GET_CODE (insn)) == 'i')
+      note_stores (PATTERN (insn), mips_check_reg_mode);
+  pop_topmost_sequence ();
 }
 
 static void
@@ -6242,10 +6304,12 @@ save_restore_insns (store_p, large_reg, large_offset, file)
   if (mask)
     {
       /* SN's R5900 compiler (v1.36) saves the registers from $16 up to
-	 $31, the first in the highest slot, so $31 ends up lowest.  GCC
-	 saves from $31 down.  */
+	 $31.  By default the first goes to the highest slot, so $31 ends
+	 up lowest; with -fopt-stack the slots are filled from the bottom
+	 (below).  GCC saves from $31 down.  */
       int gp_first = TARGET_MIPS5900 ? GP_REG_FIRST : GP_REG_LAST;
       int gp_step = TARGET_MIPS5900 ? 1 : -1;
+      HOST_WIDE_INT ti_offset = 0, di_offset = 0;
 
       /* Pick which pointer to use as a base register.  For small frames, just
 	 use the stack pointer.  Otherwise, use a temporary register.  Save 2
@@ -6363,11 +6427,35 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 	  && large_offset <= 32767)
 	base_offset += current_function_outgoing_args_size;
 
+      /* With -fopt-stack SN's compiler gives the GPRs it saves in TImode
+	 16-byte slots from the bottom of the save area up, and those it
+	 saves in DImode 8-byte slots above them, each in register
+	 order.  */
+      if (TARGET_MIPS5900 && sn_opt_stack_p ())
+	{
+	  int n_ti = 0;
+
+	  for (regno = GP_REG_FIRST; regno <= GP_REG_LAST; regno++)
+	    if (BITSET_P (mask, regno - GP_REG_FIRST)
+		&& GET_MODE_SIZE (mips_reg_mode[regno]) > UNITS_PER_WORD)
+	      n_ti++;
+	  ti_offset = end_offset;
+	  di_offset = end_offset + n_ti * 2 * UNITS_PER_WORD;
+	}
+
       for (regno = gp_first;
 	   regno >= GP_REG_FIRST && regno <= GP_REG_LAST;
 	   regno += gp_step)
 	if (BITSET_P (mask, regno - GP_REG_FIRST))
 	  {
+	    if (TARGET_MIPS5900 && sn_opt_stack_p ())
+	      {
+		if (GET_MODE_SIZE (mips_reg_mode[regno]) > UNITS_PER_WORD)
+		  gp_offset = ti_offset, ti_offset += 2 * UNITS_PER_WORD;
+		else
+		  gp_offset = di_offset, di_offset += UNITS_PER_WORD;
+	      }
+
 	    if (file == 0)
 	      {
 		rtx reg_rtx;

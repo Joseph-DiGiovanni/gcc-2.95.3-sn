@@ -263,6 +263,10 @@ extern int flag_rel_stabs;
 
 /* SN (PS2): -frelax-128, allow arithmetic on 128-bit integers.  */
 extern int flag_relax_128;
+
+/* SN (PS2): -fopt-stack, save GPRs in 8-byte slots (sd/ld) instead of
+   16-byte ones (sq/lq).  */
+extern int flag_opt_stack;
 #endif
 
 // SN-Phil: byte bools
