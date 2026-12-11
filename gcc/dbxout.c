@@ -123,6 +123,17 @@ Boston, MA 02111-1307, USA.  */
 #define DBX_SN_INDENT ""
 #endif
 
+/* SN (PS2): with -fopt-stabs, SN's PS2 compiler starts the stab of a
+   type (a tag or a typedef) with `#' instead of the indenting space,
+   and at the end of the compilation overwrites the `#' with a space
+   again for the types that are used; the stabs of the others stay
+   commented out.  */
+#ifdef SN_PS2_BUILD
+#define DBX_SN_TYPE_INDENT (dbx_opt_stabs ? "#" : " ")
+#else
+#define DBX_SN_TYPE_INDENT ""
+#endif
+
 #ifndef ASM_STABN_OP
 #define ASM_STABN_OP ".stabn"
 #endif
@@ -264,6 +275,18 @@ struct typeinfo
   int file_number;
   int type_number;
 #endif
+#ifdef SN_PS2_BUILD
+  /* For -fopt-stabs: whether the type is used, the numbers of the types
+     that are used if it is, and where its stabs start in the assembler
+     file (0 if it has none): the tag or plain typedef, and a typedef
+     that also names the tag.  */
+  int used;
+  int *refs;
+  int n_refs;
+  int refs_len;
+  long stab_pos;
+  long typedef_pos;
+#endif
 };
 
 /* Vector recording information about C data types.
@@ -335,6 +358,23 @@ static rtx current_sym_addr;
 
 static int current_sym_nchars;
 
+#ifdef SN_PS2_BUILD
+/* Nonzero if -fopt-stabs is in effect: set by dbxout_init after the
+   stabs of `int' and `char', and only if the assembler file is not
+   stdout, since dbxout_finish seeks back in it.  */
+
+static int dbx_opt_stabs;
+
+/* For -fopt-stabs: the number of the type whose stab is being output,
+   or 0.  */
+
+static int dbx_opt_stabs_type;
+
+static void dbxout_opt_stabs_begin_type	PROTO((tree, int));
+static void dbxout_opt_stabs_add_ref	PROTO((int, int));
+static void dbxout_opt_stabs_mark	PROTO((int));
+#endif
+
 /* Report having output N chars of the current symbol-description.  */
 
 #define CHARS(N) (current_sym_nchars += (N))
@@ -347,8 +387,16 @@ static int current_sym_nchars;
 #endif
 
 #if DBX_CONTIN_LENGTH > 0
+#ifdef SN_PS2_BUILD
+/* SN (PS2): no continuations with -fopt-stabs; a continuation line could
+   not be commented out with its type.  */
+#define CONTIN  \
+  do {if (!dbx_opt_stabs && current_sym_nchars > DBX_CONTIN_LENGTH) \
+	dbxout_continue ();} while (0)
+#else
 #define CONTIN  \
   do {if (current_sym_nchars > DBX_CONTIN_LENGTH) dbxout_continue ();} while (0)
+#endif
 #else
 #define CONTIN
 #endif
@@ -499,6 +547,17 @@ dbxout_init (asm_file, input_file_name, syms)
   dbxout_symbol (TYPE_NAME (char_type_node), 0);
 #endif
 
+#ifdef SN_PS2_BUILD
+  /* SN (PS2): -fopt-stabs starts here; `int' and `char' (types 1 and 2)
+     are always kept.  */
+  if (flag_opt_stabs && asmfile != stdout)
+    {
+      dbx_opt_stabs = 1;
+      typevec[1].used = 1;
+      typevec[2].used = 1;
+    }
+#endif
+
   /* Get all permanent types that have typedef names,
      and output them all, except for those already output.  */
 
@@ -601,6 +660,12 @@ dbxout_source_line (file, filename, lineno)
      char *filename;
      int lineno;
 {
+#ifdef SN_PS2_BUILD
+  /* SN (PS2): -frel-stabs leaves out the line numbers, and with them the
+     N_SOL stabs.  */
+  if (flag_rel_stabs)
+    return;
+#endif
   dbxout_source_file (file, filename);
 
 #ifdef ASM_OUTPUT_SOURCE_LINE
@@ -622,7 +687,118 @@ dbxout_finish (file, filename)
 #ifdef DBX_OUTPUT_MAIN_SOURCE_FILE_END
   DBX_OUTPUT_MAIN_SOURCE_FILE_END (file, filename);
 #endif /* DBX_OUTPUT_MAIN_SOURCE_FILE_END */
+#ifdef SN_PS2_BUILD
+  if (dbx_opt_stabs)
+    {
+      int i;
+
+      /* A used type makes the types its stabs refer to used.  */
+      for (i = next_type_number - 1; i > 2; i--)
+	if (typevec[i].used)
+	  dbxout_opt_stabs_mark (i);
+
+      /* Uncomment the stabs of the used types.  */
+      for (i = 3; i < next_type_number; i++)
+	if (typevec[i].used && typevec[i].stab_pos != 0)
+	  {
+	    fseek (asmfile, typevec[i].stab_pos, SEEK_SET);
+	    fputs (" ", asmfile);
+	    if (typevec[i].typedef_pos != 0)
+	      {
+		fseek (asmfile, typevec[i].typedef_pos, SEEK_SET);
+		fputs (" ", asmfile);
+	      }
+	  }
+      fseek (asmfile, 0L, SEEK_END);
+    }
+#endif
 }
+
+#ifdef SN_PS2_BUILD
+/* For -fopt-stabs: the stab of TYPE, a tag or a typedef, starts here.
+   TYPEDEF_P is nonzero for a typedef that also names the tag (in C++).
+   The type gets its number now if it has none yet.  */
+
+static void
+dbxout_opt_stabs_begin_type (type, typedef_p)
+     tree type;
+     int typedef_p;
+{
+  int n;
+
+  if (TYPE_SYMTAB_ADDRESS (type) == 0)
+    {
+      TYPE_SYMTAB_ADDRESS (type) = next_type_number++;
+      if (next_type_number == typevec_len)
+	{
+	  typevec
+	    = (struct typeinfo *) xrealloc (typevec,
+					    typevec_len * 2 * sizeof typevec[0]);
+	  bzero ((char *) (typevec + typevec_len),
+		 typevec_len * sizeof typevec[0]);
+	  typevec_len *= 2;
+	}
+#ifdef DBX_USE_BINCL
+      typevec[TYPE_SYMTAB_ADDRESS (type)].file_number
+	= current_file->file_number;
+      typevec[TYPE_SYMTAB_ADDRESS (type)].type_number
+	= current_file->next_type_number++;
+#endif
+    }
+
+  n = TYPE_SYMTAB_ADDRESS (type);
+  dbx_opt_stabs_type = n;
+  if (! typedef_p)
+    typevec[n].stab_pos = ftell (asmfile);
+  else
+    {
+      typevec[n].typedef_pos = ftell (asmfile);
+      if (typevec[n].stab_pos == 0)
+	typevec[n].stab_pos = typevec[n].typedef_pos;
+    }
+}
+
+/* For -fopt-stabs: record that type FROM, if used, makes type TO
+   used.  */
+
+static void
+dbxout_opt_stabs_add_ref (from, to)
+     int from, to;
+{
+  struct typeinfo *t = &typevec[from];
+  int i;
+
+  for (i = 0; i < t->n_refs; i++)
+    if (t->refs[i] == to)
+      return;
+  if (t->n_refs == t->refs_len)
+    {
+      t->refs_len = t->refs_len ? t->refs_len * 2 : 8;
+      t->refs = (int *) xrealloc (t->refs, t->refs_len * sizeof (int));
+    }
+  t->refs[t->n_refs++] = to;
+}
+
+/* For -fopt-stabs: mark the types that used type N makes used.  */
+
+static void
+dbxout_opt_stabs_mark (n)
+     int n;
+{
+  int i;
+
+  for (i = 0; i < typevec[n].n_refs; i++)
+    {
+      int to = typevec[n].refs[i];
+
+      if (! typevec[to].used)
+	{
+	  typevec[to].used = 1;
+	  dbxout_opt_stabs_mark (to);
+	}
+    }
+}
+#endif
 
 /* Output the index of a type.  */
 
@@ -637,6 +813,13 @@ dbxout_type_index (type)
   struct typeinfo *t = &typevec[TYPE_SYMTAB_ADDRESS (type)];
   fprintf (asmfile, "(%d,%d)", t->file_number, t->type_number);
   CHARS (7);
+#endif
+#ifdef SN_PS2_BUILD
+  /* For -fopt-stabs, a type referred to from anything but the stab of a
+     type (N_LSYM with value 0) is used.  */
+  if (dbx_opt_stabs
+      && (current_sym_code != N_LSYM || current_sym_value != 0))
+    typevec[TYPE_SYMTAB_ADDRESS (type)].used = 1;
 #endif
 }
 
@@ -1094,6 +1277,27 @@ dbxout_type (type, full, show_arg_types)
 	= current_file->next_type_number++;
 #endif
     }
+
+#ifdef SN_PS2_BUILD
+  /* For -fopt-stabs: the type whose stab is being output makes this one
+     used.  A type defined inside that stab (with a greater number and no
+     stab of its own yet) makes the containing type used in turn.  */
+  if (dbx_opt_stabs && dbx_opt_stabs_type != 0)
+    {
+      int n = TYPE_SYMTAB_ADDRESS (type);
+
+      if (n != dbx_opt_stabs_type && n > 2)
+	{
+	  if (dbx_opt_stabs_type < n && typevec[n].stab_pos == 0)
+	    {
+	      dbxout_opt_stabs_add_ref (n, dbx_opt_stabs_type);
+	      dbxout_opt_stabs_add_ref (dbx_opt_stabs_type, n);
+	    }
+	  else
+	    dbxout_opt_stabs_add_ref (dbx_opt_stabs_type, n);
+	}
+    }
+#endif
 
   /* Output the number of this type, to refer to it.  */
   dbxout_type_index (type);
@@ -1832,14 +2036,27 @@ dbxout_symbol (decl, local)
 		current_sym_addr = 0;
 		current_sym_nchars = 2 + IDENTIFIER_LENGTH (name);
 
-		fprintf (asmfile, "%s%s \"%s:T", DBX_SN_INDENT, ASM_STABS_OP,
-			 IDENTIFIER_POINTER (name));
+#ifdef SN_PS2_BUILD
+		if (dbx_opt_stabs)
+		  dbxout_opt_stabs_begin_type (type, 0);
+#endif
+		fprintf (asmfile, "%s%s \"%s:T", DBX_SN_TYPE_INDENT,
+			 ASM_STABS_OP, IDENTIFIER_POINTER (name));
 		dbxout_type (type, 1, 0);
 		dbxout_finish_symbol (NULL_TREE);
 	      }
 
 	    /* Output typedef name.  */
-	    fprintf (asmfile, "%s%s \"%s:", DBX_SN_INDENT, ASM_STABS_OP,
+#ifdef SN_PS2_BUILD
+	    if (dbx_opt_stabs)
+	      dbxout_opt_stabs_begin_type
+		(type, ((TREE_CODE (type) == RECORD_TYPE
+			 || TREE_CODE (type) == UNION_TYPE
+			 || TREE_CODE (type) == QUAL_UNION_TYPE)
+			&& TYPE_NAME (type) == decl
+			&& DECL_ARTIFICIAL (decl)));
+#endif
+	    fprintf (asmfile, "%s%s \"%s:", DBX_SN_TYPE_INDENT, ASM_STABS_OP,
 		     IDENTIFIER_POINTER (DECL_NAME (decl)));
 
 	    /* Short cut way to output a tag also.  */
@@ -1893,7 +2110,11 @@ dbxout_symbol (decl, local)
 	    current_sym_addr = 0;
 	    current_sym_nchars = 2 + IDENTIFIER_LENGTH (name);
 
-	    fprintf (asmfile, "%s%s \"%s:T", DBX_SN_INDENT, ASM_STABS_OP,
+#ifdef SN_PS2_BUILD
+	    if (dbx_opt_stabs)
+	      dbxout_opt_stabs_begin_type (type, 0);
+#endif
+	    fprintf (asmfile, "%s%s \"%s:T", DBX_SN_TYPE_INDENT, ASM_STABS_OP,
 		     IDENTIFIER_POINTER (name));
 	    dbxout_type (type, 1, 0);
 	    dbxout_finish_symbol (NULL_TREE);
@@ -1912,7 +2133,11 @@ dbxout_symbol (decl, local)
 
 	    /* Some debuggers fail when given NULL names, so give this a
 	       harmless name of ` '.  */
-	    fprintf (asmfile, "%s%s \" :T", DBX_SN_INDENT, ASM_STABS_OP);
+#ifdef SN_PS2_BUILD
+	    if (dbx_opt_stabs)
+	      dbxout_opt_stabs_begin_type (type, 0);
+#endif
+	    fprintf (asmfile, "%s%s \" :T", DBX_SN_TYPE_INDENT, ASM_STABS_OP);
 	    dbxout_type (type, 1, 0);
 	    dbxout_finish_symbol (NULL_TREE);
 	  }
@@ -2253,6 +2478,9 @@ dbxout_finish_symbol (sym)
   else
     fprintf (asmfile, "%d", current_sym_value);
   putc ('\n', asmfile);
+#endif
+#ifdef SN_PS2_BUILD
+  dbx_opt_stabs_type = 0;
 #endif
 }
 

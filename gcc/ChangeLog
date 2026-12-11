@@ -1,5 +1,35 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* flags.h (flag_opt_stabs, flag_rel_stabs): Declare for
+	SN_PS2_BUILD.
+	* toplev.c (flag_opt_stabs, flag_rel_stabs): New variables.
+	(f_options): Add -fopt-stabs and -frel-stabs.
+	(documented_lang_options): Leave out -fopt-dwarf for SN_PS2_BUILD.
+	* c-decl.c (c_decode_option): Likewise.
+	* dbxout.c (DBX_SN_TYPE_INDENT): New macro.
+	(struct typeinfo): Add used, refs, n_refs, refs_len, stab_pos and
+	typedef_pos for SN_PS2_BUILD.
+	(dbx_opt_stabs, dbx_opt_stabs_type): New variables.
+	(CONTIN): No continuation with -fopt-stabs.
+	(dbxout_init): Start -fopt-stabs after int and char, unless the
+	output is stdout.
+	(dbxout_source_line): Output nothing with -frel-stabs.
+	(dbxout_finish): With -fopt-stabs, uncomment the stabs of the used
+	types.
+	(dbxout_opt_stabs_begin_type, dbxout_opt_stabs_add_ref)
+	(dbxout_opt_stabs_mark): New functions.
+	(dbxout_type_index): Mark a type used outside a type stab.
+	(dbxout_type): Record which types a type stab refers to.
+	(dbxout_symbol): Start the stabs of types with DBX_SN_TYPE_INDENT
+	and record where they start.
+	(dbxout_finish_symbol): Reset dbx_opt_stabs_type.
+	* invoke.texi (Debugging Options): Document -fopt-stabs and
+	-frel-stabs.
+	* README.SN-PS2: Likewise; no longer list them as not
+	reconstructed; -fopt-dwarf is left out.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* except.c (remove_handler): For SN_PS2_BUILD, also compare the
 	label number, so that a freed label of an earlier function does
 	not remove its handler.

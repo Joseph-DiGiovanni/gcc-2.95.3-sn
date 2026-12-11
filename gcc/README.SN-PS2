@@ -92,9 +92,8 @@ or Sony's PS2 toolchain, e.g. in place of
 lib/gcc-lib/ee/2.95.3/cc1.exe and cc1plus.exe.
 
 A few options of SN's compiler (`cc1.exe --help' lists them) are not
-reconstructed, and cc1 and cc1plus reject them: -fopt-stabs,
--frel-stabs, -frelax-128, -Wsoftware-math-library and
--Wsoftware-extern-library.
+reconstructed, and cc1 and cc1plus reject them: -frelax-128,
+-Wsoftware-math-library and -Wsoftware-extern-library.
 
 The target is mips64r5900-sf-elf.  With no options cc1 has, as SN's
 cc1.exe has, -m5900 -mcpu=R5900 -msingle-float -mgp64 -mfp64 -mlong64
@@ -201,6 +200,17 @@ patches:
     space, octal type ranges printed at full width (from SN's
     2.9-ee-991111b sources), and a variable in a VU0 register numbered
     79 (vf0) to 110 (vf31).
+  - -fopt-stabs (SN's option) comments out the stabs of the types the
+    unit does not use: each type stab starts with `#' for the indenting
+    space, and at the end of the compilation cc1 seeks back in the
+    assembler file and puts the space back for the types that are used
+    (referred to from a symbol other than a type, or from the stab of a
+    used type; a type defined inside another's stab keeps that stab;
+    int and char always).  No continuation lines with it, and no effect
+    when the output goes to stdout, as in SN's compiler.
+  - -frel-stabs (SN's option) leaves out the line number stabs (and the
+    N_SOL stabs that come with them); each function keeps the stab of
+    its first line, between .ent and its label.
   - From SN's 2.9-ee-991111b PS2 sources: %A<digit> in output templates
     (1 if that constraint alternative was chosen, else 0), and final
     checks the operands of an asm statement before printing it.
@@ -222,7 +232,7 @@ patches:
     unrolling limit of 20 insns (GCC's 100 is back), the local label
     for the DWARF low PC (only with DWARF 1 output), the .size SN adds
     for a forward-declared local array, the rule that keeps a float
-    whose bits are read as an int (*(int *) &f) in memory, and the
-    change SN's NGC sources make to gen_reload (a SUBREG reloaded with a
-    bare SET rather than with gen_move_insn, and a PSmode case for an
-    SFmode subreg).
+    whose bits are read as an int (*(int *) &f) in memory, the change
+    SN's NGC sources make to gen_reload (a SUBREG reloaded with a bare
+    SET rather than with gen_move_insn, and a PSmode case for an SFmode
+    subreg), and the -fopt-dwarf option.

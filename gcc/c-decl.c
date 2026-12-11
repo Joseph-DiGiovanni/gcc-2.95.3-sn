@@ -822,12 +822,12 @@ c_decode_option (argc, argv)
     flag_short_wchar = 1;
   else if (!strcmp (p, "-fno-short-wchar"))
     flag_short_wchar = 0;
+#ifndef SN_PS2_BUILD
 // SN-Phil: opt dwarf
   else if (!strcmp (p, "-fopt-dwarf"))
     opt_dwarf = 1;
   else if (!strcmp (p, "-fno-opt-dwarf"))
     opt_dwarf = 0;
-#ifndef SN_PS2_BUILD
 // SN-Phil: force link_once
   else if (!strcmp (p, "-fforce-link-once"))
     flag_force_link_once = 1;

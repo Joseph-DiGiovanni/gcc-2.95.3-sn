@@ -239,6 +239,15 @@ extern int opt_dwarf ;
 
 extern int flag_force_link_once ;
 
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fopt-stabs, comment out the stabs of the types nothing
+   uses.  */
+extern int flag_opt_stabs;
+
+/* SN (PS2): -frel-stabs, no line number stabs.  */
+extern int flag_rel_stabs;
+#endif
+
 // SN-Phil: byte bools
 extern int byte_bools ;
 

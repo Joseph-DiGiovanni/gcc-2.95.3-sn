@@ -559,6 +559,15 @@ int flag_default_single_float = 0;
 // SN-Phil: force link_once
 int flag_force_link_once = 0 ;
 
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fopt-stabs, comment out the stabs of the types nothing
+   uses (dbxout.c).  */
+int flag_opt_stabs = 0;
+
+/* SN (PS2): -frel-stabs, no line number stabs (dbxout.c).  */
+int flag_rel_stabs = 0;
+#endif
+
 // SN-Phil: byte bool mod - <> 0 means byte size bools else pointer size
 int byte_bools = 0 ;
 
@@ -1068,6 +1077,10 @@ lang_independent_options f_options[] =
 #ifdef SN_PS2_BUILD
   {"byte-bool", &byte_bools, 1,
    "byte sized bool type"},
+  {"opt-stabs", &flag_opt_stabs, 1,
+   "optimise stabs debug info"},
+  {"rel-stabs", &flag_rel_stabs, 1,
+   "release mode (i.e. no source) stabs debug info"},
 #endif
 
   {"branch-count-reg",&flag_branch_on_count_reg, 1,
@@ -1187,10 +1200,10 @@ documented_lang_options[] =
 // SN-Phil: short wchar mod
   { "-fshort-wchar", "Override the underlying type for wchar_t to `unsigned short'"},
   { "-fno-short-wchar", "" },
+#ifndef SN_PS2_BUILD
 // SN-Phil: opt dwarf mod
   { "-fopt-dwarf", "Optimise dwarf debug info'"},
   { "-fno-opt-dwarf", "" },
-#ifndef SN_PS2_BUILD
 // SN-Phil: no static dtor mod
   { "-fstatic-dtor", "Generate static destructors'"},
   { "-fno-static-dtor", "" },

@@ -139,7 +139,7 @@ in the following sections.
 @xref{Debugging Options,,Options for Debugging Your Program or GCC}.
 @smallexample
 -a  -ax  -d@var{letters}  -fdump-unnumbered -fpretend-float
--fprofile-arcs  -ftest-coverage
+-fprofile-arcs  -ftest-coverage  -fopt-stabs  -frel-stabs
 -g  -g@var{level}  -gcoff  -gdwarf  -gdwarf-1  -gdwarf-1+  -gdwarf-2
 -ggdb  -gstabs  -gstabs+  -gxcoff  -gxcoff+
 -p  -pg  -print-file-name=@var{library}  -print-libgcc-file-name
@@ -1807,6 +1807,26 @@ execute in different places because they were moved out of loops.
 
 Nevertheless it proves possible to debug optimized output.  This makes
 it reasonable to use the optimizer for programs that might have bugs.
+
+@item -fopt-stabs
+Comment out the stabs of the types that the compilation unit does not
+use.  A type is used if a variable, function, parameter or other
+non-type symbol refers to it, or if the stab of a used type does; the
+types @code{int} and @code{char} are always kept.  The stab of each
+other type starts with @samp{#} in place of the indenting space, and at
+the end of the compilation the @samp{#} is overwritten with a space for
+the types that are used.  The type numbers stay as without the option.
+Long type stabs are not continued on a second line.  Nothing is
+commented out when the assembler output goes to standard output.  This
+is an option of SN Systems' PS2 compiler.
+
+@item -frel-stabs
+``Release mode'' stabs: leave the line numbers, and with them the
+changes of source file inside a function, out of the debugging
+information.  The stab of each function's own line, at its start, is
+kept, as are the stabs of the variables, parameters and blocks, so
+that variables can still be examined in an optimized build.  This is
+an option of SN Systems' PS2 compiler.
 
 The following options are useful when GCC is generated with the
 capability for more than one debugging format.
