@@ -286,3 +286,9 @@ The following changes make the tree behave as SN's later PS2 compiler,
     sq/lq slot; those slots come first, from the bottom of the save
     area, then the 8-byte ones, each group in register order.  The
     .frame comment still counts 16-byte slots.
+  - Uninitialized data: a .size directive before the label of local
+    data, and global data that is not common (-fno-common, C++) in .sbss
+    or .bss by size rather than as zeros in .sdata or .data
+    (ASM_OUTPUT_ALIGNED_BSS).  An object of size 0 (an incomplete or
+    zero-length array or struct type, C or C++) gets .size 0 with no
+    storage if local, one byte in .bss if global.

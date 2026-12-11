@@ -23,7 +23,8 @@ along with GNU CC; see the top-level file COPYING.  If not, see
    file supplies the EE side.  Included last from tm.h.
 
    SN's PS2 sources are not public: what this file does is taken from the
-   behaviour of SN's PS2 cc1.exe and cc1plus.exe, 2.95.3 SN BUILD 1.14.  */
+   behaviour of SN's PS2 cc1.exe and cc1plus.exe, 2.95.3 SN BUILD 1.14
+   and 1.36.  */
 
 /* SN's EE compiler makes long long 128 bits wide (sizeof 16, aligned to 16):
    a TImode type, while arithmetic stays limited to DImode
@@ -83,10 +84,8 @@ along with GNU CC; see the top-level file COPYING.  If not, see
 
 /* Local uninitialized data: the section follows the -G threshold only (the
    fifth argument, from SN's NGC sda attribute, which the PS2 compiler does
-   not have, is always zero).
-   There is no ASM_OUTPUT_ALIGNED_BSS: global data that is not common
-   (-fno-common, C++, the `address' attribute) goes to .data or .sdata as
-   zeros.  */
+   not have, is always zero), and v1.36 puts a .size directive before the
+   label, also for an object of size 0 (which gets no storage).  */
 #undef ASM_OUTPUT_ALIGNED_LOCAL
 #define ASM_OUTPUT_ALIGNED_LOCAL(STREAM, NAME, SIZE, ALIGN, DECLSDA)	\
 do									\
@@ -95,9 +94,36 @@ do									\
       fprintf (STREAM, "%s\n", SBSS_SECTION_ASM_OP);			\
     else								\
       fprintf (STREAM, "%s\n", BSS_SECTION_ASM_OP);			\
+    if (!flag_inhibit_size_directive)					\
+      {									\
+	fprintf (STREAM, "\t%s\t ", SIZE_ASM_OP);			\
+	assemble_name (STREAM, NAME);					\
+	fprintf (STREAM, ",%d\n", (SIZE));				\
+      }									\
     mips_declare_object (STREAM, NAME, "", ":\n", 0);			\
     ASM_OUTPUT_ALIGN (STREAM, floor_log2 (ALIGN / BITS_PER_UNIT));	\
     ASM_OUTPUT_SKIP (STREAM, SIZE);					\
+    fprintf (STREAM, "%s\n", POPSECTION_ASM_OP);			\
+  }									\
+while (0)
+
+/* Global uninitialized data that is not common (-fno-common, C++) goes
+   to .sbss or .bss by size, as v1.36 puts it; v1.14 has no such macro
+   and puts it in .data or .sdata as zeros.  An object of size 0 (an
+   incomplete or empty array type) gets one byte, as in GCC's
+   asm_output_aligned_bss.  */
+#define ASM_OUTPUT_ALIGNED_BSS(STREAM, DECL, NAME, SIZE, ALIGN)		\
+do									\
+  {									\
+    ASM_GLOBALIZE_LABEL (STREAM, NAME);					\
+    if ((SIZE) > 0 && (SIZE) <= mips_section_threshold)			\
+      fprintf (STREAM, "%s\n", SBSS_SECTION_ASM_OP);			\
+    else								\
+      fprintf (STREAM, "%s\n", BSS_SECTION_ASM_OP);			\
+    ASM_OUTPUT_ALIGN (STREAM, floor_log2 (ALIGN / BITS_PER_UNIT));	\
+    last_assemble_variable_decl = (DECL);				\
+    ASM_DECLARE_OBJECT_NAME (STREAM, NAME, DECL);			\
+    ASM_OUTPUT_SKIP (STREAM, (SIZE) ? (SIZE) : 1);			\
     fprintf (STREAM, "%s\n", POPSECTION_ASM_OP);			\
   }									\
 while (0)

@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/sn-ee.h (ASM_OUTPUT_ALIGNED_LOCAL): Put a .size
+	directive before the label, also for an object of size 0.
+	(ASM_OUTPUT_ALIGNED_BSS): Define, as SN's v1.36.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* flags.h (flag_opt_stack): Declare for SN_PS2_BUILD.
 	* toplev.c (flag_opt_stack): New variable for SN_PS2_BUILD.
 	(f_options): Add -fopt-stack.
