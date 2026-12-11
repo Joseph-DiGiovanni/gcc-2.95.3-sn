@@ -162,3 +162,13 @@ patches:
   - The GameCube-only parts of SN's sources (paired single, __sync,
     __ps_t, the Gekko builtins) are left out with SN's own switch,
     SN_PS2_BUILD.
+  - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
+    NGC rule never to emit a switch dispatch table (GCC's
+    CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its
+    unrolling limit of 20 insns (GCC's 100 is back), the local label
+    for the DWARF low PC (only with DWARF 1 output), the .size SN adds
+    for a forward-declared local array, the rule that keeps a float
+    whose bits are read as an int (*(int *) &f) in memory, and the
+    change SN's NGC sources make to gen_reload (a SUBREG reloaded with a
+    bare SET rather than with gen_move_insn, and a PSmode case for an
+    SFmode subreg).

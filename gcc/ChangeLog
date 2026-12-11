@@ -1,5 +1,21 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Leave GameCube-only behaviour out of the PS2 build (SN_PS2_BUILD).
+	* stmt.c (expand_end_case): Emit dispatch tables by GCC's test.
+	* toplev.c (MAX_UNROLLED_INSNS): 100.
+	(main): No -funroll-max=.
+	(rest_of_decl_compilation): No .size for a forward-declared local
+	array, and no test of the decl saved before assemble_variable.
+	* varasm.c (assemble_start_function): The local label for the
+	DWARF low PC only with DWARF 1 output.
+	* function.c (purge_addressof_1): Keep an SFmode variable whose
+	bits are read in SImode in a register.
+	* reload1.c (gen_reload): Reload a SUBREG with gen_move_insn, and
+	no PSmode case.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/sn-ee.h (LONG_LONG_TYPE_SIZE): 128.
 	(SN_NONGROUP_CLASS_MAX_NREGS): Define.
 	* fold-const.c (fold): Do not check MAX_INTEGER_COMPUTATION_MODE

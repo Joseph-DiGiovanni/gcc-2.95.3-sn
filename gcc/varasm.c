@@ -1172,6 +1172,11 @@ assemble_start_function (decl, fnname)
   // SN-Phil: Fix for low PC offset in dwarf info.
   // We must now issue a local label as the label just generated may be weak.
   // We dont want the low PC refering to a weak label.
+  /* PS2 build: only DWARF 1 output (dwarfout.c) refers to this label;
+     SN's PS2 compiler defaults to stabs and emits no such label.  */
+#ifdef SN_PS2_BUILD
+  if (write_symbols == DWARF_DEBUG)
+#endif
   {
     char* dynLabel = xmalloc(strlen(fnname)+16) ;
     if ( dynLabel == 0 )

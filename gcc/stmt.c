@@ -5178,7 +5178,8 @@ expand_end_case (orig_index)
 // SN-Phil: switch table threshold
 // for NGC there seems no cases where a switch table is better than inline code
 // thus we never generate the table.
-/*
+#ifdef SN_PS2_BUILD
+/* PS2 build: SN's PS2 compiler emits dispatch tables, so keep GCC's test.  */
         if (TREE_INT_CST_HIGH (range) != 0
 	       || count < (unsigned int) CASE_VALUES_THRESHOLD
 	       || ((unsigned HOST_WIDE_INT) (TREE_INT_CST_LOW (range))
@@ -5187,15 +5188,16 @@ expand_end_case (orig_index)
 	       || flag_pic
 #endif
 	       || TREE_CODE (index_expr) == INTEGER_CST
-	       // These will reduce to a constant.  
+	       /* These will reduce to a constant.  */
 	       || (TREE_CODE (index_expr) == CALL_EXPR
 		   && TREE_CODE (TREE_OPERAND (index_expr, 0)) == ADDR_EXPR
 		   && TREE_CODE (TREE_OPERAND (TREE_OPERAND (index_expr, 0), 0)) == FUNCTION_DECL
 		   && DECL_FUNCTION_CODE (TREE_OPERAND (TREE_OPERAND (index_expr, 0), 0)) == BUILT_IN_CLASSIFY_TYPE)
 	       || (TREE_CODE (index_expr) == COMPOUND_EXPR
 		   && TREE_CODE (TREE_OPERAND (index_expr, 1)) == INTEGER_CST))
-*/
+#else
   if (1)    // always generate inline code
+#endif
 	{
 	  index = expand_expr (index_expr, NULL_RTX, VOIDmode, 0);
 

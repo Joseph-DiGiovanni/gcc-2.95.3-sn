@@ -416,8 +416,14 @@ enum graph_dump_types graph_dump_format;
 
 char *asm_file_name;
 
-/* GIL: value of the -funroll-max nnn switch, default is 20 */
+/* GIL: value of the -funroll-max nnn switch, default is 20.
+   PS2 build: SN's PS2 compiler has no -funroll-max and unrolls with
+   GCC's limit of 100 insns.  */
+#ifdef SN_PS2_BUILD
+int MAX_UNROLLED_INSNS = 100;
+#else
 extern int MAX_UNROLLED_INSNS = 20;
+#endif
 
 
 /* Value of the -G xx switch, and whether it was passed or not.  */
@@ -3759,7 +3765,9 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
      int top_level;
      int at_end;
 {
+#ifndef SN_PS2_BUILD
   tree save_last_assemble_variable_decl ;
+#endif
   /* Declarations of variables, and of functions defined elsewhere.  */
 
 /* The most obvious approach, to put an #ifndef around where
@@ -3789,17 +3797,28 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
 			&& (DECL_INITIAL (decl) == 0
 			    || DECL_INITIAL (decl) == error_mark_node)))
                  {
+#ifndef SN_PS2_BUILD
                    // SN-Phil: assemble_variable always clears last_assemble_variable_decl! save it
                    save_last_assemble_variable_decl = last_assemble_variable_decl ;
+#endif
 		   assemble_variable (decl, top_level, at_end, 0);
                  } ;
-	       if (decl == last_assemble_variable_decl ||
-                   decl == save_last_assemble_variable_decl )
+	       /* PS2 build: SN's PS2 compiler finishes only the variable
+		  assemble_variable has just output, as GCC does.  (The NGC
+		  test of the saved decl reads it uninitialized when
+		  nothing was assembled.)  */
+	       if (decl == last_assemble_variable_decl
+#ifndef SN_PS2_BUILD
+                   || decl == save_last_assemble_variable_decl
+#endif
+		   )
                {
                  ASM_FINISH_DECLARE_OBJECT (asm_out_file, decl,
                                             top_level, at_end);
                  // SN-Phil: LN11103 -  Attempt to output size for forward declared local boundless array
                  // We do it manually here rather than tinker with ASM_FINISH_DECLARE_OBJECT.
+                 /* PS2 build: SN's PS2 compiler emits no such .size.  */
+#ifndef SN_PS2_BUILD
                  if (    !size_directive_output 
                       && DECL_SIZE(decl)
                       && TREE_CODE (decl) != FUNCTION_DECL )
@@ -3813,6 +3832,7 @@ rest_of_decl_compilation (decl, asmspec, top_level, at_end)
                     fprintf (asm_out_file, HOST_WIDE_INT_PRINT_DEC,size);
                     fputc ('\n', asm_out_file);
                  } ;
+#endif
                } ;
 	     }
 //);
@@ -5357,10 +5377,12 @@ main (argc, argv)
 		    break;
 		  }
 	    }
+#ifndef SN_PS2_BUILD
 	  /* GIL: make "-funroll-max=nnn" a legit option */
 	  else if (!strncmp (str, "funroll-max=", 12))
 	      MAX_UNROLLED_INSNS = atoi (str+12);
 	  /* End GIL */
+#endif
 
 	  else if (str[0] == 'f')
 	    {

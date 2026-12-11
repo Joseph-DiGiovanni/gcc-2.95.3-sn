@@ -8014,11 +8014,13 @@ gen_reload (out, in, opnum, type)
   /* If we need a memory location to do the move, do it that way.  */
   if (!emitted)
   {
+#ifndef SN_PS2_BUILD
     // SN-Phil: also catch subreg in for PSmode. 
     if ( GET_CODE(in) == SUBREG && GET_MODE(in) == SFmode && REGNO(XEXP (in, 0)) < FIRST_PSEUDO_REGISTER )
     {
       in = alter_subreg(in) ;
     } ; 
+#endif
     if (  GET_CODE (in) == REG  && REGNO (in) < FIRST_PSEUDO_REGISTER 
 	   && GET_CODE (out) == REG && REGNO (out) < FIRST_PSEUDO_REGISTER
 	   && SECONDARY_MEMORY_NEEDED (REGNO_REG_CLASS (REGNO (in)),
@@ -8040,8 +8042,15 @@ gen_reload (out, in, opnum, type)
     }
   } ;
 #endif
-  /* If IN is a simple operand, use gen_move_insn.  */
+  /* If IN is a simple operand, use gen_move_insn.  SN's PS2 compiler,
+     as GCC, also moves a SUBREG with gen_move_insn, and has no PSmode
+     case above.  */
+#ifdef SN_PS2_BUILD
+  if (!emitted
+      && (GET_RTX_CLASS (GET_CODE (in)) == 'o' || GET_CODE (in) == SUBREG))
+#else
   if (!emitted && GET_RTX_CLASS (GET_CODE (in)) == 'o' )
+#endif
   {
     emit_insn (gen_move_insn (out, in));
     emitted = TRUE ;

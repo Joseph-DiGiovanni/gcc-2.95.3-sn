@@ -3220,10 +3220,14 @@ purge_addressof_1 (loc, insn, force, store, ht)
           // mode as we cannot guarantee the SI mode addressof is aligned. This was shown
           // in the user's use of memcpy from an unaligned pointer being collapsed into
           // a (bad) SFmode move.
+          /* Gekko only: SN's PS2 compiler keeps an SFmode variable whose
+             bits are read as an int in a register.  */
+#ifndef SN_PS2_BUILD
           {
             if ( GET_MODE(x) == SImode && GET_MODE(sub) == SFmode )
               goto give_up ;
           } ;
+#endif
 	  size_x = GET_MODE_BITSIZE (GET_MODE (x));
 	  size_sub = GET_MODE_BITSIZE (GET_MODE (sub));
 
