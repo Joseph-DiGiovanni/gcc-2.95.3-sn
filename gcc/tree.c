@@ -5076,12 +5076,16 @@ get_file_function_name_long (type)
   char *buf;
   register char *p;
 
+#ifndef SN_PS2_BUILD
   if (first_global_object_name)
     p = first_global_object_name;
   else
+#endif
     {
       /* We don't have anything that we know to be unique to this translation
-	 unit, so use what we do have and throw in some randomness.  */
+	 unit, so use what we do have and throw in some randomness.  SN's PS2
+	 compiler (2.95.3 SN BUILD 1.36) always does this, even when the unit
+	 defines a global object whose name would do.  */
 
       const char *name = weak_global_object_name;
       const char *file = main_input_filename;

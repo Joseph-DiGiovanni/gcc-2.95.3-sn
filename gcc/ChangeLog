@@ -1,5 +1,11 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* tree.c (get_file_function_name_long): For SN_PS2_BUILD, always
+	name the function after the input file, as SN's v1.36.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/sn-ee.h (MAKE_DECL_ONE_ONLY, UNIQUE_SECTION_P):
 	Define, for .gnu.linkonce sections as SN's v1.36.
 	* toplev.c (f_options): Add -fforce-link-once.
