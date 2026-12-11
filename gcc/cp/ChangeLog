@@ -1,5 +1,13 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* pt.c (tsubst_expr): Do not substitute the cv-qualifier of an
+	ASM_STMT.
+	* semantics.c (permanent_obstack): Declare.
+	(finish_asm_stmt): In a template, combine the strings of an asm
+	statement on the permanent obstack.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* init.c (init_init_processing): Align the new[] cookie as a long
 	long if SN_PS2_BUILD.
 

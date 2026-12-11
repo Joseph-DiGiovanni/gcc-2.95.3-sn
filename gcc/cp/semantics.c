@@ -58,6 +58,8 @@
 #include "lex.h"
 #include "toplev.h"
 
+extern struct obstack permanent_obstack;
+
 /* There routines provide a modular interface to perform many parsing
    operations.  They may therefore be used during actual parsing, or
    during template instantiation, which may be regarded as a
@@ -756,7 +758,17 @@ finish_asm_stmt (cv_qualifier, string, output_operands,
      tree clobbers;
 {
   if (TREE_CHAIN (string))
-    string = combine_strings (string);
+    {
+      /* A template keeps its asm statement until it is instantiated, so
+	 the string made of several literals must outlive the obstack the
+	 definition is parsed on; SN's PS2 compiler emits such statements
+	 intact.  */
+      if (processing_template_decl)
+	push_obstacks (&permanent_obstack, &permanent_obstack);
+      string = combine_strings (string);
+      if (processing_template_decl)
+	pop_obstacks ();
+    }
 
   if (processing_template_decl)
     {

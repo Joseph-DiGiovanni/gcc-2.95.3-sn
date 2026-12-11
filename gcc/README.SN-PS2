@@ -206,6 +206,8 @@ patches:
     checks the operands of an asm statement before printing it.
   - C++: the cookie before an array allocated with new[] is 16 bytes,
     not 8.
+  - C++: `__asm__ volatile' compiles in a template, and an asm string
+    made of several literals in a template is kept intact.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its
