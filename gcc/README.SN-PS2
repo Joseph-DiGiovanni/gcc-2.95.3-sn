@@ -182,6 +182,8 @@ patches:
     unit where vmove takes 2; lqc2 and sqc2 take 3 cycles in the memory
     unit; and a move between a VU0 and a general register costs 3, so
     that reload copies with qmfc2 rather than load from memory.
+  - MOVE_MAX is 16 on the R5900: quadword-aligned block copies (struct
+    assignment, memcpy of a known size) go by lq/sq pieces.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

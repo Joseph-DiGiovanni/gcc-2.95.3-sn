@@ -3505,9 +3505,10 @@ while (0)
 #endif
 
 /* Max number of bytes we can move from memory to memory
-   in one reasonably fast instruction.  */
-#define MOVE_MAX (TARGET_64BIT ? 8 : 4)
-#define MAX_MOVE_MAX 8
+   in one reasonably fast instruction.  SN: lq/sq move 16 bytes on the
+   R5900, so quadword-aligned blocks are copied in TImode pieces.  */
+#define MOVE_MAX (TARGET_MIPS5900 ? 16 : TARGET_64BIT ? 8 : 4)
+#define MAX_MOVE_MAX 16
 
 /* Define this macro as a C expression which is nonzero if
    accessing less than a word of memory (i.e. a `char' or a

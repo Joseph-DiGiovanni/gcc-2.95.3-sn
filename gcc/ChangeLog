@@ -1,5 +1,13 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.h (MOVE_MAX): 16 on the R5900.
+	(MAX_MOVE_MAX): 16.
+	* config/mips/mips.c (expand_block_move): Move 16-byte aligned
+	blocks by pieces on the R5900.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Scheduling and move costs of the VU0 registers as in SN's PS2
 	compiler (from the tables of its cc1plus.exe v1.14).
 	* config/mips/mips.md (type): Add vu0move, vu0xfer, vu0load and
