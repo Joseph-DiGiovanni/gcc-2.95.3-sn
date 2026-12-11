@@ -270,3 +270,13 @@ patches:
     SN's NGC sources make to gen_reload (a SUBREG reloaded with a bare
     SET rather than with gen_move_insn, and a PSmode case for an SFmode
     subreg), and the -fopt-dwarf option.
+
+
+SN BUILD 1.36
+
+The following changes make the tree behave as SN's later PS2 compiler,
+2.95.3 SN BUILD 1.36.  Its differences from 1.14:
+
+  - GPR saves: every GPR but $31 is saved with sq/lq and $31 with
+    sd/ld, from $16 up, the first register in the highest slot, so $31
+    is saved lowest.

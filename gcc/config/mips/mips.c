@@ -4175,6 +4175,19 @@ trace (s, s1, s2)
 {
   fprintf (stderr, s, s1, s2);
 }
+
+/* Set the modes the R5900 prologue saves GPRs in.  SN's 2.95.3 v1.36
+   uses sq/lq for every GPR but the return address, which gets sd/ld.  */
+
+static void
+sn_set_gp_save_modes ()
+{
+  int regno;
+
+  for (regno = GP_REG_FIRST; regno <= GP_REG_LAST; regno++)
+    mips_reg_mode[regno] = TImode;
+  mips_reg_mode[GP_REG_FIRST + 31] = DImode;
+}
 
 /* Set up the threshold for data to go into the small data area, instead
    of the normal data area, and detect any conflicts in the switches.  */
@@ -4719,12 +4732,8 @@ override_options ()
       mips_reg_mode[regno] = TARGET_64BIT ? DImode : SImode;
     }
 
-  /* Saves/restores of general purpose registers on the r5900 use
-     a mode wider than word_mode: every GPR, so the prologue and
-     epilogue use sq/lq as the retail R5900 code does.  */
   if (TARGET_MIPS5900)
-    for (regno = GP_REG_FIRST; regno <= GP_REG_LAST; regno++)
-      mips_reg_mode[regno] = TImode;
+    sn_set_gp_save_modes ();
 
   /* CYGNUS LOCAL law */
   {
@@ -5961,6 +5970,9 @@ compute_frame_size (size)
   var_size = MIPS_STACK_ALIGN (size);
   args_size = MIPS_STACK_ALIGN (current_function_outgoing_args_size);
 
+  if (TARGET_MIPS5900)
+    sn_set_gp_save_modes ();
+
   /* The MIPS 3.0 linker does not like functions that dynamically
      allocate the stack and have 0 for STACK_DYNAMIC_OFFSET, since it
      looks like we are trying to create a second frame pointer to the
@@ -6229,6 +6241,12 @@ save_restore_insns (store_p, large_reg, large_offset, file)
   /* Save GP registers if needed.  */
   if (mask)
     {
+      /* SN's R5900 compiler (v1.36) saves the registers from $16 up to
+	 $31, the first in the highest slot, so $31 ends up lowest.  GCC
+	 saves from $31 down.  */
+      int gp_first = TARGET_MIPS5900 ? GP_REG_FIRST : GP_REG_LAST;
+      int gp_step = TARGET_MIPS5900 ? 1 : -1;
+
       /* Pick which pointer to use as a base register.  For small frames, just
 	 use the stack pointer.  Otherwise, use a temporary register.  Save 2
 	 cycles if the save area is near the end of a large frame, by reusing
@@ -6345,7 +6363,9 @@ save_restore_insns (store_p, large_reg, large_offset, file)
 	  && large_offset <= 32767)
 	base_offset += current_function_outgoing_args_size;
 
-      for (regno = GP_REG_LAST; regno >= GP_REG_FIRST; regno--)
+      for (regno = gp_first;
+	   regno >= GP_REG_FIRST && regno <= GP_REG_LAST;
+	   regno += gp_step)
 	if (BITSET_P (mask, regno - GP_REG_FIRST))
 	  {
 	    if (file == 0)

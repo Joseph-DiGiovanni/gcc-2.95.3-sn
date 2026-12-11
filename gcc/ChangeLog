@@ -1,5 +1,13 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.c (sn_set_gp_save_modes): New function: save
+	$31 in DImode, the other GPRs in TImode, as SN's v1.36.
+	(override_options, compute_frame_size): Call it.
+	(save_restore_insns): Save the GPRs from $16 up on the R5900.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* cccp.c: Replace with SN's shared preprocessor, CPP/cccp.c, as of
 	its version 6 (v2.05): for SN_PS2_BUILD, 64-bit #if arithmetic,
 	PS2_CPATH in place of CPATH unless -DSN_TARGET_PS2, PS2_DRIVE,
