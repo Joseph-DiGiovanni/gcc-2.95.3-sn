@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* except.c (remove_handler): For SN_PS2_BUILD, also compare the
+	label number, so that a freed label of an earlier function does
+	not remove its handler.
+	* README.SN-PS2: Document the difference.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* README.SN-PS2: Document the methods of anonymous aggregates.
 
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>

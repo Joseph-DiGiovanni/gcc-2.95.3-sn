@@ -863,7 +863,19 @@ void remove_handler (removing_label)
       last = NULL;
       handler = function_eh_regions[x].handlers;
       for ( ; handler; last = handler, handler = handler->next)
+#ifdef SN_PS2_BUILD
+	/* The regions of the functions compiled before stay in the table
+	   until the end of the file, and their handler labels have been
+	   freed with the rest of those functions: a label of this function
+	   can be allocated where one of theirs was.  Check the number too,
+	   so that only this label's handler is removed.  SN's PS2 compiler
+	   compares the pointers only, and so can lose the table entry of an
+	   earlier function, depending on how its host reuses memory.  */
+        if (handler->handler_label == removing_label
+	    && handler->handler_number == CODE_LABEL_NUMBER (removing_label))
+#else
         if (handler->handler_label == removing_label)
+#endif
           {
             if (last)
               {

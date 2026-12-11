@@ -210,6 +210,12 @@ patches:
     made of several literals in a template is kept intact.
   - C++: an anonymous union or struct has no implicit member functions
     (seen in its stabs), as in GCC; SN's NGC sources keep them.
+  - C++, known difference: SN's compiler can leave the exception table
+    entry of an earlier function out when a later function deletes an
+    exception handler whose label happens to lie where the earlier
+    one's did (remove_handler compares pointers to labels already
+    freed); whether it does depends on the heap of the host running it.
+    This tree compares the label numbers too and never drops an entry.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its
