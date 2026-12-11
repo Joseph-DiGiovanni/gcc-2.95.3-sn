@@ -124,8 +124,14 @@ void init_init_processing ()
   BI_header_type = make_lang_type (RECORD_TYPE);
   nc_nelts_field_id = get_identifier ("nelts");
   fields[0] = build_lang_field_decl (FIELD_DECL, nc_nelts_field_id, sizetype);
+  /* SN's PS2 compiler gives the cookie 16 bytes (the alignment of its
+     128-bit long long) where GCC aligns it as a double.  */
   finish_builtin_type (BI_header_type, "__new_cookie", fields,
+#ifdef SN_PS2_BUILD
+		       0, long_long_integer_type_node);
+#else
 		       0, double_type_node);
+#endif
   BI_header_size = size_in_bytes (BI_header_type);
 }
 

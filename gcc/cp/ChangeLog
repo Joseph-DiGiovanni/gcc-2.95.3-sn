@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* init.c (init_init_processing): Align the new[] cookie as a long
+	long if SN_PS2_BUILD.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* rtti.c (build_x_typeid): NONNULL starts at 1 for SN_PS2_BUILD,
 	as in SN's cc1plus.exe: typeid (*p) does not test p.
 
