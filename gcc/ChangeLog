@@ -1,5 +1,24 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* cccp.c: SN's CPP/cccp.c as of its version 21 (v2.12).
+	(deps_name): New variable.
+	(munge, kanji_preprocess): New functions.
+	(WCHAR_TYPE): By SN target.
+	(main): Add -MF, -MO, -MP, -MQ and -MT.  -lang-c++ sets c9x.  Look
+	for an -include file not found in the include directories, in a
+	buffer with room for its name.  With -fdevstudio the -M target ends
+	in .obj.  Call kanji_preprocess on a Japanese host.
+	(finclude): Call kanji_preprocess on a Japanese host.
+	(do_define): Do not warn about redefining __WCHAR_TYPE__.
+	(do_pragma): Do not warn about #pragma once.
+	(quote_string_for_make): Put names with spaces in quotes for
+	-fdevstudio.
+	(deps_output): New argument NOMAKE.  All callers changed.
+	(version_string, SN_CPP_SN_VER): SN's cpp v2.12.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/mips.md (type): Add mmi.
 	(mode): Add TI.
 	(b_pabshti2 ... b_qfsrvti3, b_div1si2 ... b_maddu1si2)

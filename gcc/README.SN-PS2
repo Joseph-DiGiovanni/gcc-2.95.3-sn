@@ -353,3 +353,16 @@ The following changes make the tree behave as SN's later PS2 compiler,
     SN's compiler the operands are copied to new registers of the insn's
     mode, so __builtin_div1 and the other two-operand ones abort unless
     their operands are constants.
+  - cpp is the preprocessor of SN's 1.36 toolchain, "2.95.3 SN BUILD
+    v2.12 for Sony Playstation 2": CPP/cccp.c as of 2 December 2002,
+    with __SN_VER__ 4332892.  Its differences from v2.05: -MT and -MQ
+    name the target of the -M output (-MQ quotes it for make), -MF the
+    file the output goes to, and -MO the target again, quoted for make
+    (for SN's Visual Studio integration); -MP only warns that it is not
+    implemented.  With -fdevstudio the target ends in .obj, and a name
+    with spaces gets a double quote before it for each space and one
+    after it.  An -include file not found as given is looked for in the
+    include directories.  -lang-c++ allows variadic macros
+    (__VA_ARGS__).  #pragma once and redefining __WCHAR_TYPE__ no longer
+    warn.  On a Japanese Windows host a backslash after a byte with the
+    high bit set is doubled (never on other hosts).

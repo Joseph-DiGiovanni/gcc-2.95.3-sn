@@ -25,11 +25,86 @@ Boston, MA 02111-1307, USA. */
  *  $Archive: /Compiler/CPP/cccp.c $
  *
  *  Last Modified 
- *  $Date: 21/02/02 11:52 $ by $Author: Phil $
+ *  $Date: 2/12/02 12:19 $ by $Author: Dave $
  *
  *  History:
  *
  *  $History: cccp.c $
+ * 
+ * *****************  Version 21  *****************
+ * User: Dave         Date: 2/12/02    Time: 12:19
+ * Updated in $/Compiler/CPP
+ * Add ability to process Kanji comments/print strings
+ * 
+ * *****************  Version 20  *****************
+ * User: Dave         Date: 14/11/02   Time: 13:49
+ * Updated in $/Compiler/CPP
+ * fixed problem where IOP_CPATH was getting included with ps2cc iop
+ * builds
+ * 
+ * *****************  Version 19  *****************
+ * User: Dave         Date: 12/11/02   Time: 13:54
+ * Updated in $/Compiler/CPP
+ * fixed problem with dependency output names having garbage on the end of
+ * strings
+ * 
+ * *****************  Version 18  *****************
+ * User: Phil         Date: 24/10/02   Time: 17:24
+ * Updated in $/Compiler/CPP
+ * Fixed -MF setting level as well
+ * 
+ * *****************  Version 17  *****************
+ * User: Dave         Date: 18/10/02   Time: 10:38
+ * Updated in $/Compiler/CPP
+ * added WCHAR for IOP
+ * 
+ * *****************  Version 16  *****************
+ * User: Dave         Date: 9/10/02    Time: 10:52
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 15  *****************
+ * User: Dave         Date: 2/10/02    Time: 16:28
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 14  *****************
+ * User: Phil         Date: 28/08/02   Time: 17:28
+ * Updated in $/Compiler/CPP
+ * Set c9x mode as on by default for lan-c++
+ * 
+ * *****************  Version 13  *****************
+ * User: Dave         Date: 12/07/02   Time: 17:42
+ * Updated in $/Compiler/CPP
+ * mod which allows -include <file> to scan through the standard include
+ * dirs for the file
+ * 
+ * *****************  Version 12  *****************
+ * User: Dave         Date: 29/04/02   Time: 17:05
+ * Updated in $/Compiler/CPP
+ * Don't warn user when __WCHAR_TYPE__ is overridden
+ * 
+ * *****************  Version 11  *****************
+ * User: Phil         Date: 19/03/02   Time: 14:08
+ * Updated in $/Compiler/CPP
+ * Removed debug msgs
+ * 
+ * *****************  Version 10  *****************
+ * User: Phil         Date: 18/03/02   Time: 16:47
+ * Updated in $/Compiler/CPP
+ * Made dave's last mod PS2 specific
+ * 
+ * *****************  Version 9  *****************
+ * User: Dave         Date: 4/03/02    Time: 13:01
+ * Updated in $/Compiler/CPP
+ * added -MP, -MF (-MQ and -MT already in source)
+ * 
+ * *****************  Version 8  *****************
+ * User: Dave         Date: 4/03/02    Time: 11:03
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 7  *****************
+ * User: Dave         Date: 1/03/02    Time: 16:17
+ * Updated in $/Compiler/CPP
+ * added -MT, -MQ, -MP switches
  * 
  * *****************  Version 6  *****************
  * User: Phil         Date: 21/02/02   Time: 11:52
@@ -306,8 +381,8 @@ extern char *version_string;
    address of that string in SN's cpp.exe.  */
 #define version_string sn_cpp_version_string
 static char *sn_cpp_version_string
-  = "2.95.3 SN BUILD v2.05 for Sony Playstation 2";
-#define SN_CPP_SN_VER "4332712"
+  = "2.95.3 SN BUILD v2.12 for Sony Playstation 2";
+#define SN_CPP_SN_VER "4332892"
 #else
 extern int sn_num_version ;
 #endif
@@ -369,6 +444,9 @@ static int no_trigraphs = 0;
    2 means #include <...> as well.  */
 
 static int print_deps = 0;
+
+//SN-Dave - needed for the new -MQ, -MT options.
+char* deps_name;
 
 /* Nonzero if missing .h files in -M output are assumed to be generated
    files and not errors.  */
@@ -903,10 +981,21 @@ static HASHNODE *hashtab[HASHSIZE];
 #endif
 
 /* The string value for __WCHAR_TYPE__.  */
-
 #ifndef WCHAR_TYPE
+#ifdef SN_PS2_BUILD
 #define WCHAR_TYPE "int"
 #endif
+
+#ifdef SN_NGC_BUILD
+#define WCHAR_TYPE "long int"
+#endif
+
+#ifdef SN_IOP_BUILD
+#define WCHAR_TYPE "int"
+#endif
+#endif
+
+
 char * wchar_type = WCHAR_TYPE;
 #undef WCHAR_TYPE
 
@@ -1201,6 +1290,9 @@ void pedwarn_with_line PVPROTO((int, const char *, ...)) ATTRIBUTE_PRINTF_2;
 static void pedwarn_with_file_and_line PVPROTO((const char *, size_t, int, const char *, ...)) ATTRIBUTE_PRINTF_4;
 static void pedwarn_strange_white_space PROTO((int));
 
+static void kanji_preprocess (FILE_BUF* fp);
+
+
 static void print_containing_files PROTO((void));
 
 static int line_for_error PROTO((int));
@@ -1228,7 +1320,8 @@ static struct file_name_list *new_include_prefix PROTO((struct file_name_list *,
 static void append_include_chain PROTO((struct file_name_list *, struct file_name_list *));
 
 static int quote_string_for_make PROTO((char *, const char *));
-static void deps_output PROTO((const char *, int));
+//SN-Dave - change this function header for -MT/-MQ options
+static void deps_output PROTO((const char *, int, int));
 
 void fatal PVPROTO((const char *, ...)) ATTRIBUTE_PRINTF_1 ATTRIBUTE_NORETURN;
 void fancy_abort PROTO((void)) ATTRIBUTE_NORETURN;
@@ -1238,7 +1331,79 @@ static void pipe_closed PROTO((int)) ATTRIBUTE_NORETURN;
 
 static void memory_full PROTO((void)) ATTRIBUTE_NORETURN;
 static void print_help PROTO((void));
-
+
+static const char *munge	PARAMS ((const char *));
+
+
+//SN-Dave Munge stolen from gcc3.0.3 - needed by -MT, -MQ
+/* Given a filename, quote characters in that filename which are
+   significant to Make.  Note that it's not possible to quote all such
+   characters - e.g. \n, %, *, ?, [, \ (in some contexts), and ~ are
+   not properly handled.  It isn't possible to get this right in any
+   current version of Make.  (??? Still true?  Old comment referred to
+   3.76.1.)  */
+   
+static const char *
+munge (filename)
+     const char *filename;
+{
+  int len;
+  const char *p, *q;
+  char *dst, *buffer;
+
+  for (p = filename, len = 0; *p; p++, len++)
+    {
+      switch (*p)
+	{
+	case ' ':
+	case '\t':
+	  /* GNU make uses a weird quoting scheme for white space.
+	     A space or tab preceded by 2N+1 backslashes represents
+	     N backslashes followed by space; a space or tab
+	     preceded by 2N backslashes represents N backslashes at
+	     the end of a file name; and backslashes in other
+	     contexts should not be doubled.  */
+	  for (q = p - 1; filename <= q && *q == '\\';  q--)
+	    len++;
+	  len++;
+	  break;
+
+	case '$':
+	  /* '$' is quoted by doubling it.  */
+	  len++;
+	  break;
+	}
+    }
+
+  /* Now we know how big to make the buffer.  */
+  buffer = xmalloc (len + 1);
+
+  for (p = filename, dst = buffer; *p; p++, dst++)
+    {
+      switch (*p)
+	{
+	case ' ':
+	case '\t':
+	  for (q = p - 1; filename <= q && *q == '\\';  q--)
+	    *dst++ = '\\';
+	  *dst++ = '\\';
+	  break;
+
+	case '$':
+	  *dst++ = '$';
+	  break;
+
+	default:
+	  /* nothing */;
+	}
+      *dst = *p;
+    }
+
+  *dst = '\0';
+  return buffer;
+}
+
+
 /* Read LEN bytes at PTR from descriptor DESC, for file FILENAME,
    retrying if necessary.  If MAX_READ_LEN is defined, read at most
    that bytes at a time.  Return a negative value if an error occurs,
@@ -1450,12 +1615,20 @@ main (argc, argv)
   /* File name which deps are being written to.
      This is 0 if deps are being written to stdout.  */
   char *deps_file = 0;
+
+  // SN-Dave: output dependency file for VC7 integration, always a .obj file
+  char *deps_output_file = 0;
+  // End Dave
+
   /* Fopen file mode to open deps_file with.  */
   char *deps_mode = "a";
   /* Stream on which to print the dependency information.  */
   FILE *deps_stream = 0;
   /* Target-name to write with the dependency information.  */
   char *deps_target = 0;
+
+  //SN-Dave - -MT, -MQ
+  deps_name = NULL;
 
 #if defined (RLIMIT_STACK) && defined (HAVE_GETRLIMIT) && defined (HAVE_SETRLIMIT)
   /* Get rid of any avoidable limit on stack size.  */
@@ -1717,7 +1890,8 @@ main (argc, argv)
 	else if (! strcmp (argv[i], "-lang-c89"))
 	  cplusplus = 0, cplusplus_comments = 0, c89 = 1, c9x = 0, objc = 0;
 	else if (! strcmp (argv[i], "-lang-c++"))
-	  cplusplus = 1, cplusplus_comments = 1, c89 = 0, c9x = 0, objc = 0;
+          // SN-Phil: set c9x for nintendo '...' by default
+	  cplusplus = 1, cplusplus_comments = 1, c89 = 0, c9x = 1, objc = 0;
 	else if (! strcmp (argv[i], "-lang-objc"))
 	  cplusplus = 0, cplusplus_comments = 1, c89 = 0, c9x = 0, objc = 1;
 	else if (! strcmp (argv[i], "-lang-objc++"))
@@ -1820,22 +1994,70 @@ main (argc, argv)
 	  print_deps = 1;
 	else if (!strcmp (argv[i], "-MD"))
 	  print_deps = 2;
+// SN-Phil: -MF should not set level, user has to specify -M or -MM as well for that
+#if 0
+	else if (!strcmp (argv[i], "-MF"))
+	  print_deps = 2;
+#endif
 	else if (!strcmp (argv[i], "-MMD"))
 	  print_deps = 1;
 	/* For -MD and -MMD options, write deps on file named by next arg.  */
 	if (!strcmp (argv[i], "-MD")
-	    || !strcmp (argv[i], "-MMD")) {
+	    || !strcmp (argv[i], "-MMD")
+		|| !strcmp (argv[i], "-MF")){ //SN-Dave add -MF option (allows you to change the dependancy output filename)
 	  if (i + 1 == argc)
 	    fatal ("Filename missing after %s option", argv[i]);
 	  i++;
 	  deps_file = argv[i];
 	  deps_mode = "w";
-	} else {
+	} 
+	//SN-Dave: add ability to output dependancy into correct directory for VC7 integration
+	else if (!strcmp (argv[i], "-MO"))
+	{
+		if (i + 1 == argc)
+			fatal ("Internal build error - '-MO' option requires filename: contact support@snsys.com");
+		i++;
+		deps_output_file = argv[i];
+
+	} else if (!strcmp (argv[i], "-MQ") || !strcmp (argv[i], "-MT")) { //SN-Dave add -MQ and -MT options.  These allow you to change the dependancy object file in the dependancy output file)
+	    /* Add a target.  -MQ quotes for Make.  */
+	    int quoted;
+
+		if (argv[i][2] == 'Q') 
+		{
+			quoted = 1;
+		}
+		else
+		{
+			quoted = 0;
+		}
+
+	    if (i == argc)
+	      fatal ("Target missing after %s option", argv[i]);
+	    else
+	      {
+		if (deps_name == NULL)
+		  deps_name = argv[++i];
+
+		if (quoted == 1)
+		{
+			deps_name = munge (deps_name);
+		}
+		}
+
+		//deps_add_target (deps, tgt, quoted);
+		} else if (!strcmp (argv[i], "-MP"))
+	{
+			warning ("CPP: -MP option not implemented in this PreProcessor.  Use gcc 3 or newer");
+		}
+
+	else {
 	  /* For -M and -MM, write deps on standard output
 	     and suppress the usual output.  */
 	  deps_stream = stdout;
 	  inhibit_output = 1;
-	}	  
+		}
+
 	break;
 
       case 'd':
@@ -2313,14 +2535,14 @@ main (argc, argv)
     deps_column = 0;
 
     if (deps_target) {
-      deps_output (deps_target, ':');
+      deps_output (deps_target, ':',0);
     } else if (*in_fname == 0) {
-      deps_output ("-", ':');
-    } else {
+      deps_output ("-", ':',0);
+    } else { //SN-Dave Add -MT, -MQ
       char *p, *q;
       int len;
 
-      q = base_name (in_fname);
+     q = base_name (in_fname);
 
       /* Copy remainder to mungable area.  */
       p = (char *) alloca (strlen(q) + 8);
@@ -2364,10 +2586,37 @@ main (argc, argv)
 	q = p + (len - 4);
 
       /* Supply our own suffix.  */
-      strcpy (q, OBJECT_SUFFIX);
 
-      deps_output (p, ':');
-      deps_output (in_fname, ' ');
+	  if (sn_devstudioflag == 1)
+	  {
+		  strcpy (q, ".obj");
+	  }
+	  else
+	  {
+		  strcpy (q, OBJECT_SUFFIX);
+	  }
+
+	  if (deps_output_file != NULL)
+	  {
+		  int size = quote_string_for_make ((char *) 0, deps_output_file);
+		  deps_name = xmalloc (size + 1);
+		  quote_string_for_make (deps_name, deps_output_file);
+		  *(deps_name + size) = 0;
+		  //deps_name = deps_output_file;
+	  }
+
+	  if (deps_name != NULL)
+	  {
+		  p = deps_name;
+		  deps_output (p, ':',1);
+	  }
+	  else
+	  {
+		  deps_output (p, ':',0);
+	  }
+
+      //deps_output (p, ':',0);
+      deps_output (in_fname, ' ',0);
     }
   }
 
@@ -2452,12 +2701,15 @@ main (argc, argv)
   fp->buf[fp->length] = '\0';
 
   /* Unless inhibited, convert trigraphs in the input.  */
-
   if (!no_trigraphs)
     trigraph_pcp (fp);
 
-  /* Now that we know the input file is valid, open the output.  */
+  //if (kanji)
+  if (host_is_japanese ())
+	kanji_preprocess (fp);  
 
+
+  /* Now that we know the input file is valid, open the output.  */
   if (!out_fname || !strcmp (out_fname, ""))
     out_fname = "stdout";
   else if (! freopen (out_fname, "w", stdout))
@@ -2473,9 +2725,39 @@ main (argc, argv)
       struct include_file *inc;
       int fd = open_include_file (pend_includes[i], NULL_PTR, NULL_PTR, &inc);
       if (fd < 0) {
-	perror_with_name (pend_includes[i]);
-	return FATAL_EXIT_CODE;
+		//SN-Dave: Begin mod to allow -include to scan standard directories if not found directly
+		  //Not found, look through standard include dirs.
+		    struct file_name_list *searchptr = 0;
+		    struct file_name_list *search_start = include; /* Chain of dirs to search */
+			char *fname;		/* Dynamically allocated fname buffer */
+
+		  /* SN's buffer has room for the longest directory name only:
+		     the file name went past its end.  */
+		  fname = alloca (max_include_len
+				  + strlen (pend_includes[i]) + 1);
+		  
+		  /* Search directory path, trying to open the file.
+		  Copy each filename tried into FNAME. */
+		  
+		  for (searchptr = search_start; searchptr; searchptr = searchptr->next) {
+			  
+			  strcpy (fname, searchptr->fname);
+			  strcat (fname, pend_includes[i]);
+			  fd = open_include_file (fname, searchptr, NULL_PTR, &inc);
+			  if (fd != -1) {
+				  break;
+			  }
+			  if (errno != ENOENT && errno != ENOTDIR)
+				  break;
+		  } //loop ends, see if we found anything.
+		  if (fd == -1)
+		  {
+			  // didn't find it after all
+			  perror_with_name (pend_includes[i]);
+			  return FATAL_EXIT_CODE;
+		  }
       }
+	  //SN-Dave: End mod.
       finclude (fd, inc, &outbuf, 0, NULL_PTR);
     }
   no_record_file--;
@@ -2590,7 +2872,65 @@ index0 (s, c, n)
     }
   }
 }
-
+
+
+static void
+kanji_preprocess (fp)
+  FILE_BUF* fp;
+
+{
+  int check = 0;
+  int i;
+  int slashcount = 0;
+  char* newbuf;
+  char* ip = fp->buf;
+  char* op;
+
+  for (i = 0; i < fp->length; i++) {
+    if (check == 0) {
+      if (ip[i] & 0x80) {
+	 check = 1;
+      }
+    }
+    else {
+      if ((check == 1) && (ip[i] == '\\')) {
+	slashcount++;
+      }
+      check = 0;
+    }
+  }
+
+/* Reallocate to allow for 'slashcount' extra characters */
+
+  newbuf = (char*) xmalloc (fp->length + slashcount + 2);
+  op = newbuf;
+
+  check = 0;
+  for (i = 0; i < fp->length; i++) {
+    if (check == 0) {
+      if (ip[i] & 0x80)
+	check = 1;
+    }
+    else {
+      if ((check == 1) && (ip[i] == '\\')) {
+	*op++ = '\\';
+      }
+      check = 0;
+    }
+    *op++ = ip[i];
+  }
+  *op++ = 0;
+
+  fp->length += slashcount;
+  if (fp->buf)
+    free (fp->buf);
+  fp->buf = newbuf;
+  fp->bufp = fp->buf;
+
+  return;
+}
+
+
 /* Pre-C-Preprocessor to translate ANSI trigraph idiocy in BUF
    before main CCCP processing.  Name `pcp' is also in honor of the
    drugs the trigraph designers must have been on.
@@ -3097,7 +3437,9 @@ do { ip = &instack[indepth];		\
 	 but the L in L'...' or L"..." is not an identifier.  */
       if (ident_length) {
 	if (! (ident_length == 1 && hash == HASHSTEP (0, 'L')))
+	{
 	  goto specialchar;
+	}
 	ident_length = hash = 0;
       }
 
@@ -4588,7 +4930,9 @@ special_symbol (hp, op)
     if (!is_idstart[*ip->bufp])
       goto oops;
     if (ip->bufp[0] == 'L' && (ip->bufp[1] == '\'' || ip->bufp[1] == '"'))
+	{
       goto oops;
+	}
     if ((hp = lookup (ip->bufp, -1, -1))) {
       if (pcp_outfile && pcp_inside_if
 	  && (hp->type == T_CONST
@@ -5006,14 +5350,14 @@ get_filename:
 					 + strlen (fbeg) + 1);
 	      strcpy (p, search_start->fname);
 	      strcat (p, fbeg);
-	      deps_output (p, ' ');
+	      deps_output (p, ' ',0);
 	    }
 	  }
 	else
 	  {
 	    /* Otherwise, omit the directory, as if the file existed
 	       in the directory with the source.  */
-	    deps_output (fbeg, ' ');
+	    deps_output (fbeg, ' ',0);
 	  }
       }
     /* If -M was specified, and this header file won't be added to the
@@ -5489,7 +5833,7 @@ open_include_file (filename, searchptr, importing, pinc)
     /* For -M, add this file to the dependencies.  */
     if (! inc->deps_output  &&  (system_include_depth != 0) < print_deps) {
       inc->deps_output = 1;
-      deps_output (fname, ' ');
+      deps_output (fname, ' ',0);
     }   
 
     /* Handle -H option.  */
@@ -5668,6 +6012,10 @@ finclude (f, inc, op, system_header_p, dirptr)
 
   if (!no_trigraphs)
     trigraph_pcp (fp);
+
+  if (host_is_japanese ())
+	kanji_preprocess (fp);  
+
 
   output_line_directive (fp, op, 0, enter_file);
   rescan (op, 0);
@@ -6309,13 +6657,18 @@ do_define (buf, limit, op, keyword)
         if (debug_output && op)
 	  pass_thru_directive (buf, limit, op, keyword);
 
-	pedwarn ("`%.*s' redefined", mdef.symlen, mdef.symnam);
-	if (hp->type == T_MACRO)
-	  pedwarn_with_file_and_line (hp->value.defn->file,
-				      hp->value.defn->file_len,
-				      hp->value.defn->line,
-				      "this is the location of the previous definition");
-      }
+		//SN-Dave:- don't warn when I override __WCHAR_TYPE__ 
+		if (strncmp(mdef.symnam, "__WCHAR_TYPE__", mdef.symlen) != 0)
+		{
+			pedwarn ("`%.*s' redefined", mdef.symlen, mdef.symnam);
+			if (hp->type == T_MACRO)
+				pedwarn_with_file_and_line (hp->value.defn->file,
+				hp->value.defn->file_len,
+				hp->value.defn->line,
+				"this is the location of the previous definition");
+		}
+	  }
+	  //END Dave.
       /* Replace the old definition.  */
       hp->type = T_MACRO;
       hp->value.defn = mdef.defn;
@@ -7461,8 +7814,8 @@ do_pragma (buf, limit, op, keyword)
   if (!strncmp ((char *) buf, "once", 4)) {
     /* Allow #pragma once in system headers, since that's not the user's
        fault.  */
-    if (!instack[indepth].system_header_p)
-      warning ("`#pragma once' is obsolete");
+    /*if (!instack[indepth].system_header_p)
+      warning ("`#pragma once' is obsolete");*/
     do_once ();
   }
 
@@ -10926,14 +11279,35 @@ quote_string_for_make (dst, src)
 {
   const char *p = src;
   int i = 0;
+  int quoteflag = 0;
+
+  if (sn_devstudioflag == 1)
+  {
+	  for (;;)
+	  {
+		  char c = *p++;
+		  if (!c)
+			  break;
+		  if (c == ' ')
+		  {
+			  if (dst)
+				  dst[i] = '"';
+			  i++;
+			  quoteflag = 1;
+		  }
+	  }
+  }
+  p = src;
   for (;;)
     {
       char c = *p++;
       switch (c)
 	{
-	case '\0':
 	case ' ':
 	case '\t':
+	case '\0':
+		if (sn_devstudioflag == 0)
+		{
 	  {
 	    /* GNU make uses a weird quoting scheme for white space.
 	       A space or tab preceded by 2N+1 backslashes represents
@@ -10949,11 +11323,27 @@ quote_string_for_make (dst, src)
 		i++;
 	      }
 	  }
+		}
+
+		
 	  if (!c)
+	  {
+		  if (quoteflag == 1)
+		  {
+			  if (dst)
+			  	  dst[i] = '"';
+			  i++;
+		  }
+
 	    return i;
+	  }
+	  if (sn_devstudioflag == 0)
+	  {
 	  if (dst)
 	    dst[i] = '\\';
 	  i++;
+		}
+		
 	  goto ordinary_char;
 	  
 	case '$':
@@ -10983,15 +11373,20 @@ quote_string_for_make (dst, src)
    SPACER is ':' for targets, ' ' for dependencies.  */
 
 static void
-deps_output (string, spacer)
+deps_output (string, spacer, nomake)
      const char *string;
      int spacer;
+	 int nomake;
 {
   int size = quote_string_for_make ((char *) 0, string);
 
+  if (nomake == 1) 
+  {
+	  size = strlen(string);
+  }
+
   if (size == 0)
     return;
-
 #ifndef MAX_OUTPUT_COLUMNS
 #define MAX_OUTPUT_COLUMNS 72
 #endif
@@ -11012,7 +11407,16 @@ deps_output (string, spacer)
     deps_buffer[deps_size++] = ' ';
     deps_column++;
   }
-  quote_string_for_make (&deps_buffer[deps_size], string);
+
+  //SN-Dave - don't perform any make fixup if we're processing a -MT/-MQ
+  if (nomake == 0)
+  {
+	  quote_string_for_make (&deps_buffer[deps_size], string);
+  }
+  else
+  {
+	  strcpy (&deps_buffer[deps_size], string);
+  }
   deps_size += size;
   deps_column += size;
   if (spacer == ':') {
