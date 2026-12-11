@@ -584,6 +584,11 @@ int flag_default_single_float = 0;
 // SN-Phil: force link_once
 int flag_force_link_once = 0 ;
 
+#ifdef SN_PS2_CC1PLUS
+/* SN (PS2): -fstatic-dtors, an option of cc1plus only (cp/decl2.c).  */
+extern int flag_no_static_dtors;
+#endif
+
 #ifdef SN_PS2_BUILD
 /* SN (PS2): -fopt-stabs, comment out the stabs of the types nothing
    uses (dbxout.c).  */
@@ -1123,12 +1128,12 @@ lang_independent_options f_options[] =
 #endif  /* HAIFA */
 // SN-Phil: default single float patch
   {"default-single-float",&flag_default_single_float, 1,
-   "Any integer will default to type float rather than double"},
+   "Any real constant will default to type float rather than double"},
 
 #ifdef SN_PS2_BUILD
   {"relax-128", &flag_relax_128, 1,
-   "128 bit maths will be allowed.  This will not work when the upper \
-64 bits are used"},
+   "128 bit maths will be allowed.  The result will be incorrect if there \
+is any 64-bit overflow"},
   {"byte-bool", &byte_bools, 1,
    "byte sized bool type"},
   {"opt-stabs", &flag_opt_stabs, 1,
@@ -1141,6 +1146,10 @@ lang_independent_options f_options[] =
    "Force generation of link_once sections"},
   {"opt-stack", &flag_opt_stack, 1,
    "Optimise stack frame"},
+#ifdef SN_PS2_CC1PLUS
+  {"static-dtors", &flag_no_static_dtors, 0,
+   "Generate static destructors"},
+#endif
 #endif
 
   {"branch-count-reg",&flag_branch_on_count_reg, 1,

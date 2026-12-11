@@ -191,8 +191,11 @@ CXX_OBJS = call.o decl.o errfn.o expr.o pt.o sig.o typeck2.o \
  repo.o @extra_cxx_objs@
 
 # Language-independent object files.
-OBJS = `cat ../stamp-objlist` ../c-common.o ../c-pragma.o
-OBJDEPS = ../stamp-objlist ../c-common.o ../c-pragma.o
+# toplev-cp.o in place of toplev.o: SN's cc1plus.exe v1.36 has an option
+# of its own among those of toplev.c.
+OBJS = `sed -e 's, \.\./toplev\.o, ../toplev-cp.o,' ../stamp-objlist` \
+ ../c-common.o ../c-pragma.o
+OBJDEPS = ../stamp-objlist ../toplev-cp.o ../c-common.o ../c-pragma.o
 
 compiler: ../cc1plus$(exeext)
 ../cc1plus$(exeext): $(P) $(OBJDEPS) $(CXX_OBJS) $(LIBDEPS)

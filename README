@@ -1,5 +1,5 @@
 This tree is a reconstruction of SN Systems' GCC 2.95.3 for the
-PlayStation 2 (2.95.3 SN BUILD 1.14).  Only gcc/ (cc1, cc1plus and
+PlayStation 2 (2.95.3 SN BUILD 1.36).  Only gcc/ (cc1, cc1plus and
 cpp) is built for it; see gcc/README.SN-PS2.
 
 		   README for GNU development tools

@@ -1,11 +1,12 @@
-		SN Systems' PS2 GCC 2.95.3 (SN BUILD 1.14), reconstructed
+		SN Systems' PS2 GCC 2.95.3 (SN BUILD 1.36), reconstructed
 
 This tree rebuilds cc1 and cc1plus of SN Systems' compiler for the
-PlayStation 2 Emotion Engine (R5900), "2.95.3 SN BUILD 1.14 for
-Playstation2", the GCC of Sony's PS2 SDK 2.4 era.  SN's PS2 sources are
-not public; this is a reconstruction.  The goal is the same assembly
-output as SN's cc1.exe and cc1plus.exe for the same preprocessed input
-and options.
+PlayStation 2 Emotion Engine (R5900), "2.95.3 SN BUILD 1.36 for
+Playstation2".  It builds on the reconstruction of SN's 1.14, the GCC of
+Sony's PS2 SDK 2.4 era (branch sn-ps2-1.14); the changes of 1.36 are
+described at the end.  SN's PS2 sources are not public; this is a
+reconstruction.  The goal is the same assembly output as SN's cc1.exe
+and cc1plus.exe for the same preprocessed input and options.
 
 The history shows where each part comes from:
 
@@ -19,6 +20,7 @@ The history shows where each part comes from:
      work, one commit per change.  Where SN's PS2 compiler behaves
      differently from the sources above, the behaviour was taken from
      SN's binaries, and the code says so.
+  6. The changes of SN's 1.36, one commit each.
 
 
 Building
@@ -116,7 +118,7 @@ pointers.  cc1plus has -fexceptions and -frtti on by default, as SN's
 cc1plus.exe has (SN's NGC build turns both off).  SN's NGC options
 -fstatic-dtors and -fforce-link-once do not exist in its PS2 v1.14:
 cc1 and cc1plus reject them.  The version string is
-"2.95.3 SN BUILD 1.14 for Playstation2 (reconstructed)".
+"2.95.3 SN BUILD 1.36 for Playstation2 (reconstructed)".
 
 
 Licence
@@ -274,8 +276,10 @@ patches:
 
 SN BUILD 1.36
 
-The following changes make the tree behave as SN's later PS2 compiler,
-2.95.3 SN BUILD 1.36.  Its differences from 1.14:
+SN's later PS2 compiler, 2.95.3 SN BUILD 1.36, differs from 1.14 as
+follows.  Where an item below contradicts the sections above (GPR saves
+or uninitialized data, for example), the sections above describe 1.14
+and the item below applies.
 
   - GPR saves: every GPR but $31 is saved with sq/lq and $31 with
     sd/ld, from $16 up, the first register in the highest slot, so $31
@@ -370,3 +374,14 @@ The following changes make the tree behave as SN's later PS2 compiler,
     "wb+" (1.14: "r" and "w+"): on Windows the lines of the
     assembler file end in LF alone, and the carriage returns of CRLF
     input reach the lexer.
+  - Help texts (cc1 --help): -fdefault-single-float "Any real constant
+    will default to type float rather than double" (1.14 says "Any
+    integer"), and -frelax-128 "128 bit maths will be allowed.  The
+    result will be incorrect if there is any 64-bit overflow".
+  - -fstatic-dtors (SN's option, on by default, cc1plus only): with
+    -fno-static-dtors static objects are not destroyed, and there is no
+    _GLOBAL_$D$ function.  SN's cc1plus.exe has it among the options of
+    toplev.c (`cc1plus -version' lists it), which its cc1.exe does not
+    have, so cc1plus links toplev-cp.o, toplev.c compiled a second time
+    with SN_PS2_CC1PLUS.  -fforce-link-once (above) is back in both
+    compilers.

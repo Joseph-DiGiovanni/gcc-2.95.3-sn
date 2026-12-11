@@ -1,5 +1,16 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* version.c (version_string): 2.95.3 SN BUILD 1.36.
+	* toplev.c (flag_no_static_dtors): Declare for
+	SN_PS2_CC1PLUS.
+	(f_options): The 1.36 help texts of -fdefault-single-float and
+	-frelax-128.  Add -fstatic-dtors for SN_PS2_CC1PLUS.
+	* Makefile.in (toplev-cp.o): New: toplev.c compiled with
+	SN_PS2_CC1PLUS, for cc1plus.
+	* README.SN-PS2: Describe the tree as SN's 1.36.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* toplev.c (compile_file): Open the assembler file with "wb+", as
 	SN's 1.36.
 	* c-lex.c (init_parse): Open the input with "rb".

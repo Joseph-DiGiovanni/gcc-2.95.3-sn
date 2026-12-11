@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* Make-lang.in (cc1plus): Depend on toplev-cp.o.
+	* Makefile.in (OBJS): Link ../toplev-cp.o in place of
+	../toplev.o.
+	(OBJDEPS): Add ../toplev-cp.o.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* lex.c (init_parse): Open the input with "rb", as SN's 1.36.
 
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>

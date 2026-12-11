@@ -133,7 +133,7 @@
 #include "sn_version.h"
 
 /* Reconstruction: SN's NGC v1.79 sources with the R5900 back end, behaving
-   as SN's own PS2 build 2.95.3 SN BUILD 1.14.  */
-char *version_string = "2.95.3 SN BUILD 1.14 for Playstation2 (reconstructed)";
+   as SN's own PS2 build 2.95.3 SN BUILD 1.36.  */
+char *version_string = "2.95.3 SN BUILD 1.36 for Playstation2 (reconstructed)";
 char *sn_version = "v" MAJOR_VERSION_S "." MINOR_VERSION_S ;
 char *sn_num_version = MAJOR_VERSION_S MINOR_VERSION_S;
