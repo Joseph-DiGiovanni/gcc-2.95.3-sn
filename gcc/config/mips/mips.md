@@ -131,19 +131,29 @@
 ;;
 ;; .........................
 
+;; SN: on the R5900, SN's PS2 compiler (2.95.3 SN BUILD 1.36) never puts
+;; a floating point divide or square root in a delay slot.
+(define_attr "can_delay" "no,yes"
+  (if_then_else (and (eq_attr "dslot" "no")
+		     (and (eq_attr "length" "1")
+			  (ior (eq_attr "cpu" "!r5900")
+			       (eq_attr "type" "!fdiv,fsqrt,frsqrt"))))
+		(const_string "yes")
+		(const_string "no")))
+
 (define_delay (and (eq_attr "type" "branch")
 		   (eq (symbol_ref "mips16") (const_int 0)))
-  [(and (eq_attr "dslot" "no") (eq_attr "length" "1"))
+  [(eq_attr "can_delay" "yes")
    (nil)
-   (and (eq_attr "branch_likely" "yes") (and (eq_attr "dslot" "no") (eq_attr "length" "1")))])
+   (and (eq_attr "branch_likely" "yes") (eq_attr "can_delay" "yes"))])
 
 (define_delay (eq_attr "type" "jump")
-  [(and (eq_attr "dslot" "no") (eq_attr "length" "1"))
+  [(eq_attr "can_delay" "yes")
    (nil)
    (nil)])
 
 (define_delay (and (eq_attr "type" "call") (eq_attr "abicalls" "no"))
-  [(and (eq_attr "dslot" "no") (eq_attr "length" "1"))
+  [(eq_attr "can_delay" "yes")
    (nil)
    (nil)])
 

@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.md (can_delay): New attribute: no fdiv, fsqrt
+	or frsqrt insn in a delay slot on the R5900.
+	(define_delay): Use it.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/sn-ee.h (ASM_OUTPUT_LABEL_AND_ADDR): Remove: SN's
 	v1.36 ignores the address of the `address' attribute.
 	* extend.texi (Variable Attributes): Say so.

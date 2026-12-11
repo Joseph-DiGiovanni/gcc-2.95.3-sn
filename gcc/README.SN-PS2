@@ -295,3 +295,5 @@ The following changes make the tree behave as SN's later PS2 compiler,
   - The `address' attribute's address is ignored: the variable is
     defined with storage in .sbss or .bss by its size, still out of
     common and referenced with %hi/%lo.
+  - A floating point divide or square root (div.s, sqrt.s, rsqrt.s)
+    never goes in a branch, jump or call delay slot.
