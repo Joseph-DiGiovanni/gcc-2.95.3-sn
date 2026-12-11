@@ -59,9 +59,17 @@
 ;; frsqrt	floating point reciprocal square root CYGNUS LOCAL vr5400/raeburn
 ;; multi	multiword sequence (or user asm statements)
 ;; nop		no operation
+;; vu0move	VU0 register move (vmove)
+;; vu0xfer	GPR to or from VU0 register (qmtc2, qmfc2)
+;; vu0load	VU0 register load (lqc2)
+;; vu0store	VU0 register store (sqc2)
+;;
+;; SN's PS2 compiler has these four VU0 types after nop, with the vu0 and
+;; vu0_alu function units below (taken from SN's cc1plus.exe v1.14: its
+;; get_attr_type and function_units table); the names are ours.
 
 (define_attr "type"
-  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,multi,nop" ; CYGNUS LOCAL vr5400/raeburn
+  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,multi,nop,vu0move,vu0xfer,vu0load,vu0store" ; CYGNUS LOCAL vr5400/raeburn
   (const_string "unknown"))
 
 ;; Main data type used by the insn
@@ -568,6 +576,10 @@
 (define_function_unit "memory"   1 0
   (and (eq_attr "type" "xfer") (eq_attr "cpu" "r5900"))  2 0)
 
+;; SN: lqc2 and sqc2 take 3 cycles in the memory unit.
+(define_function_unit "memory"   1 0
+  (and (eq_attr "type" "vu0load,vu0store") (eq_attr "cpu" "r5900"))  3 0)
+
 ;; The r5900 has two independent ALUs.
 (define_function_unit "alu" 2 0
   (and (eq_attr "type" "move,arith,darith,icmp,nop,branch,jump,call")
@@ -604,6 +616,15 @@
 (define_function_unit "flop" 1 0
   (and (eq_attr "type"
 		 "fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,xfer")
+       (eq_attr "cpu" "r5900")) 1 0)
+
+;; SN: VU0 units.  vmove takes 2 cycles in vu0_alu; every VU0 move, transfer,
+;; load and store also occupies vu0 for a cycle.
+(define_function_unit "vu0_alu" 1 0
+  (and (eq_attr "type" "vu0move") (eq_attr "cpu" "r5900")) 2 0)
+
+(define_function_unit "vu0" 1 0
+  (and (eq_attr "type" "vu0move,vu0xfer,vu0load,vu0store")
        (eq_attr "cpu" "r5900")) 1 0)
 
 ;; I don't think we need any other fake units to describe common
@@ -5430,7 +5451,7 @@ move\\t%0,%z4\\n\\
   por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# lui
   por\\t%0,%.,%.\;dli\\t%0,%X1 \\t\\t\\t# general li macro
   dli\\t%0,%M1\;pcpyld\\t%0,%0,%.\;dli\\t%0,%L1"
-  [(set_attr "type"	"move,move,xfer,xfer,load,load,store,store,load,load,store,store,move,move,move,move,move")
+  [(set_attr "type"	"move,vu0move,vu0xfer,vu0xfer,load,load,store,store,vu0load,vu0load,vu0store,vu0store,move,move,move,move,move")
 ;; Really DI, but not important for the cases we care about.
    (set_attr "mode"	"DI")
 ;; The general li macro on a 64 bit machine can be up to 7 instructions long.

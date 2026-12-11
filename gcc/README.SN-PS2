@@ -175,6 +175,13 @@ patches:
   - -mvu0-use-vf0-vf<N> (SN's option) hands the VU0 registers vf1 to
     vf<N> to the register allocator for TImode values, for `j' asm
     operands; without it they are fixed.
+  - The VU0 scheduling and move costs are SN's, read from the tables of
+    its cc1plus.exe v1.14 (get_attr_type, function_units,
+    REGISTER_MOVE_COST): four VU0 insn types for vmove, qmtc2/qmfc2,
+    lqc2 and sqc2; a vu0 unit they all occupy for a cycle and a vu0_alu
+    unit where vmove takes 2; lqc2 and sqc2 take 3 cycles in the memory
+    unit; and a move between a VU0 and a general register costs 3, so
+    that reload copies with qmfc2 rather than load from memory.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

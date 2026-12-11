@@ -1,5 +1,18 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Scheduling and move costs of the VU0 registers as in SN's PS2
+	compiler (from the tables of its cc1plus.exe v1.14).
+	* config/mips/mips.md (type): Add vu0move, vu0xfer, vu0load and
+	vu0store.
+	(memory function unit): vu0load and vu0store take 3 cycles.
+	(vu0_alu, vu0): New function units.
+	(movti_internal): Use the VU0 types.
+	* config/mips/mips.h (REGISTER_MOVE_COST): 3 between VU0 and
+	general registers.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/mips.c (mips_vu0_use_string, mips_vu0_max_reg): New.
 	(override_options): Set mips_vu0_max_reg from
 	-mvu0-use-vf0-vf<N>.  VU0 registers hold TImode.

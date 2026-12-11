@@ -3972,6 +3972,10 @@ while (0)
       && GR_REG_CLASS_P (FROM)) ? (TARGET_MIPS16 ? 12 : 6)		\
    : (FROM) == ST_REGS && GR_REG_CLASS_P (TO) ? 4			\
    : (FROM) == FP_REGS && (TO) == ST_REGS ? 8				\
+   /* SN (from its cc1plus.exe v1.14): VU0 moves (vmove, qmfc2, qmtc2).  */ \
+   : (FROM) == VU_REGS && ((TO) == VU_REGS || (TO) == GR_REGS) ? 3	\
+   : (FROM) == TI_REGS && (TO) == TI_REGS ? 3				\
+   : (FROM) == GR_REGS && (TO) == VU_REGS ? 3				\
    : 12)
 
 /* ??? Fix this to be right for the R8000.  */
