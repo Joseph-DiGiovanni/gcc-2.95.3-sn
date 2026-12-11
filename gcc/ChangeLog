@@ -1,5 +1,18 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* c-pragma.h (HANDLE_PRAGMA_WEAK, HANDLE_GENERIC_PRAGMAS): Define
+	for SN_PS2_BUILD.
+	(enum pragma_state): Add ps_message, ps_mathwarn, ps_warnings.
+	* c-pragma.c (handle_pragma_token): Handle #pragma message, mathwarn
+	and warnings as SN's PS2 compiler v1.36 does.
+	* flags.h (warn_double_promotion): Declare.
+	* optabs.c (emit_libcall_block), expr.c (convert_move): The 1.36
+	text, "software math library call".
+	* extend.texi: Document the pragmas.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* flags.h (flag_inline_debugging): Declare for SN_PS2_BUILD.
 	* toplev.c (flag_inline_debugging): New variable for SN_PS2_BUILD.
 	(f_options): Add -finline-debugging.

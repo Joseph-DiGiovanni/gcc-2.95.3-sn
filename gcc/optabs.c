@@ -3001,7 +3001,7 @@ emit_libcall_block (insns, target, result, equiv)
   /* SN's PS2 compiler: -Wsoftware-math-library warns about a libcall
      for an arithmetic operation or conversion.  */
   if (warn_software_math_library)
-    sn_libcall_warning ("software math library call!");
+    sn_libcall_warning ("software math library call");
 #endif
 }
 

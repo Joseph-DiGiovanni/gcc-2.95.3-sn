@@ -894,7 +894,7 @@ convert_move (to, from, unsignedp)
       /* SN's PS2 compiler: -Wsoftware-math-library warns about a
 	 libcall for a conversion.  */
       if (warn_software_math_library)
-	sn_libcall_warning ("software math library call!");
+	sn_libcall_warning ("software math library call");
 #endif
       emit_move_insn (to, value);
       return;

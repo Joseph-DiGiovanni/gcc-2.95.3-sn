@@ -55,6 +55,15 @@ Boston, MA 02111-1307, USA.  */
 #endif
 #endif /* HANDLE_SYSV_PRAGMA */
 
+#ifdef SN_PS2_BUILD
+/* SN's PS2 compiler (v1.36) parses #pragma weak, and its own #pragma
+   message, mathwarn and warnings, but not #pragma pack.  */
+#ifndef HANDLE_PRAGMA_WEAK
+#define HANDLE_PRAGMA_WEAK SUPPORTS_WEAK
+#endif
+#define HANDLE_GENERIC_PRAGMAS 1
+#endif
+
 
 #ifdef HANDLE_PRAGMA_PACK_PUSH_POP
 /* If we are supporting #pragma pack(push... then we automatically
@@ -111,6 +120,9 @@ enum pragma_state
 #ifdef HANDLE_PRAGMA_PACK_PUSH_POP
   ps_push, ps_pushcomma, ps_pushid, ps_pushcomma2,
   ps_pop, ps_popcomma,
+#endif
+#ifdef SN_PS2_BUILD
+  ps_message, ps_mathwarn, ps_warnings,
 #endif
   ps_bad
 };

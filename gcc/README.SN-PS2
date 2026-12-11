@@ -317,3 +317,16 @@ The following changes make the tree behave as SN's later PS2 compiler,
   - -finline-debugging (SN's option, on by default): with
     -fno-inline-debugging the line numbers of inlined function bodies
     are left out of the stabs; the code does not change.
+  - #pragma: the generic pragma parser (c-pragma.c) is on, without
+    #pragma pack: #pragma weak works, and an unknown pragma is reported
+    with its last token ("ignoring pragma: x", with -Wunknown-pragmas).
+    SN's #pragma mathwarn on|off turns -Wsoftware-math-library on or off
+    and -Wpromote-doubles off or back to its setting at the last `off';
+    other values are an error ("Bad value for #pragma mathwarn").
+    #pragma message followed by an identifier, a number or a
+    parenthesised argument warns "Your message here!", whatever it is;
+    with nothing or a string literal after it (#pragma message "text")
+    it stops with "Internal compiler error at c-pragma.c:301", as does
+    #pragma warnings (c-pragma.c:585 if anything follows it).
+  - -Wsoftware-math-library warns "software math library call", with
+    no `!'.

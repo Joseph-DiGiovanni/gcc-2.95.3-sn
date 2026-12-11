@@ -135,6 +135,11 @@ extern int warn_software_math_library;
 
 extern int warn_software_extern_library;
 
+/* Nonzero means warn when a float constant is promoted to double
+   (-Wpromote-doubles).  */
+
+extern int warn_double_promotion;
+
 extern void sn_libcall_warning PROTO((const char *));
 #endif
 

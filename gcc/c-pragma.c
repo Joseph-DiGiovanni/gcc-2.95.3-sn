@@ -327,6 +327,20 @@ handle_pragma_token (string, token)
 	    ret_val = 1; /* Ignore the pragma.  */
 	  break;
 #endif /* HANDLE_PRAGMA_WEAK */
+
+#ifdef SN_PS2_BUILD
+	case ps_mathwarn:
+	  ret_val = 1;
+	  break;
+
+	case ps_message:
+	case ps_warnings:
+	  /* SN's PS2 compiler (v1.36) stops with an internal error on
+	     `#pragma message' without arguments and on `#pragma
+	     warnings'.  */
+	  fatal ("Internal compiler error at %s:%d\n", "c-pragma.c", 301);
+	  break;
+#endif
 	}
 
       type = state = ps_start;
@@ -366,7 +380,60 @@ handle_pragma_token (string, token)
       if (strcmp (string, "weak") == 0)
 	type = state = ps_weak;
 #endif	  
+#ifdef SN_PS2_BUILD
+      if (strcmp (string, "message") == 0)
+	type = state = ps_message;
+      if (strcmp (string, "mathwarn") == 0)
+	type = state = ps_mathwarn;
+      if (strcmp (string, "warnings") == 0)
+	type = state = ps_warnings;
+#endif
       break;
+
+#ifdef SN_PS2_BUILD
+    case ps_message:
+      /* SN's PS2 compiler (v1.36) prints a fixed text for `#pragma
+	 message' and then ignores the pragma.  */
+      warning ("Your message here!");
+      type = state = ps_done;
+      break;
+
+    case ps_warnings:
+      /* SN's PS2 compiler (v1.36) stops with an internal error on an
+	 argument of `#pragma warnings'.  */
+      fatal ("Internal compiler error at %s:%d\n", "c-pragma.c", 585);
+      break;
+
+    case ps_mathwarn:
+      /* SN's PS2 compiler (v1.36): `#pragma mathwarn off' turns off
+	 -Wsoftware-math-library and -Wpromote-doubles, saving the
+	 latter; `on' turns on -Wsoftware-math-library and restores
+	 -Wpromote-doubles as the last `off' found it.  The value is
+	 matched without regard to case.  Every token after `mathwarn'
+	 is taken as a value.  */
+      {
+	static int saved_warn_double_promotion = -1;
+
+	if (strcasecmp (string, "on") == 0)
+	  {
+	    if (saved_warn_double_promotion != -1)
+	      warn_double_promotion = saved_warn_double_promotion;
+	    warn_software_math_library = 1;
+	  }
+	else if (strcasecmp (string, "off") == 0)
+	  {
+	    warn_software_math_library = 0;
+	    saved_warn_double_promotion = warn_double_promotion;
+	    warn_double_promotion = 0;
+	  }
+	else
+	  {
+	    error ("Bad value for #pragma mathwarn");
+	    error ("Valid options are 'on' or 'off'");
+	  }
+      }
+      break;
+#endif
       
 #ifdef HANDLE_PRAGMA_WEAK
     case ps_weak:

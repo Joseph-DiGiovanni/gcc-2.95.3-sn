@@ -1716,6 +1716,36 @@ These two reasons apply to almost any application that might be proposed
 for @code{#pragma}.  It is basically a mistake to use @code{#pragma} for
 @emph{anything}.
 
+@cindex @code{#pragma mathwarn}
+@cindex @code{#pragma weak}
+SN Systems' PS2 compiler (v1.36) nevertheless accepts these pragmas in C
+and C++:
+
+@table @code
+@item #pragma mathwarn on
+@itemx #pragma mathwarn off
+Toggle the floating point math warnings, for example function by
+function.  @samp{off} turns off @samp{-Wsoftware-math-library} and
+@samp{-Wpromote-doubles}, remembering the setting of the latter;
+@samp{on} turns on @samp{-Wsoftware-math-library} and gives
+@samp{-Wpromote-doubles} back the setting the last @samp{off} found.
+The value is matched without regard to case; every word after
+@code{mathwarn} is taken as a value, and any other value is an error
+(@samp{Bad value for #pragma mathwarn}).  The warnings depend on the
+setting when the function is compiled, not where it is called.
+
+@item #pragma weak @var{name}
+@itemx #pragma weak @var{name} = @var{value}
+Declare @var{name} weak (@code{.weak}), and with @var{value} define it as
+an alias of @var{value}.
+
+@item #pragma message @dots{}
+Warns @samp{Your message here!}, whatever follows if it is an
+identifier, a number or a parenthesized argument.  With nothing or a
+string literal after it, and for @code{#pragma warnings}, the compiler
+stops with an internal compiler error, as SN's does.
+@end table
+
 @node Function Prototypes
 @section Prototypes and Old-Style Function Definitions
 @cindex function prototype declarations
