@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* rtti.c (build_x_typeid): NONNULL starts at 1 for SN_PS2_BUILD,
+	as in SN's cc1plus.exe: typeid (*p) does not test p.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* lex.c (lang_init_options): Exceptions on by default if
 	SN_PS2_BUILD.
 	* decl2.c (flag_rtti): Likewise for RTTI.

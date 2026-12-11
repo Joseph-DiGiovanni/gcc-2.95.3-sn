@@ -288,7 +288,14 @@ build_x_typeid (exp)
 {
   tree cond = NULL_TREE;
   tree type;
+#ifdef SN_PS2_BUILD
+  /* fixed_type_or_null sets NONNULL only to 1.  In SN's cc1plus.exe
+     NONNULL shares the stack slot of EXP, a non-null pointer, so typeid
+     never checks for a null pointer.  */
+  int nonnull = 1;
+#else
   int nonnull;
+#endif
 
   if (! flag_rtti)
     {

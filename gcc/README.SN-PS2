@@ -168,6 +168,10 @@ patches:
     2.9-ee-991111-01 do: SN's NGC sources leave them whatever the heap
     held, and the dependencies of the second scheduling pass then
     depend on the host.
+  - C++: typeid (*p) of a polymorphic class does not test p against
+    null.  In SN's cc1plus.exe the variable that says whether p is
+    known to be non-null, left uninitialized by the sources, shares the
+    stack slot of a pointer and is never 0.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

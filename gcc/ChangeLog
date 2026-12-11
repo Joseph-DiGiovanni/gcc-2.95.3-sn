@@ -1,5 +1,9 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* README.SN-PS2: typeid (*p) does not test p.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* haifa-sched.c (schedule_insns): Give the insns outside the blocks
 	block n_basic_blocks + 1 for SN_PS2_BUILD, as SN's PS2 compiler.
 	* README.SN-PS2: Say so.
