@@ -267,6 +267,10 @@ extern int flag_relax_128;
 /* SN (PS2): -fopt-stack, save GPRs in 8-byte slots (sd/ld) instead of
    16-byte ones (sq/lq).  */
 extern int flag_opt_stack;
+
+/* SN (PS2): -finline-debugging, on by default: an inlined function body
+   keeps its line numbers.  */
+extern int flag_inline_debugging;
 #endif
 
 // SN-Phil: byte bools

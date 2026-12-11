@@ -314,3 +314,6 @@ The following changes make the tree behave as SN's later PS2 compiler,
     in .data for the functions that are not link-once, and one table
     for each link-once function in a .gnu.linkonce.d section of its
     own, so that the linker keeps the table of the copy it keeps.
+  - -finline-debugging (SN's option, on by default): with
+    -fno-inline-debugging the line numbers of inlined function bodies
+    are left out of the stabs; the code does not change.

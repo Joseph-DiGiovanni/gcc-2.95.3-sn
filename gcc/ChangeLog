@@ -1,5 +1,15 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* flags.h (flag_inline_debugging): Declare for SN_PS2_BUILD.
+	* toplev.c (flag_inline_debugging): New variable for SN_PS2_BUILD.
+	(f_options): Add -finline-debugging.
+	* final.c (final_scan_insn): Do not output the line notes of an
+	inlined function without it, for SN_PS2_BUILD.
+	* invoke.texi (Debugging Options): Document -fno-inline-debugging.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* dwarf2out.c (dw_fde_node): Add dw_fde_linkonce for SN_PS2_BUILD.
 	(output_frame_table): New function, from output_call_frame_info:
 	output one table of call frame information, numbered or not.

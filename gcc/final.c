@@ -2311,8 +2311,15 @@ final_scan_insn (insn, file, optimize, prescan, nopeepholes)
 	    }
 
 	  /* Output this line note
-	     if it is the first or the last line note in a row.  */
+	     if it is the first or the last line note in a row.  SN (PS2):
+	     with -fno-inline-debugging, not if it comes from an inlined
+	     function; it still counts as a line note above.  */
+#ifdef SN_PS2_BUILD
+	  if (!note_after
+	      && (flag_inline_debugging || ! RTX_INTEGRATED_P (insn)))
+#else
 	  if (!note_after)
+#endif
 	    output_source_line (file, insn);
 	}
       break;

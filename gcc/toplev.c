@@ -600,6 +600,11 @@ int flag_relax_128 = 0;
 /* SN (PS2): -fopt-stack.  Reconstructed from the behaviour of SN's PS2
    cc1.exe (2.95.3 SN BUILD 1.36): GPRs are saved in 8-byte slots.  */
 int flag_opt_stack = 0;
+
+/* SN (PS2): -finline-debugging.  Reconstructed from the behaviour of SN's
+   PS2 cc1.exe (2.95.3 SN BUILD 1.36): -fno-inline-debugging leaves out
+   the line numbers of inlined function bodies.  */
+int flag_inline_debugging = 1;
 #endif
 
 // SN-Phil: byte bool mod - <> 0 means byte size bools else pointer size
@@ -1118,6 +1123,8 @@ lang_independent_options f_options[] =
    "optimise stabs debug info"},
   {"rel-stabs", &flag_rel_stabs, 1,
    "release mode (i.e. no source) stabs debug info"},
+  {"inline-debugging", &flag_inline_debugging, 1,
+   "Generate debugging information for inlined functions"},
   {"force-link-once", &flag_force_link_once, 1,
    "Force generation of link_once sections"},
   {"opt-stack", &flag_opt_stack, 1,

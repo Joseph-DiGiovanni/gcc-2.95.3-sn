@@ -141,6 +141,7 @@ in the following sections.
 @smallexample
 -a  -ax  -d@var{letters}  -fdump-unnumbered -fpretend-float
 -fprofile-arcs  -ftest-coverage  -fopt-stabs  -frel-stabs
+-fno-inline-debugging
 -g  -g@var{level}  -gcoff  -gdwarf  -gdwarf-1  -gdwarf-1+  -gdwarf-2
 -ggdb  -gstabs  -gstabs+  -gxcoff  -gxcoff+
 -p  -pg  -print-file-name=@var{library}  -print-libgcc-file-name
@@ -1849,6 +1850,12 @@ information.  The stab of each function's own line, at its start, is
 kept, as are the stabs of the variables, parameters and blocks, so
 that variables can still be examined in an optimized build.  This is
 an option of SN Systems' PS2 compiler.
+
+@item -fno-inline-debugging
+Leave the line numbers of inlined function bodies out of the debugging
+information (@samp{-finline-debugging}, the default, keeps them).  The
+code is the same either way.  This is an option of SN Systems' PS2
+compiler (2.95.3 SN BUILD 1.36).
 
 The following options are useful when GCC is generated with the
 capability for more than one debugging format.
