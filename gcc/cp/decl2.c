@@ -470,8 +470,13 @@ int flag_handle_signatures;
 int flag_default_inline = 1;
 
 /* Controls whether compiler generates 'type descriptor' that give
-   run-time type information.  */
+   run-time type information.  On by default in SN's PS2 cc1plus.exe,
+   off in its NGC build.  */
+#ifdef SN_PS2_BUILD
+int flag_rtti = 1;
+#else
 int flag_rtti = 0;
+#endif
 
 /* Nonzero if we wish to output cross-referencing information
    for the GNU class browser.  */
@@ -600,12 +605,14 @@ lang_f_options[] =
   {"repo", &flag_use_repository, 1},
   {"rtti", &flag_rtti, 1},
   {"squangle", &flag_do_squangling, 1},
+#ifndef SN_PS2_BUILD
   // SN-Phil: no static dtors feature
   {"static-dtors", &flag_no_static_dtors, 0},
   // SN-Phil: no static dtors feature
   {"force-link-once", &flag_force_link_once, 1},
   // SN-Phil: byte bool
   {"byte-bool", &byte_bools, 1},
+#endif
   {"stats", &flag_detailed_statistics, 1},
   {"strict-prototype", &flag_strict_prototype, 1},
   {"this-is-variable", &flag_this_is_variable, 1},

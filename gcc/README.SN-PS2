@@ -1,0 +1,146 @@
+		SN Systems' PS2 GCC 2.95.3 (SN BUILD 1.14), reconstructed
+
+This tree rebuilds cc1 and cc1plus of SN Systems' compiler for the
+PlayStation 2 Emotion Engine (R5900), "2.95.3 SN BUILD 1.14 for
+Playstation2", the GCC of Sony's PS2 SDK 2.4 era.  SN's PS2 sources are
+not public; this is a reconstruction.  The goal is the same assembly
+output as SN's cc1.exe and cc1plus.exe for the same preprocessed input
+and options.
+
+The history shows where each part comes from:
+
+  1. GCC 2.95.2 (FSF).
+  2. SN Systems' GPL source release for ProDG for NINTENDO GAMECUBE 3.9.3
+     (2.95.3 SN BUILD v1.79): GCC 2.95.2 with SN's changes.
+  3. The R5900 back end of GCC 2.9-ee-991111b (gnu-ee-binutils-gcc-1.1).
+  4. The Lombyte project's R5900 patches for SN's EE GCC 2.95.2.
+  5. The GCC 2.95.2 -> 2.95.3 update of the files cc1 and cc1plus use,
+     the MinGW and GNU/Linux host configurations, and the PS2 target
+     work, one commit per change.  Where SN's PS2 compiler behaves
+     differently from the sources above, the behaviour was taken from
+     SN's binaries, and the code says so.
+
+
+Building
+
+cc1 and cc1plus are built the GCC way, with configure, on an i386 or
+x86_64 GNU/Linux host whose GCC can compile and link with -m32.  In a git
+checkout, first give the generated files (configure, the parsers) their
+release timestamps, as for any GCC checkout:
+
+	contrib/egcs_update --touch
+
+Then configure for the target `ee' (mips64r5900-sf-elf, the EE) in a
+build directory and make the two compilers:
+
+	mkdir build && cd build
+	CC="gcc -m32" CFLAGS="-O2 -std=gnu89" ../configure \
+	  --host=i686-pc-linux-gnu --target=ee --enable-languages=c,c++
+	make all-libiberty
+	make -C gcc CFLAGS=-O2 cc1 cc1plus
+
+The compilers are build/gcc/cc1 and build/gcc/cc1plus.  Nothing else is
+built: SN's toolchain supplies the driver, the preprocessor and the
+assembler, and libgcc would need the EE assembler.  If the host compiler
+has no 32-bit C library, give it an i686 glibc tree, in CFLAGS (for both
+configure and make) as -idirafter /path/usr/include and in LDFLAGS as
+-static -B/path/usr/lib -L/path/usr/lib.
+
+The host is 32-bit on purpose: SN built cc1.exe with MSVC for Win32, and
+the compiler's results depend on the host's integer and floating point
+types (HOST_WIDE_INT is 64 bits, printed with "%d"; doubles are rounded
+to 53 bits, hence SSE2).  gcc/config/i386/x-sn gives the i386 GNU/Linux
+and MinGW hosts these settings; the target is configured by the
+mips64r5900*-*-elf* entry of gcc/configure, with
+gcc/config/mips/sn-ee.h and gcc/config/mips/t-sn-ee.
+
+For Windows, cc1.exe and cc1plus.exe are cross-built on the GNU/Linux
+host with an i686 MinGW compiler that links with msvcrt.dll
+(MinGW-w64's GCC, or the msvcrt build of llvm-mingw).  SN linked its
+programs with Visual C++ 6.0 and its C runtime statically; msvcrt.dll
+is the DLL form of that runtime.  GCC 2.95's configure scripts link
+with `-o conftest' and look for that file, where MinGW compilers write
+conftest.exe: contrib/mingw32-cc runs the compiler MINGW_CC names
+(i686-w64-mingw32-gcc by default) and renames the file.  The programs
+that generate the insn-*.c files run on the build machine and are built
+with HOST_CC, with the same settings:
+
+	mkdir build-win && cd build-win
+	CC=`cd .. && pwd`/contrib/mingw32-cc CFLAGS="-O2 -std=gnu89" \
+	CC_FOR_BUILD="gcc -m32" ../configure --build=i686-pc-linux-gnu \
+	  --host=i686-pc-mingw32 --target=ee --enable-languages=c,c++
+	make all-libiberty AR=i686-w64-mingw32-ar \
+	  RANLIB=i686-w64-mingw32-ranlib
+	make -C gcc CC=`cd .. && pwd`/contrib/mingw32-cc CFLAGS=-O2 \
+	  HOST_CC="gcc -m32" HOST_CFLAGS='$(INTERNAL_CFLAGS) $(X_CFLAGS) -O2' \
+	  cc1.exe cc1plus.exe
+
+With clang, CFLAGS (for make) also needs -Wno-error=int-conversion
+-Wno-error=incompatible-pointer-types
+-Wno-error=incompatible-function-pointer-types: clang rejects what the
+GNU C89 of the sources allows.  Without a 32-bit C library on the build
+machine, CC_FOR_BUILD, HOST_CC and HOST_LDFLAGS take the glibc tree as
+above.  On Windows, as SN's do, cc1 and cc1plus print their --help in
+Japanese if the host language is Japanese (GetSystemDefaultLangID).
+
+
+Using
+
+cc1 and cc1plus compile preprocessed C and C++ to R5900 assembly, as
+SN's do.  Use them with the preprocessor, driver and assembler of SN's
+or Sony's PS2 toolchain, e.g. in place of
+lib/gcc-lib/ee/2.95.3/cc1.exe and cc1plus.exe.
+
+A few options of SN's compiler (`cc1.exe --help' lists them) are not
+reconstructed, and cc1 and cc1plus reject them: -fopt-stabs,
+-frel-stabs, -frelax-128, -Wsoftware-math-library and
+-Wsoftware-extern-library.
+
+The target is mips64r5900-sf-elf.  With no options cc1 has, as SN's
+cc1.exe has, -m5900 -mcpu=R5900 -msingle-float -mgp64 -mfp64 -mlong64
+-mgas -msplit-addresses (`cc1 -version' lists them): 64-bit long, 32-bit
+pointers.  cc1plus has -fexceptions and -frtti on by default, as SN's
+cc1plus.exe has (SN's NGC build turns both off).  SN's NGC options
+-fstatic-dtors and -fforce-link-once do not exist in its PS2 v1.14:
+cc1 and cc1plus reject them.  The version string is
+"2.95.3 SN BUILD 1.14 for Playstation2 (reconstructed)".
+
+
+Licence
+
+GCC 2.95 and SN Systems' sources are under the GNU GPL version 2
+(../COPYING.GPLv2) or (at your option) any later version.  The Lombyte
+project's patches, which this tree includes and builds on, are under the
+GNU GPL version 3 (../COPYING; ../README lists the files they change).
+The tree as a whole is therefore distributed under version 3 of the GPL.
+
+
+From the Lombyte patches
+
+  - Every GPR the prologue saves is saved with sq/lq, in GCC's order.
+  - cc1 does not pad R5900 short loops with nops; the assembler does.
+  - A TImode value in general registers takes one register in reloads.
+  - The VU0 registers vf0-vf31 (classes VU_REGS and TI_REGS, constraint
+    `j'), fixed.
+  - No mode fits in the second HI/LO pair, so mult1/div1 are not used.
+  - 16-byte aligned block moves use lq/sq.
+  - `aligned' on a typedef of an array type makes a new type.
+  - The comments after float constants are printed as msvcrt prints
+    them: 1.#INF, 17 significant digits, 3-digit exponents.
+  - The mips64r5900*-*-elf* target in gcc/configure.
+
+
+What differs from GCC 2.95.3
+
+The PS2 changes of this tree on top of GCC 2.95.3 and the Lombyte
+patches:
+
+  - SN's NGC sources call the back end with a few extra arguments
+    (SELECT_SECTION gets the alignment, ASM_OUTPUT_ALIGNED_LOCAL the
+    sda/nosda attribute); config/mips/sn-ee.h implements them for the
+    EE.  Local uninitialized data goes to .sbss or .bss by size only.
+    There is no ASM_OUTPUT_ALIGNED_BSS: global data that is not common
+    goes to .data or .sdata as zeros.
+  - The GameCube-only parts of SN's sources (paired single, __sync,
+    __ps_t, the Gekko builtins) are left out with SN's own switch,
+    SN_PS2_BUILD.

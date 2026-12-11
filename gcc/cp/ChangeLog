@@ -1,5 +1,15 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* lex.c (lang_init_options): Exceptions on by default if
+	SN_PS2_BUILD.
+	* decl2.c (flag_rtti): Likewise for RTTI.
+	(lang_f_options): No static-dtors, force-link-once or byte-bool
+	if SN_PS2_BUILD.
+	* decl.c (init_decl_processing): No __ps_t and __sync if
+	SN_PS2_BUILD.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* decl.c (grokdeclarator): Keep the name of a destructor in a
 	variable of the function, not of the block it escapes from.
 

@@ -432,8 +432,13 @@ lang_init_options ()
   cpp_options_init (&parse_options);
 #endif
 
-  /* Default exceptions on.  */
+  /* Default exceptions on.  SN's NGC build has them off; its PS2
+     cc1plus.exe has them on.  */
+#ifdef SN_PS2_BUILD
+  flag_exceptions = 1;
+#else
   flag_exceptions = 0;
+#endif
 }
 
 void

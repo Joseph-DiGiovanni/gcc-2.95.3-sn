@@ -116,6 +116,10 @@ static rtx mips_find_symbol			PROTO ((rtx));
    data area takes 2 instructions).  */
 int mips_section_threshold = -1;
 
+/* SN: allocation counts per hard register, kept by local-alloc.c,
+   global.c and stupid.c.  */
+int reg_alloc_count[FIRST_PSEUDO_REGISTER];
+
 /* Count the number of .file directives, so that .loc is up to date.  */
 int num_source_filenames = 0;
 

@@ -330,7 +330,7 @@ in the following sections.
 -mno-gpopt  -mno-long-calls
 -mno-memcpy  -mno-mips-tfile  -mno-rnames  -mno-stats
 -mrnames  -msoft-float
--m4650  -msingle-float  -mmad
+-m4650  -m5900  -msingle-float  -mmad
 -mstats  -EL  -EB  -G @var{num}  -nocpp
 -mabi=32 -mabi=n32 -mabi=64 -mabi=eabi
 
@@ -4994,6 +4994,15 @@ as on the @samp{r4650} chip.
 @item -m4650
 Turns on @samp{-msingle-float}, @samp{-mmad}, and, at least for now,
 @samp{-mcpu=r4650}.
+
+@item -m5900
+Generate code for the R5900, the Emotion Engine of the PlayStation 2:
+turns on @samp{-msingle-float} and the R5900 instructions (128-bit
+@samp{lq}/@samp{sq} and the multimedia and VU0 macro instructions).
+SN Systems' PS2 compiler (the @samp{mips64r5900-sf-elf} target of this
+tree, see @file{README.SN-PS2}) has @samp{-m5900 -mcpu=R5900
+-msingle-float -mgp64 -mfp64 -mlong64 -mgas -msplit-addresses} on by
+default.
 
 @item -mips16
 @itemx -mno-mips16

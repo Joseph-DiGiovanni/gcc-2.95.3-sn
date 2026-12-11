@@ -1,0 +1,6 @@
+# SN Systems' PS2 compiler: SN_PS2_BUILD is SN's own switch for its PS2
+# build of its sources (it also leaves out their GameCube-only parts),
+# and SN's build compiles them with MULTIBYTE_CHARS.  SN's cc1.exe writes
+# .p2align with a maximum skip, as for a GNU assembler that has it
+# (configure cannot test the EE assembler of a cross compiler).
+T_CFLAGS = -DSN_PS2_BUILD -DMULTIBYTE_CHARS -DHAVE_GAS_MAX_SKIP_P2ALIGN

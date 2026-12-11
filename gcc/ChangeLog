@@ -1,5 +1,47 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Configure SN's sources for the PS2 Emotion Engine
+	(mips64r5900-sf-elf).
+	* configure.in (mips64r5900*-*-elf*): SN's defaults (-mgas,
+	-msplit-addresses), config/mips/sn-ee.h and mips/t-sn-ee.
+	(enable_haifa): Yes by default for it.
+	* configure: Regenerate.
+	* config/mips/t-sn-ee: New file: SN_PS2_BUILD, MULTIBYTE_CHARS and
+	HAVE_GAS_MAX_SKIP_P2ALIGN.
+	* config/mips/sn-ee.h: New file: SN's three-argument
+	SELECT_SECTION and five-argument ASM_OUTPUT_ALIGNED_LOCAL for the
+	EE, no paired single.
+	* config/mips/mips.c (reg_alloc_count): Define.
+	* config/mips/mips.h (TARGET_SWITCHES, TARGET_OPTIONS): SN's
+	help texts.
+	* config/mips/abi64.h (SUBTARGET_TARGET_OPTIONS): Likewise.
+	* c-decl.c (init_decl_processing): No __ps_t and __sync if
+	SN_PS2_BUILD.
+	(c_decode_option): No -fforce-link-once or -fbyte-bool if
+	SN_PS2_BUILD.
+	* expr.c (expand_builtin): Call MD_EXPAND_BUILTIN only if the
+	target has it.  No __sync if SN_PS2_BUILD.
+	* varasm.c (asm_output_bss, asm_output_aligned_bss,
+	assemble_variable): Use ASM_OUTPUT_LABEL_AND_ADDR only if the
+	target has it.
+	* toplev.c (output_lang_identify): Fix prototype.
+	(main): Define _MAX_PATH if the host does not.  Initialize
+	filename_check.  Check TARGET_DEBUG_REGS only if the target has
+	it.
+	(f_options): SN's PS2 help text for -fdefault-single-float,
+	and -fbyte-bool with SN's text, for SN_PS2_BUILD.
+	(documented_lang_options): For SN_PS2_BUILD, no -fstatic-dtor,
+	-fforce-link-once or -fbyte-bool, and -Wpromote-doubles after
+	-Wimplicit-int.
+	* version.c (version_string): "2.95.3 SN BUILD 1.14 for
+	Playstation2 (reconstructed)".
+	* tm.texi (SELECT_SECTION, ASM_OUTPUT_ALIGNED_LOCAL): Document
+	SN's extra arguments.
+	* invoke.texi (MIPS Options): Document -m5900.
+	* README.SN-PS2: New file.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Build cc1 and cc1plus on an i386 GNU/Linux host (gcc -m32), an
 	ILP32 host like the Win32 one SN built on.
 	* configure.in (i[34567]86-*-linux-gnu*): Use config/i386/x-sn.

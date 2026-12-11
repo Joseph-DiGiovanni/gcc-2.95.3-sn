@@ -8884,8 +8884,10 @@ expand_builtin (exp, target, subtarget, mode, ignore)
   optab builtin_optab;
 
   // SN-Phil: MMI+VU0
+#ifdef MD_EXPAND_BUILTIN
   if ( DECL_FUNCTION_CODE (fndecl) >= END_BUILTINS )    // its an sn special
-    return gek_expand_builtin(exp, target, subtarget, mode, ignore) ;
+    return MD_EXPAND_BUILTIN (exp, target, subtarget, mode, ignore) ;
+#endif
 
   switch (DECL_FUNCTION_CODE (fndecl))
     {
@@ -9813,9 +9815,11 @@ expand_builtin (exp, target, subtarget, mode, ignore)
 	}
 
 // SN:Phil - NGC specials
+#ifndef SN_PS2_BUILD
     case BUILT_IN_SYNC:
         emit_insn(gen_sync()) ;
       return const0_rtx;
+#endif
 //
     case BUILT_IN_TRAP:
 #ifdef HAVE_trap

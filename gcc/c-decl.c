@@ -827,6 +827,7 @@ c_decode_option (argc, argv)
     opt_dwarf = 1;
   else if (!strcmp (p, "-fno-opt-dwarf"))
     opt_dwarf = 0;
+#ifndef SN_PS2_BUILD
 // SN-Phil: force link_once
   else if (!strcmp (p, "-fforce-link-once"))
     flag_force_link_once = 1;
@@ -837,6 +838,7 @@ c_decode_option (argc, argv)
     byte_bools = 1;
   else if (!strcmp (p, "-fno-byte-bool"))
     byte_bools = 0;
+#endif
 
   else if (!strcmp (p, "-fcond-mismatch"))
     flag_cond_mismatch = 1;
@@ -3377,7 +3379,9 @@ init_decl_processing ()
   TYPE_PRECISION (signed_PS_type_node) = DOUBLE_TYPE_SIZE;
   layout_type(signed_PS_type_node) ;
   TYPE_MODE(signed_PS_type_node) = PSmode ; // layout type reset it to float
+#ifndef SN_PS2_BUILD
   pushdecl (build_decl (TYPE_DECL, get_identifier ("__ps_t"), signed_PS_type_node));
+#endif
   if (TARGET_PS_FLOAT)
   {
     // create compound ps type
@@ -3758,7 +3762,9 @@ init_decl_processing ()
 		    BUILT_IN_TRAP, NULL_PTR);
 
   // SN-Phil: NGC builtins
+#ifndef SN_PS2_BUILD
   builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
+#endif
 
   /* In an ANSI C program, it is okay to supply built-in meanings
      for these functions, since applications cannot validly use them

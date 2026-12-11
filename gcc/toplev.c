@@ -311,7 +311,7 @@ static void float_signal (int) ATTRIBUTE_NORETURN;
 static void pipe_closed (int) ATTRIBUTE_NORETURN;
 #ifdef ASM_IDENTIFY_LANGUAGE
 /* This might or might not be used in ASM_IDENTIFY_LANGUAGE. */
-static void output_lang_identify (FILE *)) ATTRIBUTE_UNUSED;
+static void output_lang_identify (FILE *) ATTRIBUTE_UNUSED;
 #endif
 static void open_dump_file (const char *, const char *);
 static void close_dump_file (void (*) (FILE *, rtx), rtx);
@@ -1057,7 +1057,12 @@ lang_independent_options f_options[] =
 #endif  /* HAIFA */
 // SN-Phil: default single float patch
   {"default-single-float",&flag_default_single_float, 1,
-   "Any real constant will default to type float rather than double"},
+   "Any integer will default to type float rather than double"},
+
+#ifdef SN_PS2_BUILD
+  {"byte-bool", &byte_bools, 1,
+   "byte sized bool type"},
+#endif
 
   {"branch-count-reg",&flag_branch_on_count_reg, 1,
    "Replace add,compare,branch with branch on count reg"},
@@ -1179,6 +1184,7 @@ documented_lang_options[] =
 // SN-Phil: opt dwarf mod
   { "-fopt-dwarf", "Optimise dwarf debug info'"},
   { "-fno-opt-dwarf", "" },
+#ifndef SN_PS2_BUILD
 // SN-Phil: no static dtor mod
   { "-fstatic-dtor", "Generate static destructors'"},
   { "-fno-static-dtor", "" },
@@ -1188,6 +1194,7 @@ documented_lang_options[] =
 // SN-Phil: byte bool
   { "-fbyte-bool", "bool is byte sized'"},
   { "-fno-byte-bool", "" },
+#endif
 
   { "-Wall", "Enable most warning messages" },
   { "-Wbad-function-cast",
@@ -1206,9 +1213,11 @@ documented_lang_options[] =
   { "-Wno-comments", "" },
   { "-Wconversion", "Warn about possibly confusing type conversions" },
   { "-Wno-conversion", "" },
+#ifndef SN_PS2_BUILD
   //SN-Phil: warn when we promote doubles
   { "-Wpromote-doubles", "Warn when the compiler promotes a float to a double" },
   { "-Wno-promote-doubles", "" },
+#endif
 
   { "-Wformat", "Warn about printf format anomalies" },
   { "-Wno-format", "" },
@@ -1220,6 +1229,11 @@ documented_lang_options[] =
   { "-Wno-implicit-int", "" },
   { "-Wimplicit", "" },
   { "-Wno-implicit", "" },
+#ifdef SN_PS2_BUILD
+  //SN-Phil: warn when we promote doubles
+  { "-Wpromote-doubles", "Warn when the compiler promotes a float to a double" },
+  { "-Wno-promote-doubles", "" },
+#endif
   { "-Wimport", "Warn about the use of the #import directive" },
   { "-Wno-import", "" },
   { "-Wlong-long","" },
@@ -5052,7 +5066,11 @@ main (argc, argv)
   progname = p;
 
 //Dave - need these for devstudio errors
+#ifndef _MAX_PATH
+#define _MAX_PATH 4096	/* Linux host: MSVC's _MAX_PATH is 260 */
+#endif
  filename_check = malloc ( _MAX_PATH );
+ filename_check[0] = 0;
  linenumber_check = 0;
 //end Dave
 
@@ -5732,8 +5750,10 @@ main (argc, argv)
   compile_file (filename);
 
   // SN-Phil: debug regs
+#ifdef TARGET_DEBUG_REGS
   if (TARGET_DEBUG_REGS)
     debug_regs_info() ;
+#endif
 
 #if !defined(OS2) && !defined(VMS) && (!defined(_WIN32) || defined (__CYGWIN__)) && !defined(__INTERIX)
   if (flag_print_mem)

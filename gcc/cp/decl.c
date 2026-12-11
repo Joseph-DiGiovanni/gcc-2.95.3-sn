@@ -6557,7 +6557,9 @@ init_decl_processing ()
   TYPE_PRECISION (signed_PS_type_node) = DOUBLE_TYPE_SIZE;
   layout_type(signed_PS_type_node) ;
   TYPE_MODE(signed_PS_type_node) = PSmode ; // layout type reset it to float
+#ifndef SN_PS2_BUILD
   pushdecl (build_decl (TYPE_DECL, get_identifier ("__ps_t"), signed_PS_type_node));
+#endif
   // SN-Phil: removed ala GCC 3 as its in a header now
 //  if (TARGET_PS_FLOAT)
 //  {
@@ -6869,7 +6871,9 @@ init_decl_processing ()
 		    BUILT_IN_COS, "cosl");
 
   // SN-Phil: NGC builtins
+#ifndef SN_PS2_BUILD
   builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
+#endif
 
   if (!flag_no_builtin)
     {

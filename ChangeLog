@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config.sub (ee): New alias for mips64r5900-sf-elf, the PS2
+	Emotion Engine.
+	* .gitignore: New file.
+	* README: Point to gcc/README.SN-PS2.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure: Read the gcc version from the version_string line
 	of gcc/version.c only.
 

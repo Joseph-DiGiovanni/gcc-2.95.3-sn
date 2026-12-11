@@ -445,9 +445,11 @@ asm_output_bss (file, decl, name, size, rounded)
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
     ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
   else
+#endif
   {
     ASM_GLOBALIZE_LABEL (file, name);
     bss_section ();
@@ -456,9 +458,11 @@ asm_output_bss (file, decl, name, size, rounded)
 #else
   /* Standard thing is just output label for the object.  */
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
     ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
   else
+#endif
   {
     ASM_GLOBALIZE_LABEL (file, name);
     bss_section ();
@@ -487,9 +491,11 @@ asm_output_aligned_bss (file, decl, name, size, align)
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
     ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
   else
+#endif
   {
     ASM_GLOBALIZE_LABEL (file, name);
     bss_section ();
@@ -499,9 +505,11 @@ asm_output_aligned_bss (file, decl, name, size, align)
 #else
   /* Standard thing is just output label for the object.  */
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
     ASM_OUTPUT_LABEL_AND_ADDR (file, name, decl);
   else
+#endif
   {
     ASM_GLOBALIZE_LABEL (file, name);
     bss_section ();
@@ -1475,7 +1483,9 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
 #endif
       && DECL_SECTION_NAME (decl) == 0
 // SN-Phil: ADDR ATTR MODS - treat as initialised
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
       && ( DECL_ADDR_ATTR(decl) == NULL_TREE )
+#endif
       && ! dont_output_data)
     {
       int size = TREE_INT_CST_LOW (size_tree);
@@ -1683,22 +1693,26 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
 #ifdef ASM_DECLARE_OBJECT_NAME
   last_assemble_variable_decl = decl;
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
   {
     ASM_OUTPUT_LABEL_AND_ADDR (asm_out_file, name, decl);
     dont_output_data = TRUE ; // dont need space for fixed address attribute
   }
   else
+#endif
     ASM_DECLARE_OBJECT_NAME (asm_out_file, name, decl);
 #else
   /* Standard thing is just output label for the object.  */
 // SN-Phil: ADDR ATTR MODS
+#ifdef ASM_OUTPUT_LABEL_AND_ADDR
   if ( DECL_ADDR_ATTR(decl) != NULL )
   {
     ASM_OUTPUT_LABEL_AND_ADDR (asm_out_file, name, decl);
     dont_output_data = TRUE ; // dont need space for fixed address attribute
   }
   else
+#endif
     ASM_OUTPUT_LABEL (asm_out_file, name);
 #endif /* ASM_DECLARE_OBJECT_NAME */
 
