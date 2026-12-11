@@ -8556,6 +8556,17 @@ schedule_insns (dump_file)
   bzero ((char *) is_load_insn, max_uid * sizeof (char));
 
   insn_orig_block = (int *) xmalloc (max_uid * sizeof (int));
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler, as Sony's 2.9-ee-991111-01, gives the insns
+     outside every block (notes before the first, for instance) a block
+     number past the last, not whatever the memory held.  */
+  {
+    int i;
+
+    for (i = 0; i < max_uid; ++i)
+      insn_orig_block[i] = n_basic_blocks + 1;
+  }
+#endif
   insn_luid = (int *) xmalloc (max_uid * sizeof (int));
 
   luid = 0;

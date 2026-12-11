@@ -1,5 +1,11 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* haifa-sched.c (schedule_insns): Give the insns outside the blocks
+	block n_basic_blocks + 1 for SN_PS2_BUILD, as SN's PS2 compiler.
+	* README.SN-PS2: Say so.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Leave GameCube-only behaviour out of the PS2 build (SN_PS2_BUILD).
 	* stmt.c (expand_end_case): Emit dispatch tables by GCC's test.
 	* toplev.c (MAX_UNROLLED_INSNS): 100.

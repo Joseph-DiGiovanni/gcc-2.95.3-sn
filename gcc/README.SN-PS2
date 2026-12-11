@@ -162,6 +162,12 @@ patches:
   - The GameCube-only parts of SN's sources (paired single, __sync,
     __ps_t, the Gekko builtins) are left out with SN's own switch,
     SN_PS2_BUILD.
+  - haifa-sched gives the insns outside every basic block (the notes
+    before a function's first one) a block number past the last before
+    it records the block of the others, as SN's PS2 compiler and Sony's
+    2.9-ee-991111-01 do: SN's NGC sources leave them whatever the heap
+    held, and the dependencies of the second scheduling pass then
+    depend on the host.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its
