@@ -199,6 +199,9 @@ patches:
     space, octal type ranges printed at full width (from SN's
     2.9-ee-991111b sources), and a variable in a VU0 register numbered
     79 (vf0) to 110 (vf31).
+  - From SN's 2.9-ee-991111b PS2 sources: %A<digit> in output templates
+    (1 if that constraint alternative was chosen, else 0), and final
+    checks the operands of an asm statement before printing it.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

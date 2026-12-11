@@ -488,6 +488,13 @@ entire compilation.  This is useful for making local labels to be
 referred to more than once in a single template that generates multiple
 assembler instructions.
 
+@samp{%A@var{digit}} outputs @samp{1} if the alternative numbered
+@var{digit} (0 to 9) of the instruction's constraints was chosen, and
+@samp{0} otherwise.  This is an extension of SN Systems' PlayStation 2
+compiler, present only when GNU CC is built for it
+(@code{SN_PS2_BUILD}); other targets may use @samp{%A} in
+@code{PRINT_OPERAND}.
+
 @samp{%} followed by a punctuation character specifies a substitution that
 does not use an operand.  Only one case is standard: @samp{%%} outputs a
 @samp{%} into the assembler code.  Other nonstandard cases can be

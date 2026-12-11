@@ -1,5 +1,14 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* final.c (output_asm_insn): %A<digit> outputs 1 if that
+	alternative was chosen, else 0.
+	(final_scan_insn): Call check_asm_operands on an asm statement.
+	Both from SN's 2.9-ee-991111b sources, only if SN_PS2_BUILD.
+	* md.texi (Output Template): Document %A.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Stabs output as in SN's PS2 compiler.
 	* dbxout.c (DBX_SN_INDENT): New.
 	(dbxout_symbol, dbxout_symbol_name): Indent the stabs of types and

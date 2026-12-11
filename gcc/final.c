@@ -2582,6 +2582,10 @@ final_scan_insn (insn, file, optimize, prescan, nopeepholes)
 	    /* Get out the operand values.  */
 	    string = decode_asm_operands (body, ops, NULL_PTR,
 					  NULL_PTR, NULL_PTR);
+#ifdef SN_PS2_BUILD
+	    /* SN (PS2): as in SN's 2.9-ee-991111b sources.  */
+	    check_asm_operands (body);
+#endif
 	    /* Inhibit aborts on what would otherwise be compiler bugs.  */
 	    insn_noperands = noperands;
 	    this_is_asm_operands = insn;
@@ -3465,6 +3469,24 @@ output_asm_insn (template, operands)
 #endif
 
       case '%':
+#ifdef SN_PS2_BUILD
+	/* SN (PS2): %An outputs 1 if alternative N of the insn was chosen,
+	   else 0.  From SN's PS2 sources of 2.9-ee-991111b.  Other targets
+	   may give %A a meaning of their own in PRINT_OPERAND.  */
+	if (*p == 'A')
+	  {
+	    p++;
+	    c = atoi (p);
+	    if (! (*p >= '0' && *p <= '9'))
+	      output_operand_lossage ("alternative value missing");
+	    else if (c > 9)
+	      output_operand_lossage ("alternative value too large");
+	    else
+	      fputc (which_alternative == c ? '1' : '0', asm_out_file);
+	    p++;
+	  }
+	else
+#endif
 	/* %% outputs a single %.  */
 	if (*p == '%')
 	  {
