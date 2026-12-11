@@ -4256,11 +4256,20 @@ find_reloads (insn, replace, ind_levels, live_known, reload_reg_p)
 
       if (size == 1)
 	for (j = 0; j < n_reloads; j++)
+#ifdef SN_NONGROUP_CLASS_MAX_NREGS
+	  /* SN's PS2 compiler sizes the other reload with
+	     SN_NONGROUP_CLASS_MAX_NREGS (config/mips/sn-ee.h) here.  */
+	  if ((SN_NONGROUP_CLASS_MAX_NREGS (reload_reg_class[j],
+					    reload_inmode[j],
+					    reload_outmode[j])
+	       > 1)
+#else
 	  if ((CLASS_MAX_NREGS (reload_reg_class[j],
 				(GET_MODE_SIZE (reload_outmode[j])
 				 > GET_MODE_SIZE (reload_inmode[j]))
 				? reload_outmode[j] : reload_inmode[j])
 	       > 1)
+#endif
 	      && !reload_optional[j]
 	      && (reload_in[j] != 0 || reload_out[j] != 0
 		  || reload_secondary_p[j])

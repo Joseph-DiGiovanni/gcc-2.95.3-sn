@@ -141,6 +141,24 @@ patches:
     EE.  Local uninitialized data goes to .sbss or .bss by size only.
     There is no ASM_OUTPUT_ALIGNED_BSS: global data that is not common
     goes to .data or .sdata as zeros.
+  - long long is 128 bits wide, as in SN's PS2 compilers, and arithmetic
+    and comparisons stay limited to 64 bits ("unsupported wide integer
+    operation").  That error comes only from an operation that has to
+    be expanded in 128 bits, not from fold: `ul & ~(3ULL << 28)' with an
+    unsigned long ul compiles.  Conversions between long long and the
+    narrower integer types compile.  A widening one computes the high
+    word as for any two-word integer, and as a TImode value takes one
+    register, the high word goes to the register after the value's:
+    the upper 64 bits of the long long are undefined.
+  - In find_reloads, a one-register reload must not use a register of a
+    group if it conflicts with a group reload (reload_nongroup); SN's
+    compiler sizes that other reload as one register when its input mode
+    is TImode, whatever its class, or when its class is GR_REGS, VU_REGS
+    or TI_REGS and its output mode is the wider of its two modes
+    (SN_NONGROUP_CLASS_MAX_NREGS in config/mips/sn-ee.h).  This decides
+    the reload registers of a word of a TImode register.
+  - A 128-bit constant that takes the general li macro is printed in
+    hexadecimal (%X1 in movti_internal), as SN's template has it.
   - The GameCube-only parts of SN's sources (paired single, __sync,
     __ps_t, the Gekko builtins) are left out with SN's own switch,
     SN_PS2_BUILD.

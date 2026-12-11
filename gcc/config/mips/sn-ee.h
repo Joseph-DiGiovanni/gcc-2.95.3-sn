@@ -25,6 +25,31 @@ along with GNU CC; see the top-level file COPYING.  If not, see
    SN's PS2 sources are not public: what this file does is taken from the
    behaviour of SN's PS2 cc1.exe and cc1plus.exe, 2.95.3 SN BUILD 1.14.  */
 
+/* SN's EE compiler makes long long 128 bits wide (sizeof 16, aligned to 16):
+   a TImode type, while arithmetic stays limited to DImode
+   (MAX_INTEGER_COMPUTATION_MODE), so long long arithmetic is an error.  */
+#undef LONG_LONG_TYPE_SIZE
+#define LONG_LONG_TYPE_SIZE 128
+
+/* In find_reloads, a reload of one register must not use a register of a
+   group (reload_nongroup) if it conflicts with a reload of a group.  SN's
+   PS2 compilers size that other reload not with CLASS_MAX_NREGS but as one
+   register if its input mode is TImode, whatever its class, or if its
+   class is GR_REGS, VU_REGS or TI_REGS and its output mode is the wider of
+   its two modes.  This matters for an operand that is a word of a TImode
+   register: the in-out reload of the register (in HI01_AND_GR_REGS, from
+   find_valid_class, so a group of two) does not keep the operand's own
+   reload out of its group, and reload spills one register less.  */
+#define SN_NONGROUP_CLASS_MAX_NREGS(CLASS, INMODE, OUTMODE)		\
+  (((CLASS) == GR_REGS || (CLASS) == VU_REGS || (CLASS) == TI_REGS)	\
+   && GET_MODE_SIZE (OUTMODE) > GET_MODE_SIZE (INMODE)			\
+   ? 1									\
+   : TARGET_MIPS5900 && (INMODE) == TImode				\
+   ? 1									\
+   : CLASS_MAX_NREGS (CLASS, (GET_MODE_SIZE (OUTMODE)			\
+			      > GET_MODE_SIZE (INMODE)			\
+			      ? (OUTMODE) : (INMODE))))
+
 /* Gekko paired-single floating point.  The EE has none.  */
 #define TARGET_PS_FLOAT 0
 #define TARGET_PS_NODF 0

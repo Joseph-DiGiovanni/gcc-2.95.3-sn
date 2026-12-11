@@ -4197,7 +4197,10 @@ fold (expr)
       return t;
     }
   
-#ifdef MAX_INTEGER_COMPUTATION_MODE
+/* SN's PS2 compiler only rejects wide operations it has to expand: one
+   whose result is narrowed to 64 bits again (an unsigned long masked with
+   a long long constant) compiles.  */
+#if defined (MAX_INTEGER_COMPUTATION_MODE) && ! defined (SN_PS2_BUILD)
   check_max_integer_computation_mode (expr);
 #endif
 

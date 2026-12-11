@@ -747,6 +747,19 @@ instruction.  Division and shifts are open-coded only on machines that
 provide special support.  The operations that are not open-coded use
 special library routines that come with GNU CC.
 
+On the PlayStation 2 target of SN Systems' compiler (@file{README.SN-PS2})
+@code{long long} is 128 bits wide (@code{sizeof} 16, aligned to 16 bytes),
+but arithmetic is limited to 64 bits: an operation or comparison that has
+to be done in 128 bits is an error (@samp{unsupported wide integer
+operation}).  An operation whose result is converted to 64 bits or less
+again, such as an @code{unsigned long} masked with a @code{ULL} constant,
+is done in the narrower type.  Conversions between @code{long long} and
+the narrower integer types are allowed.  The compiler handles a
+@code{long long} as two 64-bit words, while one general register holds
+all 128 bits: converting to @code{long long} sets the low 64 bits, and the
+high word (the sign or zero extension) goes to the register after the
+value's, so the upper 64 bits of the value are undefined.
+
 There may be pitfalls when you use @code{long long} types for function
 arguments, unless you declare function prototypes.  If a function
 expects type @code{int} for its argument, and you pass a value of type

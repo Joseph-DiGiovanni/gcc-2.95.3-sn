@@ -5582,6 +5582,13 @@ check_max_integer_computation_mode (exp)
       && TREE_CODE (TREE_OPERAND (exp, 0)) == INTEGER_CST)
     return;
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler converts between long long and the narrower
+     integer types; only arithmetic and comparisons are rejected.  */
+  if (code == NOP_EXPR || code == CONVERT_EXPR || code == NON_LVALUE_EXPR)
+    return;
+#endif
+
   /* First check the type of the overall operation.   We need only look at
      unary, binary and relational operations.  */
   if (TREE_CODE_CLASS (code) == '1'

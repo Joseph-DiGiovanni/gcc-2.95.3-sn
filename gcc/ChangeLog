@@ -1,5 +1,22 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/sn-ee.h (LONG_LONG_TYPE_SIZE): 128.
+	(SN_NONGROUP_CLASS_MAX_NREGS): Define.
+	* fold-const.c (fold): Do not check MAX_INTEGER_COMPUTATION_MODE
+	if SN_PS2_BUILD; expand_expr still does.
+	* expr.c (check_max_integer_computation_mode): Allow conversions
+	if SN_PS2_BUILD.
+	* reload.c (find_reloads): Size the reloads that a one-register
+	reload must not share a group with by SN_NONGROUP_CLASS_MAX_NREGS
+	if it is defined.
+	* config/mips/mips.md (movti_internal): Print the constant of the
+	general li macro in hexadecimal.
+	* extend.texi (Long Long): Document the 128-bit long long of the
+	SN PS2 target.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Configure SN's sources for the PS2 Emotion Engine
 	(mips64r5900-sf-elf).
 	* configure.in (mips64r5900*-*-elf*): SN's defaults (-mgas,

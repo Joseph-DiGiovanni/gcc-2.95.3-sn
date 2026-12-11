@@ -5428,7 +5428,7 @@ move\\t%0,%z4\\n\\
   por %0,%.,%.
   por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# ori
   por\\t%0,%.,%.\;li\\t%0,%1 \\t\\t\\t# lui
-  por\\t%0,%.,%.\;dli\\t%0,%1 \\t\\t\\t# general li macro
+  por\\t%0,%.,%.\;dli\\t%0,%X1 \\t\\t\\t# general li macro
   dli\\t%0,%M1\;pcpyld\\t%0,%0,%.\;dli\\t%0,%L1"
   [(set_attr "type"	"move,move,xfer,xfer,load,load,store,store,load,load,store,store,move,move,move,move,move")
 ;; Really DI, but not important for the cases we care about.
