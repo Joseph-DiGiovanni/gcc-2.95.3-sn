@@ -330,7 +330,7 @@ in the following sections.
 -mno-gpopt  -mno-long-calls
 -mno-memcpy  -mno-mips-tfile  -mno-rnames  -mno-stats
 -mrnames  -msoft-float
--m4650  -m5900  -msingle-float  -mmad
+-m4650  -m5900  -msingle-float  -mmad  -mvu0-use-vf0-vf@var{n}
 -mstats  -EL  -EB  -G @var{num}  -nocpp
 -mabi=32 -mabi=n32 -mabi=64 -mabi=eabi
 
@@ -5003,6 +5003,17 @@ SN Systems' PS2 compiler (the @samp{mips64r5900-sf-elf} target of this
 tree, see @file{README.SN-PS2}) has @samp{-m5900 -mcpu=R5900
 -msingle-float -mgp64 -mfp64 -mlong64 -mgas -msplit-addresses} on by
 default.
+
+@item -mvu0-use-vf0-vf@var{n}
+On the R5900, let the register allocator use the VU0 registers
+@samp{vf1} to @samp{vf@var{n}} for 128-bit (@code{TImode}) values; without
+this option all VU0 registers are fixed.  The constraint @samp{j} in an
+@code{asm} operand asks for one of them, and the compiler moves such
+values with @samp{vmove}, @samp{qmtc2}, @samp{qmfc2}, @samp{lqc2} and
+@samp{sqc2}.  The registers are not preserved across calls.  @samp{vf0}
+(the constant register) is never allocated.  If @var{n} is missing or
+not a number all of @samp{vf1} to @samp{vf31} are used, and @var{n} is
+at most 31.  This is an option of SN Systems' PS2 compiler.
 
 @item -mips16
 @itemx -mno-mips16

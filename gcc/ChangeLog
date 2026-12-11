@@ -1,5 +1,20 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.c (mips_vu0_use_string, mips_vu0_max_reg): New.
+	(override_options): Set mips_vu0_max_reg from
+	-mvu0-use-vf0-vf<N>.  VU0 registers hold TImode.
+	* config/mips/mips.h (TARGET_OPTIONS): Add vu0-use-vf0-, with
+	SN's help text.
+	(VU_REG_FIRST, VU_REG_LAST, VU_REG_P): New.
+	(HARD_REGNO_NREGS, CLASS_MAX_NREGS): One VU0 register per TImode
+	value.
+	* config/mips/sn-ee.h (SUBTARGET_CONDITIONAL_REGISTER_USAGE): Unfix
+	vf1..vf<N> as call-clobbered registers.
+	* invoke.texi (MIPS Options): Document -mvu0-use-vf0-vf<N>.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* README.SN-PS2: typeid (*p) does not test p.
 
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>

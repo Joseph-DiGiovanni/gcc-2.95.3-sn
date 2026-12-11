@@ -61,6 +61,21 @@ along with GNU CC; see the top-level file COPYING.  If not, see
 /* rs6000 -msafe-sdata: SFmode/DFmode pool constants in small data.  */
 #define TARGET_SAFE_SDATA 0
 
+/* SN: mips.h fixes vf1..vf31; -mvu0-use-vf0-vf<N> hands vf1..vf<N> to the
+   register allocator (call-clobbered).  vf0 is the constant register.  */
+#undef SUBTARGET_CONDITIONAL_REGISTER_USAGE
+#define SUBTARGET_CONDITIONAL_REGISTER_USAGE				\
+  {									\
+    int vu_regno;							\
+									\
+    for (vu_regno = VU_REG_FIRST + 1;					\
+	 vu_regno <= VU_REG_FIRST + mips_vu0_max_reg; vu_regno++)	\
+      {									\
+	fixed_regs[vu_regno] = 0;					\
+	call_used_regs[vu_regno] = 1;					\
+      }									\
+  }
+
 /* SN passes the alignment it computed for DECL as a third argument.  */
 #undef SELECT_SECTION
 #define SELECT_SECTION(DECL, RELOC, ALIGN) mips_select_section (DECL, RELOC)

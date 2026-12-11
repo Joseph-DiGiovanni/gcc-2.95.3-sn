@@ -228,6 +228,13 @@ char *mips_no_mips16_string;
    set this option if such an option is used. */
 char *mips_explicit_type_size_string;
 
+/* SN: -mvu0-use-vf0-vf<N>.  Without it the VU0 registers are fixed;
+   with it vf1..vf<N> hold TImode values for `j' asm operands.  */
+char *mips_vu0_use_string;
+
+/* The highest VU0 register the allocator may use (vf<N>), or 0.  */
+int mips_vu0_max_reg;
+
 /* Whether we are generating mips16 hard float code.  In mips16 mode
    we always set TARGET_SOFT_FLOAT; this variable is nonzero if
    -msoft-float was not specified by the user, which means that we
@@ -4605,6 +4612,22 @@ override_options ()
   mips_char_to_class['z'] = ST_REGS;
   mips_char_to_class['j'] = VU_REGS;
 
+  /* SN: -mvu0-use-vf0-vf<N> makes vf1..vf<N> allocatable (vf0 is the
+     constant register).  SN's cc1 allows all of them when N is missing
+     or not a number, and caps N at 31.  */
+  mips_vu0_max_reg = 0;
+  if (TARGET_MIPS5900 && mips_vu0_use_string != 0)
+    {
+      char *p = mips_vu0_use_string;
+
+      if (p[0] == 'v' && p[1] == 'f' && p[2] >= '0' && p[2] <= '9')
+	mips_vu0_max_reg = atoi (p + 2);
+      else
+	mips_vu0_max_reg = 31;
+      if (mips_vu0_max_reg > 31)
+	mips_vu0_max_reg = 31;
+    }
+
   /* Set up array to map GCC register number to debug register number.
      Ignore the special purpose register numbers.  */
 
@@ -4668,6 +4691,10 @@ override_options ()
 
 	  else if (MD1_REG_P (regno))
 	    temp = 0;
+
+	  /* SN: the VU0 registers hold quadwords.  */
+	  else if (VU_REG_P (regno))
+	    temp = (TARGET_MIPS5900 && mode == TImode);
 
 	  else
 	    temp = 0;

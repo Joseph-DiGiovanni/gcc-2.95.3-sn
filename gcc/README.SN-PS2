@@ -121,7 +121,7 @@ From the Lombyte patches
   - cc1 does not pad R5900 short loops with nops; the assembler does.
   - A TImode value in general registers takes one register in reloads.
   - The VU0 registers vf0-vf31 (classes VU_REGS and TI_REGS, constraint
-    `j'), fixed.
+    `j'), fixed unless -mvu0-use-vf0-vf<N> (below) frees some.
   - No mode fits in the second HI/LO pair, so mult1/div1 are not used.
   - 16-byte aligned block moves use lq/sq.
   - `aligned' on a typedef of an array type makes a new type.
@@ -172,6 +172,9 @@ patches:
     null.  In SN's cc1plus.exe the variable that says whether p is
     known to be non-null, left uninitialized by the sources, shares the
     stack slot of a pointer and is never 0.
+  - -mvu0-use-vf0-vf<N> (SN's option) hands the VU0 registers vf1 to
+    vf<N> to the register allocator for TImode values, for `j' asm
+    operands; without it they are fixed.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its
