@@ -1,5 +1,30 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* cccp.c: Replace with SN's shared preprocessor, CPP/cccp.c, as of
+	its version 6 (v2.05): for SN_PS2_BUILD, 64-bit #if arithmetic,
+	PS2_CPATH in place of CPATH unless -DSN_TARGET_PS2, PS2_DRIVE,
+	empty include directories, .o targets for .dsm and .vsm files in
+	-M output, -undef ignored and any other -u taken as -U.  Build it
+	for SN_PS2_BUILD: windows.h only on Windows, __STDC__ left alone,
+	HOST_WIDEST_INT long long, a native preprocessor (no CROSS_COMPILE,
+	no TARGET_VERSION) whose include directories are empty but
+	/usr/include.
+	(DIR_SEPARATOR, DIR_SEPARATOR_2): '/' and '\\' on Windows, for
+	SN_PS2_BUILD.
+	(version_string): SN's "2.95.3 SN BUILD v2.05 for Sony Playstation
+	2" for SN_PS2_BUILD.
+	(SN_CPP_SN_VER): New macro.
+	(main): With -DSN_TARGET_PS2, no directory from PS2_CPATH, for
+	SN_PS2_BUILD.
+	(open_include_file): A directory is not found, for SN_PS2_BUILD:
+	by SN's GetFileAttributes test on Windows, by fstat elsewhere.
+	(initialize_builtins): __SN_VER__ is SN_CPP_SN_VER, for
+	SN_PS2_BUILD.
+	* Makefile.in (CCCP_OBJS): Add SNMisc.o.
+	* README.SN-PS2: Document cpp.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* toplev.c (flag_relax_128): New variable for SN_PS2_BUILD.
 	(f_options): Add -frelax-128.
 	* flags.h (flag_relax_128): Declare for SN_PS2_BUILD.

@@ -37,14 +37,14 @@ build directory and make the two compilers:
 	CC="gcc -m32" CFLAGS="-O2 -std=gnu89" ../configure \
 	  --host=i686-pc-linux-gnu --target=ee --enable-languages=c,c++
 	make all-libiberty
-	make -C gcc CFLAGS=-O2 cc1 cc1plus
+	make -C gcc CFLAGS=-O2 cc1 cc1plus cpp
 
-The compilers are build/gcc/cc1 and build/gcc/cc1plus.  Nothing else is
-built: SN's toolchain supplies the driver, the preprocessor and the
-assembler, and libgcc would need the EE assembler.  If the host compiler
-has no 32-bit C library, give it an i686 glibc tree, in CFLAGS (for both
-configure and make) as -idirafter /path/usr/include and in LDFLAGS as
--static -B/path/usr/lib -L/path/usr/lib.
+The compilers are build/gcc/cc1 and build/gcc/cc1plus, the preprocessor
+build/gcc/cpp.  Nothing else is built: SN's toolchain supplies the
+driver and the assembler, and libgcc would need the EE assembler.  If
+the host compiler has no 32-bit C library, give it an i686 glibc tree,
+in CFLAGS (for both configure and make) as -idirafter /path/usr/include
+and in LDFLAGS as -static -B/path/usr/lib -L/path/usr/lib.
 
 The host is 32-bit on purpose: SN built cc1.exe with MSVC for Win32, and
 the compiler's results depend on the host's integer and floating point
@@ -54,8 +54,8 @@ and MinGW hosts these settings; the target is configured by the
 mips64r5900*-*-elf* entry of gcc/configure, with
 gcc/config/mips/sn-ee.h and gcc/config/mips/t-sn-ee.
 
-For Windows, cc1.exe and cc1plus.exe are cross-built on the GNU/Linux
-host with an i686 MinGW compiler that links with msvcrt.dll
+For Windows, cc1.exe, cc1plus.exe and cpp.exe are cross-built on the
+GNU/Linux host with an i686 MinGW compiler that links with msvcrt.dll
 (MinGW-w64's GCC, or the msvcrt build of llvm-mingw).  SN linked its
 programs with Visual C++ 6.0 and its C runtime statically; msvcrt.dll
 is the DLL form of that runtime.  GCC 2.95's configure scripts link
@@ -73,23 +73,41 @@ with HOST_CC, with the same settings:
 	  RANLIB=i686-w64-mingw32-ranlib
 	make -C gcc CC=`cd .. && pwd`/contrib/mingw32-cc CFLAGS=-O2 \
 	  HOST_CC="gcc -m32" HOST_CFLAGS='$(INTERNAL_CFLAGS) $(X_CFLAGS) -O2' \
-	  cc1.exe cc1plus.exe
+	  cc1.exe cc1plus.exe cpp.exe
 
 With clang, CFLAGS (for make) also needs -Wno-error=int-conversion
 -Wno-error=incompatible-pointer-types
 -Wno-error=incompatible-function-pointer-types: clang rejects what the
 GNU C89 of the sources allows.  Without a 32-bit C library on the build
 machine, CC_FOR_BUILD, HOST_CC and HOST_LDFLAGS take the glibc tree as
-above.  On Windows, as SN's do, cc1 and cc1plus print their --help in
-Japanese if the host language is Japanese (GetSystemDefaultLangID).
+above.  On Windows the programs do what SN's do with the host: the host
+language decides whether cc1, cc1plus and cpp print their --help in
+Japanese (GetSystemDefaultLangID), SN's GetFileAttributes test makes an
+include file that is a directory not found, and cpp takes `/' as its
+directory separator and `\' as the second one, as SN's preprocessor
+does (its compilers, and MinGW, the other way round).
 
 
 Using
 
 cc1 and cc1plus compile preprocessed C and C++ to R5900 assembly, as
-SN's do.  Use them with the preprocessor, driver and assembler of SN's
-or Sony's PS2 toolchain, e.g. in place of
-lib/gcc-lib/ee/2.95.3/cc1.exe and cc1plus.exe.
+SN's do, and cpp preprocesses as SN's cpp.exe of the same toolchain.
+Use them with the driver and assembler of SN's or Sony's PS2 toolchain,
+e.g. in place of lib/gcc-lib/ee/2.95.3/cc1.exe, cc1plus.exe and
+cpp.exe.
+
+cpp is SN's preprocessor "2.95.3 SN BUILD v2.05 for Sony Playstation
+2", which has a version of its own.  Its source is the preprocessor SN
+shares between its targets, CPP/cccp.c of SN's NGC release, as it was
+at v2.05.  __VERSION__ and the -v banner give the version as SN's does,
+without "(reconstructed)", as __VERSION__ is part of the output.  As
+SN's, it has no predefined macros (the driver passes them; -undef
+changes nothing, any other -u is -U), no include directory but
+/usr/include, and 64-bit #if arithmetic.  It takes directories from
+PS2_CPATH, not CPATH, unless -DSN_TARGET_PS2 (which SN's ps2cc passes)
+is given.  A directory where an include file is looked for counts as
+not found, and __SN_VER__ is 4332712: SN's cpp.exe holds the address of
+its version number there, not the number.
 
 The target is mips64r5900-sf-elf.  With no options cc1 has, as SN's
 cc1.exe has, -m5900 -mcpu=R5900 -msingle-float -mgp64 -mfp64 -mlong64

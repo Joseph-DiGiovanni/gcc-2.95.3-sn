@@ -22,14 +22,40 @@ Boston, MA 02111-1307, USA. */
  *
  *  SN Systems Ltd : File Revision History
  *
- *  $Archive: /Dolphin/gnu tools/gcc/gcc/cccp.c $
+ *  $Archive: /Compiler/CPP/cccp.c $
  *
  *  Last Modified 
- *  $Date: 5/11/01 14:38 $ by $Author: Phil $
+ *  $Date: 21/02/02 11:52 $ by $Author: Phil $
  *
  *  History:
  *
  *  $History: cccp.c $
+ * 
+ * *****************  Version 6  *****************
+ * User: Phil         Date: 21/02/02   Time: 11:52
+ * Updated in $/Compiler/CPP
+ * Fixed logic error introduced into base_name. (LN 8496)
+ * 
+ * *****************  Version 5  *****************
+ * User: Dave         Date: 20/02/02   Time: 16:55
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 4  *****************
+ * User: Phil         Date: 8/02/02    Time: 14:15
+ * Updated in $/Compiler/CPP
+ * PS2 64 bit consts fix
+ * 
+ * *****************  Version 3  *****************
+ * User: Dave         Date: 7/02/02    Time: 15:34
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 2  *****************
+ * User: Dave         Date: 19/12/01   Time: 17:25
+ * Updated in $/Compiler/CPP
+ * 
+ * *****************  Version 1  *****************
+ * User: Phil         Date: 4/12/01    Time: 13:40
+ * Created in $/Compiler/CPP
  * 
  * *****************  Version 9  *****************
  * User: Phil         Date: 5/11/01    Time: 14:38
@@ -80,31 +106,95 @@ Boston, MA 02111-1307, USA. */
  *
  * =============================================================== */
 
+// SN-Phil: PS2 64 bit fix
+#ifdef SN_PS2_BUILD
+#   define HOST_BITS_PER_WIDEST_INT 64                                        
+#   define HOST_WIDEST_INT long long /* MSVC's __int64 in SN's build */
+#   define HOST_WIDEST_INT_PRINT_DEC "%ld"                                    
+#   define HOST_WIDEST_INT_PRINT_UNSIGNED "%lu"                               
+#   define HOST_WIDEST_INT_PRINT_HEX "0x%lx"                                  
+#else
 #   define HOST_BITS_PER_WIDEST_INT 32                                        
 #   define HOST_WIDEST_INT long                                               
 #   define HOST_WIDEST_INT_PRINT_DEC "%ld"                                    
 #   define HOST_WIDEST_INT_PRINT_UNSIGNED "%lu"                               
 #   define HOST_WIDEST_INT_PRINT_HEX "0x%lx"                                  
+#endif
 
 // SN-Phil: fixed up predefs
-#define GCC_INCLUDE_DIR "\\NGC\\include"
-#define GPLUSPLUS_INCLUDE_DIR "\\NGC\\include"
+#ifdef SN_AGB_BUILD
+#define GCC_INCLUDE_DIR ""
+#define GPLUSPLUS_INCLUDE_DIR ""
 #define LOCAL_INCLUDE_DIR ""
 #define CROSS_INCLUDE_DIR ""
 #define TOOL_INCLUDE_DIR ""
+#endif
 
+#ifdef SN_NGC_BUILD
+#define GCC_INCLUDE_DIR ""
+#define GPLUSPLUS_INCLUDE_DIR ""
+#define LOCAL_INCLUDE_DIR ""
+#define CROSS_INCLUDE_DIR ""
+#define TOOL_INCLUDE_DIR ""
+#endif
+
+#ifdef SN_PS2_BUILD
+/* The Makefile defines these; SN's PS2 cpp.exe has no include directory
+   of its own, all are empty but /usr/include.  */
+#undef GCC_INCLUDE_DIR
+#undef GPLUSPLUS_INCLUDE_DIR
+#undef LOCAL_INCLUDE_DIR
+#undef CROSS_INCLUDE_DIR
+#undef TOOL_INCLUDE_DIR
+#if 0
+#define GCC_INCLUDE_DIR "/usr/local/sce/ee/gcc/lib/gcc-lib/ee/2.9-ee-991111/include"
+#define GPLUSPLUS_INCLUDE_DIR "/usr/local/sce/ee/gcc/lib/gcc-lib/ee/2.9-ee-991111/include"
+#define LOCAL_INCLUDE_DIR "/usr/local/sce/ee/gcc/include"
+#define CROSS_INCLUDE_DIR "/usr/local/sce/ee/gcc/ee/sys-include"
+#define TOOL_INCLUDE_DIR "/usr/local/sce/ee/gcc/ee/include"
+#else
+#define GCC_INCLUDE_DIR ""
+#define GPLUSPLUS_INCLUDE_DIR ""
+#define LOCAL_INCLUDE_DIR ""
+#define CROSS_INCLUDE_DIR ""
+#define TOOL_INCLUDE_DIR ""
+#endif
+#endif
+
+//SN-Dave - need paths for IOP else builds fail.
+#ifdef SN_IOP_BUILD
+#define GCC_INCLUDE_DIR ""
+#define GPLUSPLUS_INCLUDE_DIR ""
+#define LOCAL_INCLUDE_DIR ""
+#define CROSS_INCLUDE_DIR ""
+#define TOOL_INCLUDE_DIR ""
+#endif
+
+#if !defined (SN_PS2_BUILD) || defined (_WIN32)
 // SN-Phil: windows kludge for directory sensing
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#endif
 
 // SN-Phil: japanese support
 extern int host_is_japanese () ;
 
+#ifndef SN_PS2_BUILD
 #undef __STDC__
+#endif
 #include "config.h"
 
+#ifndef SN_PS2_BUILD
 #undef __STDC__
+#endif
 #include "system.h"
+
+#ifdef SN_PS2_BUILD
+/* SN's PS2 cpp.exe is built as a native preprocessor, and its -v banner
+   has no target version.  */
+#undef CROSS_COMPILE
+#undef TARGET_VERSION
+#endif
 
 #include <signal.h>
 
@@ -118,7 +208,9 @@ typedef unsigned char U_CHAR;
 #include "intl.h"
 #include "prefix.h"
 
+#ifndef SN_PS2_BUILD
 #define __STDC__
+#endif
 
 #ifdef MULTIBYTE_CHARS
 #include "mbchar.h"
@@ -136,6 +228,17 @@ typedef unsigned char U_CHAR;
 /* By default, colon separates directories in a path.  */
 #ifndef PATH_SEPARATOR
 # define PATH_SEPARATOR ':'
+#endif
+
+#if defined (SN_PS2_BUILD) && defined (_WIN32)
+/* SN builds its preprocessor with a host configuration of its own
+   (CPP/xm-winnt2.h) that takes '/' as the directory separator and '\\'
+   as the second one, the other way round from its compilers and from
+   MinGW.  The names in line markers and -M output show it.  */
+#undef DIR_SEPARATOR
+#define DIR_SEPARATOR '/'
+#undef DIR_SEPARATOR_2
+#define DIR_SEPARATOR_2 '\\'
 #endif
 
 /* By default, a slash separates directory names.  */
@@ -196,10 +299,29 @@ static int hack_vms_include_specification ();
 
 extern char *version_string;
 // SN-Phil: SN VERSION
+#ifdef SN_PS2_BUILD
+/* SN's PS2 preprocessor has a version of its own, apart from the
+   compiler's.  __SN_VER__ should be its number, but SN declares
+   sn_num_version an int where version.c's is a char *: the macro is the
+   address of that string in SN's cpp.exe.  */
+#define version_string sn_cpp_version_string
+static char *sn_cpp_version_string
+  = "2.95.3 SN BUILD v2.05 for Sony Playstation 2";
+#define SN_CPP_SN_VER "4332712"
+#else
 extern int sn_num_version ;
+#endif
 
 // SN-Phil: Devstudio option
 int sn_devstudioflag = 0 ;
+
+#if defined (SN_PS2_BUILD) || defined (SN_IOP_BUILD)
+/* SN-Dave: string pointing to drive we've installed on  */
+static char* ps2drive;
+/* SN-Dave: This gets set if we're getting invoked from ps2cc */
+static int invoke_from_ps2cc = 0;
+#endif
+
 
 HOST_WIDEST_INT parse_escape PROTO((char **, HOST_WIDEST_INT));
 HOST_WIDEST_INT parse_c_expression PROTO((char *, int));
@@ -1359,6 +1481,9 @@ main (argc, argv)
   (void) textdomain (PACKAGE);
 
   progname = base_name (argv[0]);
+#if defined (SN_PS2_BUILD) || defined (SN_IOP_BUILD)
+  GET_ENV_PATH_LIST (ps2drive, "PS2_DRIVE");
+#endif
 
 #ifdef VMS
   {
@@ -1427,7 +1552,6 @@ main (argc, argv)
     } else {
       switch (argv[i][1]) 
       {
-
       case 'i':
 	if (!strcmp (argv[i], "-include")) {
 	  int temp = i;
@@ -1478,6 +1602,26 @@ main (argc, argv)
 	    prefix = include_prefix;
 	  else {
 	    prefix = xstrdup (GCC_INCLUDE_DIR);
+
+#if defined (SN_PS2_BUILD) || defined (SN_IOP_BUILD)
+		/*SN-Dave - Add drive letter */
+		  if (ps2drive && (!strncmp(prefix,"/", 1)))
+		  {
+			  char* temp = (char *) xmalloc (strlen (prefix) + strlen (ps2drive) + 3);
+			  char* tempname = prefix + 1;  //Points to name without leading forward slash.
+			  
+			  strcpy (temp, ps2drive);
+			  
+			  strcat (temp, ":\\");
+			  strcat (temp, tempname);
+			  strcat (temp, "\0");
+			  strcpy (prefix, temp);
+			  
+			  free (temp);
+		  }
+		  /*End Dave*/
+#endif
+
 	    /* Remove the `include' from /usr/local/lib/gcc.../include.  */
 	    if (!strcmp (prefix + strlen (prefix) - 8, "/include"))
 	      prefix[strlen (prefix) - 7] = 0;
@@ -1746,11 +1890,29 @@ main (argc, argv)
 
       case 'D':
 	if (argv[i][2] != 0)
+	{
 	  pend_defs[i] = argv[i] + 2;
+#ifdef SN_PS2_BUILD
+	  //SN-Dave - if we're running from ps2cc then don't add the PS2_CPATH stuff.
+	  if (strcmp(argv[i] + 2, "SN_TARGET_PS2") == 0)
+	  {
+		invoke_from_ps2cc = 1;
+	  }
+#elif SN_IOP_BUILD
+	  //SN-Dave - if we're running from ps2cc then don't add the PS2_CPATH stuff.
+	  if (strcmp(argv[i] + 2, "__SN_TARGET_IOP_") == 0)
+	  {
+		invoke_from_ps2cc = 1;
+	  }
+#endif
+
+	}
 	else if (i + 1 == argc)
 	  fatal ("Macro name missing after -D option");
 	else
+	{
 	  i++, pend_defs[i] = argv[i];
+	}
 	break;
 
       case 'A':
@@ -1778,6 +1940,11 @@ main (argc, argv)
 	  }
 	}
 	break;
+
+	  case 'u':
+		  if (!strcmp (argv[i], "-undef"))
+			  break;
+
 
       case 'U':		/* JF #undef something */
 	if (argv[i][2] != 0)
@@ -1852,15 +2019,37 @@ main (argc, argv)
     }
   }
 
+// 
+
+
   /* Add dirs from CPATH after dirs from -I.  */
   /* There seems to be confusion about what CPATH should do,
      so for the moment it is not documented.  */
   /* Some people say that CPATH should replace the standard include dirs,
      but that seems pointless: it comes before them, so it overrides them
      anyway.  */
+#ifdef SN_IOP_BUILD
+	 if (invoke_from_ps2cc != 1)
+	 {
+		 GET_ENV_PATH_LIST (cp, "IOP_CPATH");
+	 }
+#elif defined (SN_PS2_BUILD)
+  	 if (invoke_from_ps2cc != 1)
+	 {
+		 GET_ENV_PATH_LIST (cp, "PS2_CPATH");
+	 }
+	 else
+	   /* SN's code leaves CP unset here.  In SN's cpp.exe it holds argv,
+	      which names no directory: no directory is added.  */
+	   cp = 0;
+#else
   GET_ENV_PATH_LIST (cp, "CPATH");
+#endif
+
+#ifndef _DEBUG
   if (cp && ! no_standard_includes)
     path_include (cp);
+#endif
 
   /* Initialize output buffer */
 
@@ -1973,6 +2162,28 @@ main (argc, argv)
     char *specd_prefix = include_prefix;
     char *default_prefix = xstrdup (GCC_INCLUDE_DIR);
     int default_len = 0;
+
+#if defined (SN_PS2_BUILD) || defined (SN_IOP_BUILD)
+    /*SN-Dave - this adds the drive letter */
+	if (ps2drive && (!strncmp(default_prefix,"/", 1)))
+	{
+		char* temp = (char *) xmalloc (strlen (default_prefix) + strlen (ps2drive) + 3);
+		char* tempname = default_prefix + 1;  //Points to name without leading forward slash.
+
+		strcpy (temp, ps2drive);
+
+		strcat (temp, ":\\");
+		strcat (temp, tempname);
+		strcat (temp, "\0");
+		strcpy (default_prefix, temp);
+
+		free (temp);
+	}
+	/*End Dave */
+#endif
+
+
+
     /* Remove the `include' from /usr/local/lib/gcc.../include.  */
     if (!strcmp (default_prefix + strlen (default_prefix) - 8, "/include")) {
       default_len = strlen (default_prefix) - 7;
@@ -2139,6 +2350,18 @@ main (argc, argv)
 	       && p[len - 2] == 'p'
 	       && p[len - 1] == 'p')
 	q = p + (len - 4);
+	  else if (len >=4
+	       && p[len - 4] == '.'
+	       && p[len - 3] == 'd'
+	       && p[len - 2] == 's'
+	       && p[len - 1] == 'm')
+	q = p + (len - 4);
+	  else if (len >=4
+	       && p[len - 4] == '.'
+	       && p[len - 3] == 'v'
+	       && p[len - 2] == 's'
+	       && p[len - 1] == 'm')
+	q = p + (len - 4);
 
       /* Supply our own suffix.  */
       strcpy (q, OBJECT_SUFFIX);
@@ -2221,7 +2444,7 @@ main (argc, argv)
   /* Make sure data ends with a newline.  And put a null after it.  */
 
   if ((fp->length > 0 && fp->buf[fp->length - 1] != '\n')
-      /* Backslash-newline at end is not good enough.  */
+  /* Backslash-newline at end is not good enough.  */
       || (fp->length > 1 && fp->buf[fp->length - 2] == '\\')) {
     fp->buf[fp->length++] = '\n';
     missing_newline = 1;
@@ -2339,7 +2562,7 @@ path_include (path)
 	break;
     }
 }
-
+
 /* Return the address of the first character in S that equals C.
    S is an array of length N, possibly containing '\0's, and followed by '\0'.
    Return 0 if there is no such character.  Assume that C itself is not '\0'.
@@ -4541,7 +4764,7 @@ get_filename:
 		*nam++ = '.';
 		*nam++ = '/';
 		*nam = 0;
-	      }
+		}
 #endif
 	    /* But for efficiency's sake, do not insert the dir
 	       if it matches the search list's first dir.  */
@@ -4553,6 +4776,7 @@ get_filename:
 		max_include_len = n + INCLUDE_LEN_FUDGE;
 	    }
 	    dsp[0].got_name_map = 0;
+
 	    break;
 	  }
 	}
@@ -4660,7 +4884,7 @@ get_filename:
     {
       error ("empty file name in `#%s'", keyword->name);
       return 0;
-    }
+  }
 
   /* Allocate this permanently, because it gets stored in the definitions
      of macros.  */
@@ -4840,7 +5064,7 @@ get_filename:
 	    }
 	} while (pcf != -1 && !pcfbuf);
       }
-    
+
     /* Actually process the file */
     if (pcfbuf) {
       pcfname = xmalloc (strlen (pcftry) + 1);
@@ -4879,7 +5103,7 @@ is_system_include (filename)
       return searchptr->c_system_include_path + 1;
   return 0;
 }
-
+
 /* Yield the non-directory suffix of a file name.  */
 
 static char *
@@ -4898,12 +5122,21 @@ base_name (fname)
   if (s != fname)
     return s;
 #endif
+
+//SN-Dave:  Compensate for the effects of the DIR_SEPARATOR_2 thing
+// SN-Phil: fix logic error, was && which never was compoundly true
   if ((p = rindex (s, '/'))) s = p + 1;
+#ifdef DIR_SEPARATOR_2
+  else 
+     if ((p = rindex (s, DIR_SEPARATOR_2))) s = p + 1 ;
+#endif
 #ifdef DIR_SEPARATOR
-  if ((p = rindex (s, DIR_SEPARATOR))) s = p + 1;
+  else 
+     if ((p = rindex (s, DIR_SEPARATOR))) s = p + 1 ;
 #endif
   return s;
 }
+
 
 /* Yield nonzero if FILENAME is absolute (i.e. not relative).  */
 
@@ -5182,6 +5415,7 @@ open_include_file (filename, searchptr, importing, pinc)
 							strlen (fname),
 							INCLUDE_HASHSIZE)];
   struct include_file *inc, *head = *phead;
+
   for (inc = head; inc; inc = inc->next)
     if (!strcmp (fname, inc->fname))
       break;
@@ -5192,6 +5426,21 @@ open_include_file (filename, searchptr, importing, pinc)
 
     fd = open (fname, O_RDONLY, 0);
 
+#if defined (SN_PS2_BUILD) && !defined (_WIN32)
+    /* A directory is not found, as for SN's Windows cpp.exe (where open
+       fails on it and SN's kludge below turns the error into ENOENT).  */
+    if (fd >= 0)
+      {
+	struct stat st;
+	if (fstat (fd, &st) == 0 && S_ISDIR (st.st_mode))
+	  {
+	    close (fd);
+	    fd = -1;
+	    errno = ENOENT;
+	  }
+      }
+#endif
+
     if (fd < 0)
       {
 #ifdef VMS
@@ -5201,7 +5450,8 @@ open_include_file (filename, searchptr, importing, pinc)
 	fd = open (fname, O_RDONLY, 0);
 	if (fd < 0)
 #endif
-    
+
+#if !defined (SN_PS2_BUILD) || defined (_WIN32)
     // SN-Phil: Windows dir problem kludge. 
     // If fname is a dir name we wrongly generate an error of permission deinied. 
     // As we know this is meant to be a file we check for a dir and patch the
@@ -5211,6 +5461,7 @@ open_include_file (filename, searchptr, importing, pinc)
       if ( attr == FILE_ATTRIBUTE_DIRECTORY ) // if its a dir
         errno = ENOENT ;    // fake theres not a file there
     } ;
+#endif
 
 	  return fd;
       }
@@ -10252,7 +10503,11 @@ initialize_builtins (inp, outp)
 	//Convert version info to char*
 	char* vers;
 	vers = (char*)malloc(8);
+#ifdef SN_PS2_BUILD
+	strcpy (vers, SN_CPP_SN_VER);
+#else
 	_itoa( sn_num_version, vers, 10 ); //write to vers as base10
+#endif
 
   install ((U_CHAR *) "__LINE__", -1, T_SPECLINE, NULL_PTR, -1);
   install ((U_CHAR *) "__DATE__", -1, T_DATE, NULL_PTR, -1);

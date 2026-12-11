@@ -1,5 +1,9 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* README: cpp is built too.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config.sub (ee): New alias for mips64r5900-sf-elf, the PS2
 	Emotion Engine.
 	* .gitignore: New file.
