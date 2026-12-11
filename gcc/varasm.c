@@ -1625,7 +1625,8 @@ assemble_variable (decl, top_level, at_end, dont_output_data)
       else
 #endif
       // SN-Phil: ADDR ATTR MODS
-      /* SN's PS2 compiler (v1.14) still globalizes the name.  */
+      /* SN's PS2 compiler v1.14 still globalizes the name; v1.36 has
+	 no ASM_OUTPUT_LABEL_AND_ADDR.  */
 #if defined (ASM_OUTPUT_LABEL_AND_ADDR) && ! defined (SN_PS2_BUILD)
       if ( DECL_ADDR_ATTR(decl) == NULL )
 #endif

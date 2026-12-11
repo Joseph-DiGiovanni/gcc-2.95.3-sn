@@ -128,13 +128,7 @@ do									\
   }									\
 while (0)
 
-/* The `address' attribute defines the variable's name as the address, in
-   the section its size selects, and reserves no space for it.  */
-#define ASM_OUTPUT_LABEL_AND_ADDR(STREAM, NAME, DECL)			\
-  do									\
-    {									\
-      assemble_name (STREAM, NAME);					\
-      fprintf (STREAM, " = 0x%08x\n",					\
-	       (unsigned) TREE_INT_CST_LOW (DECL_ADDR_ATTR (DECL)));	\
-    }									\
-  while (0)
+/* The `address' attribute: v1.36 ignores the address.  The variable,
+   out of common, is defined in .sbss or .bss with storage by
+   ASM_OUTPUT_ALIGNED_BSS and still referenced with %hi/%lo.  So there is
+   no ASM_OUTPUT_LABEL_AND_ADDR.  */

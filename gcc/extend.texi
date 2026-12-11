@@ -1864,13 +1864,13 @@ you may use @code{__aligned__} instead of @code{aligned}.
 @table @code
 @item address (@var{addr})
 @cindex @code{address} variable attribute
-An extension of SN Systems' compilers: the variable is at the fixed
-address @var{addr}, an integer constant.  It is defined as a symbol with
-that value (@samp{@var{name} = @var{addr}} on the PlayStation 2 target)
-and takes no storage; on the PlayStation 2 target it is referenced with
-@samp{%hi}/@samp{%lo}, never @samp{$gp}-relative.  The attribute is
-allowed on file-scope and static variables that are not
-@code{extern}, and takes the variable out of common.
+An extension of SN Systems' compilers: it asks for the variable to be at
+the fixed address @var{addr}, an integer constant.  On the PlayStation 2
+target (SN BUILD 1.36) the address is ignored: the variable is defined
+uninitialized, with storage, in @samp{.sbss} or @samp{.bss} by its size,
+and referenced with @samp{%hi}/@samp{%lo}, never @samp{$gp}-relative.
+The attribute is allowed on file-scope and static variables that are
+not @code{extern}, and takes the variable out of common.
 
 @example
 volatile int timer __attribute__ ((address (0x10000000)));

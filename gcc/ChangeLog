@@ -1,5 +1,13 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/sn-ee.h (ASM_OUTPUT_LABEL_AND_ADDR): Remove: SN's
+	v1.36 ignores the address of the `address' attribute.
+	* extend.texi (Variable Attributes): Say so.
+	* varasm.c (assemble_variable): Update a comment.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/sn-ee.h (ASM_OUTPUT_ALIGNED_LOCAL): Put a .size
 	directive before the label, also for an object of size 0.
 	(ASM_OUTPUT_ALIGNED_BSS): Define, as SN's v1.36.
