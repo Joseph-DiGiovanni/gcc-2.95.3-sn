@@ -479,6 +479,10 @@ init_attributes ()
   add_attribute (A_NO_CHECK_MEMORY_USAGE, "no_check_memory_usage", 0, 0, 1);
   // SN-Phil: ADDR ATTR MODS
   add_attribute (A_ADDR, "address", 1, 1, 1);
+  /* SN's PS2 compilers (v1.14 and v1.36) do not have these attributes
+     of its NGC compiler: they are unknown attributes, ignored with a
+     warning.  */
+#ifndef SN_PS2_BUILD
   // SN-Phil: SDA ATTR MODS
   add_attribute (A_SDA, "sda", 0, 0, 1);
   add_attribute (A_NOSDA, "nosda", 0, 0, 1);
@@ -486,6 +490,7 @@ init_attributes ()
   add_attribute (A_SNDA, "snda", 0, 0, 1) ;
   // SN-Phil: NOALIAS mods
   add_attribute (A_NOALIAS, "noalias", 0, 0, 1);
+#endif
 }
 
 /* Default implementation of valid_lang_attribute, below.  By default, there

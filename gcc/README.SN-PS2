@@ -186,6 +186,12 @@ patches:
     assignment, memcpy of a known size) go by lq/sq pieces.
   - Two insn patterns SN added at the end of mips.md, leasi and leadi,
     load an address no other pattern takes with the assembler's la.
+  - SN's `address' variable attribute defines the variable as `name =
+    0x...' in .sdata or .data by its size, still .globl, with no storage,
+    and its references use %hi/%lo, not $gp.  The other attributes of
+    SN's NGC sources, sda, nosda, snda and noalias, do not exist in its
+    PS2 compiler: they are ignored with the warning "`sda' attribute
+    directive ignored", in C and C++, wherever they appear.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

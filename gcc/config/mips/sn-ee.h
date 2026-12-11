@@ -81,7 +81,8 @@ along with GNU CC; see the top-level file COPYING.  If not, see
 #define SELECT_SECTION(DECL, RELOC, ALIGN) mips_select_section (DECL, RELOC)
 
 /* Local uninitialized data: the section follows the -G threshold only (the
-   sda and nosda attributes SN passes as a fifth argument change nothing).
+   fifth argument, from SN's NGC sda attribute, which the PS2 compiler does
+   not have, is always zero).
    There is no ASM_OUTPUT_ALIGNED_BSS: global data that is not common
    (-fno-common, C++, the `address' attribute) goes to .data or .sdata as
    zeros.  */
@@ -99,3 +100,14 @@ do									\
     fprintf (STREAM, "%s\n", POPSECTION_ASM_OP);			\
   }									\
 while (0)
+
+/* The `address' attribute defines the variable's name as the address, in
+   the section its size selects, and reserves no space for it.  */
+#define ASM_OUTPUT_LABEL_AND_ADDR(STREAM, NAME, DECL)			\
+  do									\
+    {									\
+      assemble_name (STREAM, NAME);					\
+      fprintf (STREAM, " = 0x%08x\n",					\
+	       (unsigned) TREE_INT_CST_LOW (DECL_ADDR_ATTR (DECL)));	\
+    }									\
+  while (0)

@@ -3448,9 +3448,11 @@ do									\
 									\
     /* We can not perform GP optimizations on variables which are in	\
        specific sections, except for .sdata and .sbss which are		\
-       handled above.  */						\
+       handled above.  SN: nor on variables with the `address'		\
+       attribute, which SN's PS2 compiler reaches with %hi/%lo.  */	\
     else if (TARGET_GP_OPT && TREE_CODE (DECL) == VAR_DECL		\
-	     && DECL_SECTION_NAME (DECL) == NULL_TREE)			\
+	     && DECL_SECTION_NAME (DECL) == NULL_TREE			\
+	     && DECL_ADDR_ATTR (DECL) == NULL_TREE)			\
       {									\
 	int size = int_size_in_bytes (TREE_TYPE (DECL));		\
 									\

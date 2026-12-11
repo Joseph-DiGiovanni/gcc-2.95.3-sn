@@ -1,5 +1,18 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/sn-ee.h (ASM_OUTPUT_LABEL_AND_ADDR): Define.
+	* config/mips/mips.h (ENCODE_SECTION_INFO): No $gp-relative access
+	to a variable with the address attribute.
+	* varasm.c (assemble_variable): Globalize a variable with the
+	address attribute if SN_PS2_BUILD.
+	* c-common.c (init_attributes): No sda, nosda, snda and noalias
+	attributes if SN_PS2_BUILD.
+	* extend.texi (Variable Attributes): Document address.
+	* tm.texi (ASM_OUTPUT_LABEL_AND_ADDR): Document.
+	* README.SN-PS2: Document the address attribute.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/mips.md (leasi, leadi): New patterns.
 	* README.SN-PS2: Document them.
 

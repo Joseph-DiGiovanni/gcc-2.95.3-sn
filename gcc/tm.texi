@@ -5602,6 +5602,15 @@ label definition (perhaps using @code{ASM_OUTPUT_LABEL}).  The argument
 If this macro is not defined, then the variable name is defined in the
 usual manner as a label (by means of @code{ASM_OUTPUT_LABEL}).
 
+@findex ASM_OUTPUT_LABEL_AND_ADDR
+@item ASM_OUTPUT_LABEL_AND_ADDR (@var{stream}, @var{name}, @var{decl})
+A C statement to define the variable @var{decl}, which has the
+@code{address} attribute (an extension of SN Systems' sources;
+@code{DECL_ADDR_ATTR} is the address), as the symbol @var{name} at that
+address, in place of its label.  No storage is output for it.  If this
+macro is not defined the attribute only takes the variable out of
+common.
+
 @findex  ASM_FINISH_DECLARE_OBJECT
 @item ASM_FINISH_DECLARE_OBJECT (@var{stream}, @var{decl}, @var{toplevel}, @var{atend})
 A C statement (sans semicolon) to finish up declaring a variable name
