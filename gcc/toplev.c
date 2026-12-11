@@ -1118,6 +1118,8 @@ lang_independent_options f_options[] =
    "optimise stabs debug info"},
   {"rel-stabs", &flag_rel_stabs, 1,
    "release mode (i.e. no source) stabs debug info"},
+  {"force-link-once", &flag_force_link_once, 1,
+   "Force generation of link_once sections"},
   {"opt-stack", &flag_opt_stack, 1,
    "Optimise stack frame"},
 #endif

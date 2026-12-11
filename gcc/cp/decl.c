@@ -8393,8 +8393,11 @@ cp_finish_decl (decl, init, asmspec_tree, need_pop, flags)
 	  /* If flag_weak, we don't need to mess with this, as we can just
 	     make the function weak, and let it refer to its unique local
 	     copy.  This works because we don't allow the function to be
-	     inlined.  */
+	     inlined.  SN's PS2 compiler (v1.36), where such a function is
+	     link-once, does it anyway.  */
+#ifndef SN_PS2_BUILD
 	  if (! flag_weak)
+#endif
 	    {
 	      if (DECL_INTERFACE_KNOWN (current_function_decl))
 		{

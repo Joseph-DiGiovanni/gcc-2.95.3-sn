@@ -297,3 +297,11 @@ The following changes make the tree behave as SN's later PS2 compiler,
     common and referenced with %hi/%lo.
   - A floating point divide or square root (div.s, sqrt.s, rsqrt.s)
     never goes in a branch, jump or call delay slot.
+  - C++: an inline function, template instance or vtable that may be
+    defined in several units goes in a .gnu.linkonce section of its own
+    (.gnu.linkonce.t, .gnu.linkonce.d, ...), as on SVR4 targets; with -g
+    it stays weak in its usual section unless -fforce-link-once is given
+    (SN's rule).  1.14 makes it weak in its usual section.  A static
+    variable of such a function becomes public, as GCC makes it without
+    weak symbols: common (`_8il__Fi.0$t') if it has no initializer,
+    else a local copy with the warning that its semantics are wrong.

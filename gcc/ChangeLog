@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/sn-ee.h (MAKE_DECL_ONE_ONLY, UNIQUE_SECTION_P):
+	Define, for .gnu.linkonce sections as SN's v1.36.
+	* toplev.c (f_options): Add -fforce-link-once.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/mips.md (can_delay): New attribute: no fdiv, fsqrt
 	or frsqrt insn in a delay slot on the R5900.
 	(define_delay): Use it.

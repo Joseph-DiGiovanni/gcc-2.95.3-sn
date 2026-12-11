@@ -1,5 +1,11 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* decl.c (cp_finish_decl): For SN_PS2_BUILD, give a static
+	variable of an inline function or template instance its own
+	public name even with flag_weak.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* decl2.c (lang_decode_option): Decode -Wsoftware-math-library and
 	-Wsoftware-extern-library.
 

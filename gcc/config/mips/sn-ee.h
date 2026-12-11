@@ -132,3 +132,11 @@ while (0)
    out of common, is defined in .sbss or .bss with storage by
    ASM_OUTPUT_ALIGNED_BSS and still referenced with %hi/%lo.  So there is
    no ASM_OUTPUT_LABEL_AND_ADDR.  */
+
+/* Link-once: v1.36 puts a function or variable that may be defined in
+   several units (an inline function or a template instance, a vtable) in
+   a .gnu.linkonce section of its own, as svr4.h does; with -g it is weak
+   instead unless -fforce-link-once (SN's make_decl_one_only).  v1.14
+   makes it weak in its usual section.  */
+#define MAKE_DECL_ONE_ONLY(DECL) (DECL_WEAK (DECL) = 1)
+#define UNIQUE_SECTION_P(DECL) (DECL_ONE_ONLY (DECL))
