@@ -129,7 +129,8 @@ in the following sections.
 -Wmain  -Wmissing-declarations  -Wmissing-noreturn
 -Wmissing-prototypes  -Wmultichar  -Wnested-externs  -Wno-import  
 -Wparentheses -Wpointer-arith  -Wredundant-decls
--Wreturn-type -Wshadow  -Wsign-compare  -Wstrict-prototypes  
+-Wreturn-type -Wshadow  -Wsign-compare  -Wsoftware-extern-library
+-Wsoftware-math-library  -Wstrict-prototypes
 -Wswitch  -Wtraditional  
 -Wtrigraphs -Wundef  -Wuninitialized  -Wunused  -Wwrite-strings
 -Wunknown-pragmas
@@ -1713,6 +1714,25 @@ Also, warn if a negative integer constant expression is implicitly
 converted to an unsigned type.  For example, warn about the assignment
 @code{x = -1} if @code{x} is unsigned.  But do not warn about explicit
 casts like @code{(unsigned) -1}.
+
+@item -Wsoftware-math-library
+Warn when the compiler has to insert a call to a software floating point
+routine: an arithmetic operation in @code{double} (or a 64-bit integer
+division), or a conversion to or from @code{double} or between a
+floating point and a 64-bit integer type, which the R5900, having only
+single precision floating point, does library calls for; also a call to
+a function declared with @code{__attribute__ ((const))}, which is
+emitted the same way.  Comparisons are not reported.  At most one
+warning is given per source line.  This option is specific to SN
+Systems' PS2 compiler.
+
+@item -Wsoftware-extern-library
+Warn when the compiler has to insert any library call, including the
+software floating point routines, comparisons, and @code{memcpy} or
+@code{memset} for a block move.  At most one warning is given per
+source line, and on a line it reports this one takes precedence over
+@samp{-Wsoftware-math-library}.  This option is specific to SN Systems'
+PS2 compiler.
 
 @item -Wsign-compare
 @cindex warning for comparison of signed and unsigned values

@@ -890,6 +890,12 @@ convert_move (to, from, unsignedp)
 
       value = emit_library_call_value (libcall, NULL_RTX, 1, to_mode,
 				       1, from, from_mode);
+#ifdef SN_PS2_BUILD
+      /* SN's PS2 compiler: -Wsoftware-math-library warns about a
+	 libcall for a conversion.  */
+      if (warn_software_math_library)
+	sn_libcall_warning ("software math library call!");
+#endif
       emit_move_insn (to, value);
       return;
     }

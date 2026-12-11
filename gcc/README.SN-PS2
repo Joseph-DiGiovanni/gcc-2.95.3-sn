@@ -92,8 +92,7 @@ or Sony's PS2 toolchain, e.g. in place of
 lib/gcc-lib/ee/2.95.3/cc1.exe and cc1plus.exe.
 
 A few options of SN's compiler (`cc1.exe --help' lists them) are not
-reconstructed, and cc1 and cc1plus reject them: -frelax-128,
--Wsoftware-math-library and -Wsoftware-extern-library.
+reconstructed, and cc1 and cc1plus reject them: -frelax-128.
 
 The target is mips64r5900-sf-elf.  With no options cc1 has, as SN's
 cc1.exe has, -m5900 -mcpu=R5900 -msingle-float -mgp64 -mfp64 -mlong64
@@ -214,6 +213,14 @@ patches:
   - From SN's 2.9-ee-991111b PS2 sources: %A<digit> in output templates
     (1 if that constraint alternative was chosen, else 0), and final
     checks the operands of an asm statement before printing it.
+  - SN's -Wsoftware-math-library warns "software math library call!"
+    when a libcall block is emitted: an operation or conversion done by
+    a software floating point or 64-bit integer routine, or a call to a
+    function declared const.  -Wsoftware-extern-library warns "external
+    software library call" on every library call (comparisons, memcpy
+    and memset too).  Both give at most one warning per source line (by
+    line number only), the first one emitted, which makes the extern
+    warning win.
   - C++: the cookie before an array allocated with new[] is 16 bytes,
     not 8.
   - C++: `__asm__ volatile' compiles in a template, and an asm string

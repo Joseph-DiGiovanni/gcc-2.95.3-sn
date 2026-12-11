@@ -941,6 +941,16 @@ c_decode_option (argc, argv)
     warn_double_promotion = 1;
   else if (!strcmp (p, "-Wno-promote-doubles"))
     warn_double_promotion = 0;
+#ifdef SN_PS2_BUILD
+  else if (!strcmp (p, "-Wsoftware-math-library"))
+    warn_software_math_library = 1;
+  else if (!strcmp (p, "-Wno-software-math-library"))
+    warn_software_math_library = 0;
+  else if (!strcmp (p, "-Wsoftware-extern-library"))
+    warn_software_extern_library = 1;
+  else if (!strcmp (p, "-Wno-software-extern-library"))
+    warn_software_extern_library = 0;
+#endif
 
   else if (!strcmp (p, "-Wparentheses"))
     warn_parentheses = 1;

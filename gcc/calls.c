@@ -2623,6 +2623,13 @@ emit_library_call VPROTO((rtx orgfun, int no_queue, enum machine_mode outmode,
 #endif
 #endif
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler: -Wsoftware-extern-library warns about every
+     library call.  */
+  if (warn_software_extern_library)
+    sn_libcall_warning ("external software library call");
+#endif
+
   VA_START (p, nargs);
 
 #ifndef ANSI_PROTOTYPES
@@ -3119,6 +3126,13 @@ emit_library_call_value VPROTO((rtx orgfun, rtx value, int no_queue,
 #else
   reg_parm_stack_space = REG_PARM_STACK_SPACE ((tree) 0);
 #endif
+#endif
+
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler: -Wsoftware-extern-library warns about every
+     library call.  */
+  if (warn_software_extern_library)
+    sn_libcall_warning ("external software library call");
 #endif
 
   VA_START (p, nargs);

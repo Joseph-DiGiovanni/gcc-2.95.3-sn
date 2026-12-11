@@ -553,6 +553,31 @@ int opt_dwarf = 0 ;
 // SN-Phil: warn if a constant is promoted to a double - nonzero if we want it
 int warn_double_promotion;
 
+#ifdef SN_PS2_BUILD
+/* SN's PS2 compiler: -Wsoftware-math-library and
+   -Wsoftware-extern-library.  */
+int warn_software_math_library;
+int warn_software_extern_library;
+
+/* The line of the last libcall warning.  SN's PS2 compiler gives at
+   most one of these warnings per source line, whichever comes first.  */
+static int sn_libcall_warning_line;
+
+/* Warn with MSGID about a libcall emitted for the current line, unless
+   this line already had such a warning.  */
+
+void
+sn_libcall_warning (msgid)
+     const char *msgid;
+{
+  if (lineno != sn_libcall_warning_line)
+    {
+      warning (msgid);
+      sn_libcall_warning_line = lineno;
+    }
+}
+#endif
+
 // SN-Phil: set single float as default
 int flag_default_single_float = 0;
 
@@ -1252,6 +1277,12 @@ documented_lang_options[] =
   //SN-Phil: warn when we promote doubles
   { "-Wpromote-doubles", "Warn when the compiler promotes a float to a double" },
   { "-Wno-promote-doubles", "" },
+  { "-Wsoftware-math-library",
+    "Warn when the compiler has to insert a software math library call" },
+  { "-Wno-software-math-library", "" },
+  { "-Wsoftware-extern-library",
+    "Warn when the compiler has to insert an external software library call" },
+  { "-Wno-software-extern-library", "" },
 #endif
   { "-Wimport", "Warn about the use of the #import directive" },
   { "-Wno-import", "" },

@@ -2997,6 +2997,12 @@ emit_libcall_block (insns, target, result, equiv)
   REG_NOTES (first) = gen_rtx_INSN_LIST (REG_LIBCALL, last,
 					 REG_NOTES (first));
   REG_NOTES (last) = gen_rtx_INSN_LIST (REG_RETVAL, first, REG_NOTES (last));
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler: -Wsoftware-math-library warns about a libcall
+     for an arithmetic operation or conversion.  */
+  if (warn_software_math_library)
+    sn_libcall_warning ("software math library call!");
+#endif
 }
 
 /* Generate code to store zero in X.  */

@@ -1,5 +1,21 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* flags.h (warn_software_math_library, warn_software_extern_library,
+	sn_libcall_warning): Declare for SN_PS2_BUILD.
+	* toplev.c (warn_software_math_library, warn_software_extern_library,
+	sn_libcall_warning_line, sn_libcall_warning): New for SN_PS2_BUILD.
+	(documented_lang_options): Add -Wsoftware-math-library and
+	-Wsoftware-extern-library.
+	* c-decl.c (c_decode_option): Decode them.
+	* calls.c (emit_library_call, emit_library_call_value): Warn for
+	-Wsoftware-extern-library.
+	* optabs.c (emit_libcall_block): Warn for -Wsoftware-math-library.
+	* expr.c (convert_move): Likewise.
+	* invoke.texi (Warning Options): Document both options.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* flags.h (flag_opt_stabs, flag_rel_stabs): Declare for
 	SN_PS2_BUILD.
 	* toplev.c (flag_opt_stabs, flag_rel_stabs): New variables.

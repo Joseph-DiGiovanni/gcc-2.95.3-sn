@@ -124,6 +124,20 @@ extern int warn_unused;
 
 extern int warn_inline;
 
+#ifdef SN_PS2_BUILD
+/* Nonzero means warn when a libcall to a software floating point
+   routine is emitted (-Wsoftware-math-library).  */
+
+extern int warn_software_math_library;
+
+/* Nonzero means warn when any library call is emitted
+   (-Wsoftware-extern-library).  */
+
+extern int warn_software_extern_library;
+
+extern void sn_libcall_warning PROTO((const char *));
+#endif
+
 /* Nonzero to warn about variables used before they are initialized.  */
 
 extern int warn_uninitialized;

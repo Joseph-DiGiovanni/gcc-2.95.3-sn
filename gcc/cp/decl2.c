@@ -843,6 +843,12 @@ lang_decode_option (argc, argv)
 //SN-Phil: Warn about promoting doubles
       else if (!strcmp (p, "promote-doubles"))
         warn_double_promotion = setting;
+#ifdef SN_PS2_BUILD
+      else if (!strcmp (p, "software-math-library"))
+	warn_software_math_library = setting;
+      else if (!strcmp (p, "software-extern-library"))
+	warn_software_extern_library = setting;
+#endif
       else if (!strcmp (p, "reorder"))
 	warn_reorder = setting;
       else if (!strcmp (p, "synth"))
