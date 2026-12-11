@@ -2832,6 +2832,21 @@ expand_indirect_vtbls_init (binfo, true_exp, decl_ptr)
 	  /* Do all vtables from this virtual base.  */
 	  /* This assumes that virtual bases can never serve as parent
 	     binfos.  (in the CLASSTYPE_VFIELD_PARENT sense)  */
+#ifdef SN_PS2_BUILD
+	  /* SN's PS2 compiler (v1.36): with -fnew-returns-null, only if
+	     `this' is not null.  */
+	  if (flag_new_returns_null)
+	    {
+	      expand_start_cond (build (NE_EXPR, boolean_type_node,
+					current_class_ptr,
+					integer_zero_node), 0);
+	      expand_direct_vtbls_init (vbases,
+					TYPE_BINFO (BINFO_TYPE (vbases)),
+					1, 0, addr);
+	      expand_end_cond ();
+	    }
+	  else
+#endif
 	  expand_direct_vtbls_init (vbases, TYPE_BINFO (BINFO_TYPE (vbases)),
 				    1, 0, addr);
 

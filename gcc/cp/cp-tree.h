@@ -619,6 +619,12 @@ extern int warn_double_promotion;
 // we should check for new returning null (i.e. dont setup vtables etc)
 
 extern int flag_check_new ;
+
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fnew-returns-null, a constructor sets the virtual function
+   table pointers only if `this' is not null.  */
+extern int flag_new_returns_null;
+#endif
 
 /* C++ language-specific tree codes.  */
 #define DEFTREECODE(SYM, NAME, TYPE, LENGTH) SYM,

@@ -950,6 +950,10 @@ c_decode_option (argc, argv)
     warn_software_extern_library = 1;
   else if (!strcmp (p, "-Wno-software-extern-library"))
     warn_software_extern_library = 0;
+  else if (!strcmp (p, "-Wmissing-enum-case"))
+    warn_missing_enum_case = 1;
+  else if (!strcmp (p, "-Wno-missing-enum-case"))
+    warn_missing_enum_case = 0;
 #endif
 
   else if (!strcmp (p, "-Wparentheses"))

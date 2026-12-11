@@ -330,3 +330,14 @@ The following changes make the tree behave as SN's later PS2 compiler,
     #pragma warnings (c-pragma.c:585 if anything follows it).
   - -Wsoftware-math-library warns "software math library call", with
     no `!'.
+  - -fabslineno (SN's option): the line number directives of the
+    preprocessed input are ignored, so that errors, warnings and the
+    stabs give the file name and line of the .i file itself.
+  - -fnew-returns-null (SN's option, C++): a constructor sets the
+    virtual function table pointers only if `this' is not null; the
+    rest of the constructor and the new expression do not change.
+    Unlike -fcheck-new, it has no -fno- form.
+  - -Wmissing-enum-case (SN's option, on by default): with
+    -Wno-missing-enum-case, -Wswitch and -Wall no longer warn about the
+    cases of a switch on an enumeration (enumeration values not handled,
+    case values not in the enumeration).

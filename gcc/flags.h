@@ -278,6 +278,16 @@ extern int flag_opt_stack;
 extern int flag_inline_debugging;
 #endif
 
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fabslineno, ignore the line number directives of the
+   input.  */
+extern int flag_abslineno;
+
+/* SN (PS2): -Wmissing-enum-case, on by default; -Wswitch warns about
+   the cases of an enumeration only with it.  */
+extern int warn_missing_enum_case;
+#endif
+
 // SN-Phil: byte bools
 extern int byte_bools ;
 

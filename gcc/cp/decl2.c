@@ -507,6 +507,15 @@ int flag_operator_names;
 
 int flag_check_new;
 
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fnew-returns-null.  Reconstructed from the behaviour of
+   SN's PS2 cc1plus.exe (2.95.3 SN BUILD 1.36): a constructor sets the
+   object's virtual function table pointers only if `this' is not null,
+   so that it can be called on what a failed operator new returns.  */
+
+int flag_new_returns_null;
+#endif
+
 /* Nonzero if we want the new ANSI rules for pushing a new scope for `for'
    initialization variables.
    0: Old rules, set by -fno-for-scope.
@@ -616,6 +625,9 @@ lang_f_options[] =
   {"stats", &flag_detailed_statistics, 1},
   {"strict-prototype", &flag_strict_prototype, 1},
   {"this-is-variable", &flag_this_is_variable, 1},
+#ifdef SN_PS2_BUILD
+  {"new-returns-null", &flag_new_returns_null, 1},
+#endif
   {"vtable-gc", &flag_vtable_gc, 1},
   {"vtable-thunks", &flag_vtable_thunks, 1},
   {"weak", &flag_weak, 1},
@@ -848,6 +860,8 @@ lang_decode_option (argc, argv)
 	warn_software_math_library = setting;
       else if (!strcmp (p, "software-extern-library"))
 	warn_software_extern_library = setting;
+      else if (!strcmp (p, "missing-enum-case"))
+	warn_missing_enum_case = setting;
 #endif
       else if (!strcmp (p, "reorder"))
 	warn_reorder = setting;

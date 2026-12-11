@@ -102,7 +102,8 @@ in the following sections.
 @item C++ Language Options
 @xref{C++ Dialect Options,,Options Controlling C++ Dialect}.
 @smallexample
--fno-access-control  -fcheck-new  -fconserve-space  -fdollars-in-identifiers
+-fno-access-control  -fcheck-new  -fnew-returns-null  -fconserve-space
+-fdollars-in-identifiers
 -fno-elide-constructors  -fexternal-templates  -ffor-scope  
 -fno-for-scope  -fno-gnu-keywords  -fguiding-decls  -fhandle-signatures
 -fhonor-std -fhuge-objects  -fno-implicit-templates  -finit-priority
@@ -118,7 +119,7 @@ in the following sections.
 @item Warning Options
 @xref{Warning Options,,Options to Request or Suppress Warnings}.
 @smallexample
--fsyntax-only  -pedantic  -pedantic-errors
+-fsyntax-only  -fabslineno  -pedantic  -pedantic-errors
 -w  -W  -Wall  -Waggregate-return  -Wbad-function-cast
 -Wcast-align  -Wcast-qual  -Wchar-subscripts  -Wcomment
 -Wconversion  -Werror  -Wformat
@@ -131,7 +132,7 @@ in the following sections.
 -Wparentheses -Wpointer-arith  -Wredundant-decls
 -Wreturn-type -Wshadow  -Wsign-compare  -Wsoftware-extern-library
 -Wsoftware-math-library  -Wstrict-prototypes
--Wswitch  -Wtraditional  
+-Wswitch  -Wno-missing-enum-case  -Wtraditional
 -Wtrigraphs -Wundef  -Wuninitialized  -Wunused  -Wwrite-strings
 -Wunknown-pragmas
 @end smallexample
@@ -966,6 +967,15 @@ An alternative to using this option is to specify that your
 @samp{throw()}, g++ will check the return value.  See also @samp{new
 (nothrow)}.
 
+@item -fnew-returns-null
+Let @code{operator new} return a null pointer to indicate allocation
+failure: a constructor sets the virtual function table pointers of the
+object only if @code{this} is not null.  Base classes, members and the
+body of the constructor are still initialized unconditionally, and the
+code of a @code{new} expression does not change (see
+@samp{-fcheck-new} for that).  This is an option of SN Systems' PS2
+compiler (2.95.3 SN BUILD 1.36); there is no @samp{-fno-new-returns-null}.
+
 @item -fconserve-space
 Put uninitialized or runtime-initialized global variables into the
 common segment, as C does.  This saves space in the executable at the
@@ -1329,6 +1339,14 @@ These options control the amount and kinds of warnings produced by GCC:
 @item -fsyntax-only
 Check the code for syntax errors, but don't do anything beyond that.
 
+@item -fabslineno
+Ignore the line number directives (@samp{# @var{line} "@var{file}"} and
+@samp{#line}) in the preprocessed input, so that errors, warnings and the
+debugging information refer to the line in the file the compiler reads
+(the @file{.i} file) rather than to the line in the file given to the
+preprocessor.  This is an option of SN Systems' PS2 compiler (2.95.3 SN
+BUILD 1.36).
+
 @item -pedantic
 Issue all the warnings demanded by strict ANSI C and ISO C++;
 reject all programs that use forbidden extensions.
@@ -1457,6 +1475,14 @@ and lacks a @code{case} for one or more of the named codes of that
 enumeration.  (The presence of a @code{default} label prevents this
 warning.)  @code{case} labels outside the enumeration range also
 provoke warnings when this option is used.
+
+@item -Wno-missing-enum-case
+Do not give the warnings of @samp{-Wswitch} about the @code{case}
+labels of a @code{switch} statement on an enumeration: neither the
+enumeration values that have no @code{case} nor the @code{case} values
+outside the enumeration.  @samp{-Wmissing-enum-case} is the default,
+with which @samp{-Wswitch} (or @samp{-Wall}) gives these warnings.  This
+is an option of SN Systems' PS2 compiler (2.95.3 SN BUILD 1.36).
 
 @item -Wtrigraphs
 Warn if any trigraphs are encountered (assuming they are enabled).

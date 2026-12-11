@@ -753,6 +753,18 @@ emit_base_init (t, immediately)
 
   /* Initialize all the virtual function table fields that
      do not come from virtual base classes.  */
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): with -fnew-returns-null, only if `this'
+     is not null.  */
+  if (flag_new_returns_null)
+    {
+      expand_start_cond (build (NE_EXPR, boolean_type_node,
+				current_class_ptr, integer_zero_node), 0);
+      expand_direct_vtbls_init (t_binfo, t_binfo, 1, 1, current_class_ptr);
+      expand_end_cond ();
+    }
+  else
+#endif
   expand_direct_vtbls_init (t_binfo, t_binfo, 1, 1, current_class_ptr);
 
   for (member = TYPE_FIELDS (t); member; member = TREE_CHAIN (member))

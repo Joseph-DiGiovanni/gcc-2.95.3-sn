@@ -677,6 +677,14 @@ int devstudioflag = 0;
 //Dave - For compiler version
 int identify_compiler = 0;
 
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -fabslineno.  Reconstructed from the behaviour of SN's PS2
+   cc1.exe (2.95.3 SN BUILD 1.36): the lexers ignore the line number
+   directives of the input, so that errors, warnings and debugging
+   information refer to the lines of the preprocessed file itself.  */
+int flag_abslineno = 0;
+#endif
+
 /* Nonzero enables strength-reduction in loop.c.  */
 
 int flag_strength_reduce = 0;
@@ -1043,6 +1051,10 @@ lang_independent_options f_options[] =
 //Dave - for devstudio warnings and errors
   {"devstudio", &devstudioflag, 1,
    "Produce errors and warnings in devstudio format"},
+#ifdef SN_PS2_BUILD
+  {"abslineno", &flag_abslineno, 1,
+   "Use absolute input file line number in errors and warnings"},
+#endif
 //Can't use this till it's supported in sn assemblers.
   {"compiler-id", &identify_compiler, 1,
    "Add a compiler version ID into the assembly"},
@@ -1248,6 +1260,10 @@ documented_lang_options[] =
 // SN-Phil: short wchar mod
   { "-fshort-wchar", "Override the underlying type for wchar_t to `unsigned short'"},
   { "-fno-short-wchar", "" },
+#ifdef SN_PS2_BUILD
+  { "-fnew-returns-null",
+    "new may return null to indicate allocation failure" },
+#endif
 #ifndef SN_PS2_BUILD
 // SN-Phil: opt dwarf mod
   { "-fopt-dwarf", "Optimise dwarf debug info'"},
@@ -1306,6 +1322,9 @@ documented_lang_options[] =
   { "-Wsoftware-extern-library",
     "Warn when the compiler has to insert an external software library call" },
   { "-Wno-software-extern-library", "" },
+  { "-Wmissing-enum-case",
+    "Warn when switch statements based on an enum has missing cases" },
+  { "-Wno-missing-enum-case", "" },
 #endif
   { "-Wimport", "Warn about the use of the #import directive" },
   { "-Wno-import", "" },
@@ -1454,6 +1473,13 @@ int warn_shadow;
 /* Warn if a switch on an enum fails to have a case for every enum value.  */
 
 int warn_switch;
+
+#ifdef SN_PS2_BUILD
+/* SN (PS2): -Wmissing-enum-case, on by default in SN's PS2 compiler
+   (2.95.3 SN BUILD 1.36).  -Wno-missing-enum-case turns off the
+   warnings of -Wswitch about the cases of an enumeration.  */
+int warn_missing_enum_case = 1;
+#endif
 
 /* Nonzero means warn about function definitions that default the return type
    or that use a null return and have a return-type other than void.  */

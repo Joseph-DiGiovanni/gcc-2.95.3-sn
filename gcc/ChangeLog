@@ -1,5 +1,24 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* flags.h (flag_abslineno, warn_missing_enum_case): Declare for
+	SN_PS2_BUILD.
+	* toplev.c (flag_abslineno, warn_missing_enum_case): New variables
+	for SN_PS2_BUILD.
+	(f_options): Add -fabslineno.
+	(documented_lang_options): Add -fnew-returns-null and
+	-Wmissing-enum-case.
+	* c-lex.c (check_newline): Ignore a line number directive with
+	-fabslineno.
+	* c-decl.c (c_decode_option): Handle -Wmissing-enum-case and
+	-Wno-missing-enum-case.
+	* stmt.c (check_for_full_enumeration_handling): Do nothing with
+	-Wno-missing-enum-case.
+	* invoke.texi (C++ Dialect Options): Document -fnew-returns-null.
+	(Warning Options): Document -fabslineno and -Wno-missing-enum-case.
+	* README.SN-PS2: Likewise.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* c-pragma.h (HANDLE_PRAGMA_WEAK, HANDLE_GENERIC_PRAGMAS): Define
 	for SN_PS2_BUILD.
 	(enum pragma_state): Add ps_message, ps_mathwarn, ps_warnings.

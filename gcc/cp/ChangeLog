@@ -1,5 +1,18 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* cp-tree.h (flag_new_returns_null): Declare for SN_PS2_BUILD.
+	* decl2.c (flag_new_returns_null): New variable.
+	(lang_f_options): Add -fnew-returns-null.
+	(lang_decode_option): Handle -W[no-]missing-enum-case.
+	* init.c (emit_base_init): With -fnew-returns-null, initialize the
+	vtable pointers only if `this' is not null.
+	* search.c (expand_indirect_vtbls_init): Likewise for those of the
+	virtual bases.
+	* lex.c (check_newline): Ignore a line number directive with
+	-fabslineno.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* decl.c (cp_finish_decl): For SN_PS2_BUILD, give a static
 	variable of an inline function or template instance its own
 	public name even with flag_weak.

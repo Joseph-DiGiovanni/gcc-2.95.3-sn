@@ -4934,6 +4934,13 @@ check_for_full_enumeration_handling (type)
   if (! warn_switch)
     return;
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): -Wno-missing-enum-case turns off both
+     warnings below.  */
+  if (! warn_missing_enum_case)
+    return;
+#endif
+
   size = all_cases_count (type, &sparseness);
   bytes_needed = (size + HOST_BITS_PER_CHAR) / HOST_BITS_PER_CHAR;
 

@@ -734,6 +734,13 @@ linenum:
   if (c == '\n')
     return c;
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): -fabslineno ignores the directive, so
+     that line numbers count the lines of the input itself.  */
+  if (flag_abslineno)
+    goto skipline;
+#endif
+
   /* Something follows the #; read a token.  */
 
   UNGETC (c);
