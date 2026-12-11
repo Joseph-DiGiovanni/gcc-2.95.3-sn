@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* decl.c (fixup_anonymous_aggr): Remove the synthesized methods
+	of the anonymous aggregate if SN_PS2_BUILD.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* pt.c (tsubst_expr): Do not substitute the cv-qualifier of an
 	ASM_STMT.
 	* semantics.c (permanent_obstack): Declare.

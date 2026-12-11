@@ -208,6 +208,8 @@ patches:
     not 8.
   - C++: `__asm__ volatile' compiles in a template, and an asm string
     made of several literals in a template is kept intact.
+  - C++: an anonymous union or struct has no implicit member functions
+    (seen in its stabs), as in GCC; SN's NGC sources keep them.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

@@ -7216,6 +7216,29 @@ fixup_anonymous_aggr (t)
   {
    tree probe;
    int once = 0;
+
+#ifdef SN_PS2_BUILD
+  tree *q;
+
+  /* SN's PS2 cc1plus.exe drops the synthesized methods of an anonymous
+     union or struct, as GCC does (fixup_anonymous_union below); its NGC
+     build keeps them.  */
+  TYPE_HAS_CONSTRUCTOR (t) = 0;
+  TYPE_HAS_DEFAULT_CONSTRUCTOR (t) = 0;
+  TYPE_HAS_INIT_REF (t) = 0;
+  TYPE_HAS_CONST_INIT_REF (t) = 0;
+  TYPE_HAS_ASSIGN_REF (t) = 0;
+  TYPE_HAS_CONST_ASSIGN_REF (t) = 0;
+
+  q = &TYPE_METHODS (t);
+  while (*q)
+    {
+      if (DECL_ARTIFICIAL (*q))
+	*q = TREE_CHAIN (*q);
+      else
+	q = &TREE_CHAIN (*q);
+    }
+#endif
   
    for (probe = TYPE_METHODS (t); probe; probe = TREE_CHAIN (probe))
      if (! DECL_ARTIFICIAL (probe))
