@@ -184,6 +184,8 @@ patches:
     that reload copies with qmfc2 rather than load from memory.
   - MOVE_MAX is 16 on the R5900: quadword-aligned block copies (struct
     assignment, memcpy of a known size) go by lq/sq pieces.
+  - Two insn patterns SN added at the end of mips.md, leasi and leadi,
+    load an address no other pattern takes with the assembler's la.
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

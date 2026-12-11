@@ -11283,3 +11283,30 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"branch")
    (set_attr "mode"	"none")
    (set_attr "length"	"2")])
+
+;; SN: load an address into a register.  SN's PS2 compiler (2.95.3 SN
+;; BUILD 1.14) has these two patterns after the mips16 peepholes, by the
+;; names in its insn_name table, with type arith in its get_attr_type
+;; and length 10 in its insn_default_length (v1.36 too), so that they
+;; never go in a delay slot; their bodies here are reconstructed from its
+;; output.  They catch addresses no other pattern takes, such as (plus
+;; (subreg (subreg (reg))) (const_int)) left by regmove when it widens a
+;; narrow load, and print them with the assembler's la macro.
+
+(define_insn "leasi"
+  [(set (match_operand:SI 0 "register_operand" "=d")
+	(match_operand:SI 1 "address_operand" "p"))]
+  "Pmode == SImode"
+  "la %0,%a1"
+  [(set_attr "type"	"arith")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"10")])
+
+(define_insn "leadi"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(match_operand:DI 1 "address_operand" "p"))]
+  "Pmode == DImode"
+  "la %0,%a1"
+  [(set_attr "type"	"arith")
+   (set_attr "mode"	"DI")
+   (set_attr "length"	"10")])

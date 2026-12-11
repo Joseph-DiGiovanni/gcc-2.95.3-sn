@@ -1,5 +1,10 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.md (leasi, leadi): New patterns.
+	* README.SN-PS2: Document them.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/mips.h (MOVE_MAX): 16 on the R5900.
 	(MAX_MOVE_MAX): 16.
 	* config/mips/mips.c (expand_block_move): Move 16-byte aligned
