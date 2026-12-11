@@ -545,7 +545,9 @@ init_parse (filename)
       filename = "stdin";
     }
   else
-    finput = fopen (filename, "r");
+    /* SN's 1.36 reads its input in binary: on Windows the carriage
+       returns of CRLF lines reach the lexer.  */
+    finput = fopen (filename, "rb");
   if (finput == 0)
     pfatal_with_name (filename);
 

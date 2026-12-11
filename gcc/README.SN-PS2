@@ -366,3 +366,7 @@ The following changes make the tree behave as SN's later PS2 compiler,
     (__VA_ARGS__).  #pragma once and redefining __WCHAR_TYPE__ no longer
     warn.  On a Japanese Windows host a backslash after a byte with the
     high bit set is doubled (never on other hosts).
+  - The input file is opened with "rb" and the assembler file with
+    "wb+" (1.14: "r" and "w+"): on Windows the lines of the
+    assembler file end in LF alone, and the carriage returns of CRLF
+    input reach the lexer.

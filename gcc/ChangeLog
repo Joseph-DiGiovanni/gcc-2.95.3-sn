@@ -1,5 +1,12 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* toplev.c (compile_file): Open the assembler file with "wb+", as
+	SN's 1.36.
+	* c-lex.c (init_parse): Open the input with "rb".
+	* README.SN-PS2: Say so.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* cccp.c: SN's CPP/cccp.c as of its version 21 (v2.12).
 	(deps_name): New variable.
 	(munge, kanji_preprocess): New functions.

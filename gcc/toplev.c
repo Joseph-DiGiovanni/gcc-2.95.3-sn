@@ -3468,7 +3468,9 @@ compile_file (name)
 	  if (!strcmp (asm_file_name, "-"))
 	    asm_out_file = stdout;
 	  else
-	    asm_out_file = fopen (asm_file_name, "w");
+	    /* SN's 1.36 writes the assembler file in binary ("wb+"): no
+	       CR before the newlines on Windows.  */
+	    asm_out_file = fopen (asm_file_name, "wb+");
 	  if (asm_out_file == 0)
 	    pfatal_with_name (asm_file_name);
 	}

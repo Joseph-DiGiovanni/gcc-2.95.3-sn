@@ -1,5 +1,9 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* lex.c (init_parse): Open the input with "rb", as SN's 1.36.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* decl.c (init_decl_processing): Declare __builtin_getunaligned and
 	__builtin_setunaligned.
 	(builtin_function): New function for SN_PS2_BUILD.
