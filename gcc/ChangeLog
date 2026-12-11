@@ -1,5 +1,11 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.c (sn_format_g): Print -0.0 as 0, and NaNs as
+	-1.#IND, 1.#QNAN or 1.#SNAN with their sign, as msvcrt does.
+	* README.SN-PS2: Say so.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* final.c (output_asm_insn): %A<digit> outputs 1 if that
 	alternative was chosen, else 0.
 	(final_scan_insn): Call check_asm_operands on an asm statement.

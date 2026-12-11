@@ -5757,8 +5757,10 @@ mips_output_double (stream, value)
 }
 
 /* Format VALUE with %.<PREC>g the way the msvcrt printf of the SN
-   host does: 1.#INF for infinities, 17 significant digits rounded
-   half up to PREC, and three exponent digits.  */
+   host does: 1.#INF for infinities, -1.#IND for the x86 default NaN
+   (sign and quiet bit set, no payload) and 1.#QNAN or 1.#SNAN with
+   their sign for other NaNs, 17 significant digits rounded half up to
+   PREC, and three exponent digits.  */
 
 static char *
 sn_format_g (buf, prec, value)
@@ -5771,7 +5773,16 @@ sn_format_g (buf, prec, value)
 
   if (value != value)
     {
-      strcpy (buf, "-1.#IND");
+      unsigned long long bits;
+      int neg;
+
+      memcpy (&bits, &value, sizeof bits);
+      neg = (bits >> 63) != 0;
+      if (neg && (bits & 0xfffffffffffffULL) == 0x8000000000000ULL)
+	strcpy (buf, "-1.#IND");
+      else
+	sprintf (buf, "%s1.#%cNAN", neg ? "-" : "",
+		 bits & 0x8000000000000ULL ? 'Q' : 'S');
       return buf;
     }
   if (value != 0 && value * 0.5 == value)
@@ -5783,6 +5794,8 @@ sn_format_g (buf, prec, value)
   p = buf;
   if (value < 0)
     *p++ = '-', value = -value;
+  else if (value == 0)
+    value = 0;		/* msvcrt prints -0.0 as 0.  */
 
   /* 17 significant digits, then round half up to PREC.  */
   sprintf (digits, "%.16e", value);

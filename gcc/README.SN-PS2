@@ -126,7 +126,9 @@ From the Lombyte patches
   - 16-byte aligned block moves use lq/sq.
   - `aligned' on a typedef of an array type makes a new type.
   - The comments after float constants are printed as msvcrt prints
-    them: 1.#INF, 17 significant digits, 3-digit exponents.
+    them: 1.#INF, 17 significant digits, 3-digit exponents (and, from
+    a commit of this tree, -0.0 as 0 and NaNs as -1.#IND, 1.#QNAN or
+    1.#SNAN).
   - The mips64r5900*-*-elf* target in gcc/configure.
 
 
