@@ -1,5 +1,21 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* dwarf2out.c (dw_fde_node): Add dw_fde_linkonce for SN_PS2_BUILD.
+	(output_frame_table): New function, from output_call_frame_info:
+	output one table of call frame information, numbered or not.
+	(output_call_frame_info): For SN_PS2_BUILD and exception handling,
+	output table 0 for the functions that are not link-once and a
+	table for each link-once function in .gnu.linkonce.d.
+	(dwarf2out_begin_prologue): Record whether the function is
+	link-once.
+	* tree.c (file_function_name): New function, from
+	get_file_function_name_long, with a prefix for the name.
+	(get_file_function_name_numbered): New function for SN_PS2_BUILD.
+	* tree.h (get_file_function_name_numbered): Declare.
+	* README.SN-PS2: Document the call frame tables.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* tree.c (get_file_function_name_long): For SN_PS2_BUILD, always
 	name the function after the input file, as SN's v1.36.
 	* README.SN-PS2: Document it.

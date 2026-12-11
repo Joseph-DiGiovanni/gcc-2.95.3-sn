@@ -5069,9 +5069,40 @@ append_random_chars (template)
    TYPE is some string to identify the purpose of this function to the
    linker or collect2.  */
 
+static tree file_function_name PROTO ((const char *, const char *));
+
 tree
 get_file_function_name_long (type)
      const char *type;
+{
+  return file_function_name (type, "");
+}
+
+#ifdef SN_PS2_BUILD
+/* SN (PS2, v1.36): the name of the Nth file-level object of kind KIND;
+   N comes first in the part after the kind.  */
+
+tree
+get_file_function_name_numbered (kind, n)
+     int kind;
+     int n;
+{
+  char type[2], number[12];
+
+  type[0] = kind;
+  type[1] = 0;
+  sprintf (number, "%d", n);
+  return file_function_name (type, number);
+}
+#endif
+
+/* The work of get_file_function_name_long; PREFIX goes before the name
+   made up from the file's name.  */
+
+static tree
+file_function_name (type, prefix)
+     const char *type;
+     const char *prefix;
 {
   char *buf;
   register char *p;
@@ -5095,9 +5126,10 @@ get_file_function_name_long (type)
       if (! file)
 	file = input_filename;
 
-      p = (char *) alloca (7 + strlen (name) + strlen (file));
+      p = (char *) alloca (7 + strlen (prefix) + strlen (name)
+			   + strlen (file));
 
-      sprintf (p, "%s%s", name, file);
+      sprintf (p, "%s%s%s", prefix, name, file);
       append_random_chars (p);
     }
 

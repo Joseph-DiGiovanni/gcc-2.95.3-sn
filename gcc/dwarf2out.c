@@ -137,6 +137,10 @@ typedef struct dw_fde_struct
   char *dw_fde_current_label;
   char *dw_fde_end;
   dw_cfi_ref dw_fde_cfi;
+#ifdef SN_PS2_BUILD
+  /* The function's name if it is link-once, else NULL.  */
+  char *dw_fde_linkonce;
+#endif
 }
 dw_fde_node;
 
@@ -224,6 +228,7 @@ static void reg_save			PROTO((char *, unsigned, unsigned,
 					       long));
 static void initial_return_save		PROTO((rtx));
 static void output_cfi			PROTO((dw_cfi_ref, dw_fde_ref));
+static void output_frame_table		PROTO((int, int, dw_fde_ref));
 static void output_call_frame_info	PROTO((int));
 static unsigned reg_number		PROTO((rtx));
 static void dwarf2out_stack_adjust	PROTO((rtx));
@@ -1719,24 +1724,35 @@ output_cfi (cfi, fde)
 #undef EH_FRAME_SECTION
 #endif
 
-/* Output the call frame information used to used to record information
-   that relates to calculating the frame pointer, and records the
-   location of saved registers.  */
+/* Output a table of call frame information: a CIE and its FDEs.  TABLE
+   is -1 for the one table of the unit, with all the FDEs.  SN's PS2
+   compiler (v1.36) outputs numbered tables for exception handling
+   instead (output_call_frame_info): TABLE 0 in the data section with
+   the FDEs of the functions that are not link-once, and one table for
+   each link-once function, ONLY, in a link-once section of its own.  */
 
 static void
-output_call_frame_info (for_eh)
+output_frame_table (for_eh, table, only)
      int for_eh;
+     int table;
+     dw_fde_ref only;
 {
   register unsigned long i;
   register dw_fde_ref fde;
   register dw_cfi_ref cfi;
   char l1[20], l2[20];
+  char frame_begin[30];
 #ifdef ASM_OUTPUT_DEFINE_LABEL_DIFFERENCE_SYMBOL
   char ld[20];
 #endif
 
   /* Do we want to include a pointer to the exception table?  */
   int eh_ptr = for_eh && exception_table_p ();
+
+  if (table < 0)
+    strcpy (frame_begin, "__FRAME_BEGIN__");
+  else
+    sprintf (frame_begin, "__FRAME_BEGIN__%d", table);
 
   fputc ('\n', asm_out_file);
 
@@ -1749,23 +1765,53 @@ output_call_frame_info (for_eh)
 #ifdef EH_FRAME_SECTION
       EH_FRAME_SECTION ();
 #else
-      tree label = get_file_function_name ('F');
+      tree label;
 
-      force_data_section ();
+#ifdef SN_PS2_BUILD
+      if (table >= 0)
+	label = get_file_function_name_numbered ('F', table);
+      else
+#endif
+	label = get_file_function_name ('F');
+
+#ifdef SN_PS2_BUILD
+      if (only)
+	{
+	  /* SN prints the section of a link-once table as read-only
+	     data, as for a constant variable.  */
+	  static tree table_decl;
+	  char *name = (char *) alloca (strlen (only->dw_fde_linkonce) + 17);
+
+	  if (table_decl == NULL_TREE)
+	    {
+	      table_decl = build_decl (VAR_DECL, NULL_TREE,
+				       integer_type_node);
+	      TREE_READONLY (table_decl) = 1;
+	      DECL_INITIAL (table_decl) = integer_zero_node;
+	    }
+	  sprintf (name, ".gnu.linkonce.d.%s", only->dw_fde_linkonce);
+	  named_section (table_decl, name, 0);
+	}
+      else
+#endif
+	force_data_section ();
       ASM_OUTPUT_ALIGN (asm_out_file, floor_log2 (PTR_SIZE));
       ASM_GLOBALIZE_LABEL (asm_out_file, IDENTIFIER_POINTER (label));
       ASM_OUTPUT_LABEL (asm_out_file, IDENTIFIER_POINTER (label));
 #endif
-      assemble_label ("__FRAME_BEGIN__");
+      assemble_label (frame_begin);
     }
   else
     ASM_OUTPUT_SECTION (asm_out_file, FRAME_SECTION);
 
   /* Output the CIE. */
-  ASM_GENERATE_INTERNAL_LABEL (l1, CIE_AFTER_SIZE_LABEL, for_eh);
-  ASM_GENERATE_INTERNAL_LABEL (l2, CIE_END_LABEL, for_eh);
+  ASM_GENERATE_INTERNAL_LABEL (l1, CIE_AFTER_SIZE_LABEL,
+			       table < 0 ? for_eh : table);
+  ASM_GENERATE_INTERNAL_LABEL (l2, CIE_END_LABEL,
+			       table < 0 ? for_eh : table);
 #ifdef ASM_OUTPUT_DEFINE_LABEL_DIFFERENCE_SYMBOL
-  ASM_GENERATE_INTERNAL_LABEL (ld, CIE_LENGTH_LABEL, for_eh);
+  ASM_GENERATE_INTERNAL_LABEL (ld, CIE_LENGTH_LABEL,
+			       table < 0 ? for_eh : table);
   if (for_eh)
     ASM_OUTPUT_DWARF_OFFSET4 (asm_out_file, ld);
   else
@@ -1869,6 +1915,10 @@ output_call_frame_info (for_eh)
   for (i = 0; i < fde_table_in_use; ++i)
     {
       fde = &fde_table[i];
+#ifdef SN_PS2_BUILD
+      if (table >= 0 && (only ? fde != only : fde->dw_fde_linkonce != 0))
+	continue;
+#endif
 
       ASM_GENERATE_INTERNAL_LABEL (l1, FDE_AFTER_SIZE_LABEL, for_eh + i*2);
       ASM_GENERATE_INTERNAL_LABEL (l2, FDE_END_LABEL, for_eh + i*2);
@@ -1898,7 +1948,7 @@ output_call_frame_info (for_eh)
 	 If the for_eh case is changed, then the struct in frame.c has
 	 to be adjusted appropriately.  */
       if (for_eh)
-	ASM_OUTPUT_DWARF_DELTA4 (asm_out_file, l1, "__FRAME_BEGIN__");
+	ASM_OUTPUT_DWARF_DELTA4 (asm_out_file, l1, frame_begin);
       else
 	ASM_OUTPUT_DWARF_OFFSET (asm_out_file, stripattributes (FRAME_SECTION));
       if (flag_debug_asm)
@@ -1952,6 +2002,32 @@ output_call_frame_info (for_eh)
     app_disable ();
 }
 
+/* Output the call frame information used to used to record information
+   that relates to calculating the frame pointer, and records the
+   location of saved registers.  */
+
+static void
+output_call_frame_info (for_eh)
+     int for_eh;
+{
+#ifdef SN_PS2_BUILD
+  if (for_eh)
+    {
+      unsigned long i;
+      int table = 0;
+
+      /* So that the linker keeps the call frame information of the copy
+	 of a link-once function it keeps, and only that.  */
+      output_frame_table (for_eh, table++, NULL);
+      for (i = 0; i < fde_table_in_use; i++)
+	if (fde_table[i].dw_fde_linkonce)
+	  output_frame_table (for_eh, table++, &fde_table[i]);
+      return;
+    }
+#endif
+  output_frame_table (for_eh, -1, NULL);
+}
+
 /* Output a marker (i.e. a label) for the beginning of a function, before
    the prologue.  */
 
@@ -1986,6 +2062,16 @@ dwarf2out_begin_prologue ()
   fde->dw_fde_current_label = NULL;
   fde->dw_fde_end = NULL;
   fde->dw_fde_cfi = NULL;
+#ifdef SN_PS2_BUILD
+  fde->dw_fde_linkonce = NULL;
+  if (DECL_SECTION_NAME (current_function_decl) != NULL_TREE
+      && ! strncmp (TREE_STRING_POINTER (DECL_SECTION_NAME
+					 (current_function_decl)),
+		    ".gnu.linkonce.t.", 16))
+    fde->dw_fde_linkonce
+      = xstrdup (TREE_STRING_POINTER (DECL_SECTION_NAME
+				      (current_function_decl)) + 16);
+#endif
 
   args_size = old_args_size = 0;
 }

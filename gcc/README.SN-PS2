@@ -309,3 +309,8 @@ The following changes make the tree behave as SN's later PS2 compiler,
     _GLOBAL_$I$ and _GLOBAL_$D$) are always named after the input file
     with six random characters, never after the unit's first global
     object.
+  - C++ exception handling: the call frame information is output in
+    numbered tables (__FRAME_BEGIN__0, _GLOBAL_$F$0<file>...): table 0
+    in .data for the functions that are not link-once, and one table
+    for each link-once function in a .gnu.linkonce.d section of its
+    own, so that the linker keeps the table of the copy it keeps.
