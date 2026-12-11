@@ -317,6 +317,11 @@ extern tree signed_PS_type_node ;
 extern tree build_enumerator                    PROTO((tree, tree));
 /* Declare a predefined function.  Return the declaration.  */
 extern tree builtin_function                    PROTO((const char *, tree, enum built_in_function function_, const char *));
+#ifdef SN_PS2_BUILD
+/* The end of a prototype's argument list (as in cp/cp-tree.h), for the
+   back end's builtins.  */
+extern tree void_list_node;
+#endif
 /* Add qualifiers to a type, in the fashion for C.  */
 extern tree c_build_qualified_type              PROTO((tree, int));
 #define c_build_type_variant(TYPE, CONST_P, VOLATILE_P)		  \

@@ -140,3 +140,11 @@ while (0)
    makes it weak in its usual section.  */
 #define MAKE_DECL_ONE_ONLY(DECL) (DECL_WEAK (DECL) = 1)
 #define UNIQUE_SECTION_P(DECL) (DECL_ONE_ONLY (DECL))
+
+/* The builtins of v1.36 for the R5900 multimedia instructions and
+   pipeline 1 (mips.c).  */
+#define MD_INIT_BUILTINS mips_init_builtins ()
+#define MD_EXPAND_BUILTIN(EXP, TARGET, SUBTARGET, MODE, IGNORE)	\
+  mips_expand_builtin (EXP, TARGET, SUBTARGET, MODE, IGNORE)
+extern void mips_init_builtins ();
+extern struct rtx_def *mips_expand_builtin ();

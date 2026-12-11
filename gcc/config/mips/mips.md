@@ -63,17 +63,21 @@
 ;; vu0xfer	GPR to or from VU0 register (qmtc2, qmfc2)
 ;; vu0load	VU0 register load (lqc2)
 ;; vu0store	VU0 register store (sqc2)
+;; mmi		R5900 multimedia instruction (SN's builtins)
 ;;
 ;; SN's PS2 compiler has these four VU0 types after nop, with the vu0 and
 ;; vu0_alu function units below (taken from SN's cc1plus.exe v1.14: its
-;; get_attr_type and function_units table); the names are ours.
+;; get_attr_type and function_units table); the names are ours.  Its
+;; v1.36 has one more type at the end, for the insns of its MMI builtins
+;; (at the end of this file); no function unit uses it.
 
 (define_attr "type"
-  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,multi,nop,vu0move,vu0xfer,vu0load,vu0store" ; CYGNUS LOCAL vr5400/raeburn
+  "unknown,branch,jump,call,load,store,move,xfer,hilo,arith,darith,imul,idiv,icmp,fadd,fmul,fmadd,fdiv,fabs,fneg,fcmp,fcvt,fsqrt,frsqrt,multi,nop,vu0move,vu0xfer,vu0load,vu0store,mmi" ; CYGNUS LOCAL vr5400/raeburn
   (const_string "unknown"))
 
-;; Main data type used by the insn
-(define_attr "mode" "unknown,none,QI,HI,SI,DI,SF,DF,FPSW" (const_string "unknown"))
+;; Main data type used by the insn.  TI (SN's v1.36, for the MMI builtins)
+;; comes after DI in SN's get_attr_mode.
+(define_attr "mode" "unknown,none,QI,HI,SI,DI,TI,SF,DF,FPSW" (const_string "unknown"))
 
 ;; # instructions (4 bytes each)
 (define_attr "length" "" (const_int 1))
@@ -11320,3 +11324,933 @@ move\\t%0,%z4\\n\\
   [(set_attr "type"	"arith")
    (set_attr "mode"	"DI")
    (set_attr "length"	"10")])
+
+;; SN: the builtins of SN's PS2 compiler (2.95.3 SN BUILD 1.36) for the
+;; R5900 multimedia instructions, the second multiply/divide pipeline and
+;; unaligned word access (mips_expand_builtin in mips.c and expand_builtin
+;; in expr.c generate them).  The names, operands, unspec numbers and
+;; attributes are those of SN's insn tables: each MMI insn has type mmi,
+;; which no function unit uses, and mode TI.
+
+(define_insn "b_pabshti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 40))]
+  ""
+  "pabsh\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pabswti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 41))]
+  ""
+  "pabsw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 42))]
+  ""
+  "paddb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 43))]
+  ""
+  "paddh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddsbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 44))]
+  ""
+  "paddsb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddshti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 45))]
+  ""
+  "paddsh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddswti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 46))]
+  ""
+  "paddsw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddubti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 47))]
+  ""
+  "paddub\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_padduhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 48))]
+  ""
+  "padduh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_padduwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 49))]
+  ""
+  "padduw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_paddwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 50))]
+  ""
+  "paddw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_padsbhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 51))]
+  ""
+  "padsbh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pandti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 52))]
+  ""
+  "pand\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pceqbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 53))]
+  ""
+  "pceqb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pceqhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 54))]
+  ""
+  "pceqh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pceqwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 55))]
+  ""
+  "pceqw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcgtbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 56))]
+  ""
+  "pcgtb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcgthti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 57))]
+  ""
+  "pcgth\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcgtwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 58))]
+  ""
+  "pcgtw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcpyhti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 59))]
+  ""
+  "pcpyh\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcpyldti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 60))]
+  ""
+  "pcpyld\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pcpyudti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 61))]
+  ""
+  "pcpyud\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pdivbwti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 62))]
+  ""
+  "pdivbw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pdivuwti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 63))]
+  ""
+  "pdivuw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pdivwti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 64))]
+  ""
+  "pdivw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pexchti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 65))]
+  ""
+  "pexch\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pexcwti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 66))]
+  ""
+  "pexcw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pexehti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 67))]
+  ""
+  "pexeh\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pexewti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 68))]
+  ""
+  "pexew\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pext5ti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 69))]
+  ""
+  "pext5\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextlbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 70))]
+  ""
+  "pextlb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextlhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 71))]
+  ""
+  "pextlh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextlwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 72))]
+  ""
+  "pextlw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextubti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 73))]
+  ""
+  "pextub\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextuhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 74))]
+  ""
+  "pextuh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pextuwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 75))]
+  ""
+  "pextuw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_phmadhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 76))]
+  ""
+  "phmadh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_phmsbhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 77))]
+  ""
+  "phmsbh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pintehti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 78))]
+  ""
+  "pinteh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pinthti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 79))]
+  ""
+  "pinth\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_plzcwti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 80))]
+  ""
+  "plzcw\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmaddhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 81))]
+  ""
+  "pmaddh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmadduwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 82))]
+  ""
+  "pmadduw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmaddwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 83))]
+  ""
+  "pmaddw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmaxhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 84))]
+  ""
+  "pmaxh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmaxwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 85))]
+  ""
+  "pmaxw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhiti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 86))
+   (use (reg:TI 64))]
+  ""
+  "pmfhi\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhl_lhti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 87))
+   (use (reg:TI 66))]
+  ""
+  "pmfhl.lh\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhl_lwti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 88))
+   (use (reg:TI 66))]
+  ""
+  "pmfhl.lw\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhl_shti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 89))
+   (use (reg:TI 66))]
+  ""
+  "pmfhl.sh\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhl_slwti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 90))
+   (use (reg:TI 66))]
+  ""
+  "pmfhl.slw\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfhl_uwti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 91))
+   (use (reg:TI 66))]
+  ""
+  "pmfhl.uw\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmfloti1"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(const_int 0)] 92))
+   (use (reg:TI 65))]
+  ""
+  "pmflo\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pminhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 93))]
+  ""
+  "pminh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pminwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 94))]
+  ""
+  "pminw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmsubhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 95))]
+  ""
+  "pmsubh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmsubwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 96))]
+  ""
+  "pmsubw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmthiti2"
+  [(unspec:TI [(match_operand:TI 0 "register_operand" "d")] 98)
+   (clobber (reg:TI 64))]
+  ""
+  "pmthi\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmthl_lwti2"
+  [(unspec:TI [(match_operand:TI 0 "register_operand" "d")] 99)
+   (clobber (reg:TI 66))]
+  ""
+  "pmthl.lw\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmtloti2"
+  [(unspec:TI [(match_operand:TI 0 "register_operand" "d")] 100)
+   (clobber (reg:TI 65))]
+  ""
+  "pmtlo\\t%0"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmulthti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 101))]
+  ""
+  "pmulth\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmultuwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 102))]
+  ""
+  "pmultuw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pmultwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 103))]
+  ""
+  "pmultw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pnorti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 104))]
+  ""
+  "pnor\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_porti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 105))]
+  ""
+  "por\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_ppac5ti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 106))]
+  ""
+  "ppac5\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_ppacbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 107))]
+  ""
+  "ppacb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_ppachti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 108))]
+  ""
+  "ppach\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_ppacwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 109))]
+  ""
+  "ppacw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_prevhti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 110))]
+  ""
+  "prevh\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_prot3wti2"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")] 111))]
+  ""
+  "prot3w\\t%0,%1"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psllhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 112))]
+  ""
+  "psllh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psllvwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 113))]
+  ""
+  "psllvw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psllwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 114))]
+  ""
+  "psllw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psrahti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 115))]
+  ""
+  "psrah\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psravwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 116))]
+  ""
+  "psravw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psrawti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 117))]
+  ""
+  "psraw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psrlhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 118))]
+  ""
+  "psrlh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psrlvwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 119))]
+  ""
+  "psrlvw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psrlwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 120))]
+  ""
+  "psrlw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 121))]
+  ""
+  "psubb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 122))]
+  ""
+  "psubh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubsbti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 123))]
+  ""
+  "psubsb\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubshti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 124))]
+  ""
+  "psubsh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubswti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 125))]
+  ""
+  "psubsw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psububti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 126))]
+  ""
+  "psubub\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubuhti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 127))]
+  ""
+  "psubuh\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubuwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 128))]
+  ""
+  "psubuw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_psubwti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 129))]
+  ""
+  "psubw\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_pxorti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 130))]
+  ""
+  "pxor\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_qfsrvti3"
+  [(set (match_operand:TI 0 "register_operand" "=d")
+	(unspec:TI [(match_operand:TI 1 "register_operand" "d")
+		    (match_operand:TI 2 "register_operand" "d")] 131))]
+  ""
+  "qfsrv\\t%0,%1,%2"
+  [(set_attr "type"	"mmi")
+   (set_attr "mode"	"TI")])
+
+(define_insn "b_div1si2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 132))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "div1\\t%1,%2"
+  [(set_attr "type"	"idiv")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_divu1si2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 133))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "divu1\\t%1,%2"
+  [(set_attr "type"	"idiv")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_maddsi2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 134))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "madd\\t%1,%2"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_madd1si2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 135))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "madd1\\t%1,%2"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_maddusi2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 136))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "maddu\\t%1,%2"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_maddu1si2"
+  [(set (match_operand:SI 0 "register_operand" "=l")
+	(unspec:SI [(match_operand:SI 1 "register_operand" "d")
+		    (match_operand:SI 2 "register_operand" "d")] 137))
+   (clobber (match_scratch:SI 3 "=h"))
+   (clobber (match_scratch:SI 4 "=a"))]
+  ""
+  "maddu1\\t%1,%2"
+  [(set_attr "type"	"imul")
+   (set_attr "mode"	"SI")])
+
+(define_insn "b_mfhidi2"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(unspec:DI [(const_int 0)] 138))
+   (use (reg:DI 64))]
+  ""
+  "mfhi\\t%0"
+  [(set_attr "type"	"move")
+   (set_attr "mode"	"DI")])
+
+(define_insn "b_mfhi1di2"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(unspec:DI [(const_int 0)] 139))
+   (use (reg:DI 76))]
+  ""
+  "mfhi1\\t%0"
+  [(set_attr "type"	"move")
+   (set_attr "mode"	"DI")])
+
+(define_insn "b_mflodi2"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(unspec:DI [(const_int 0)] 140))
+   (use (reg:DI 66))]
+  ""
+  "mflo\\t%0"
+  [(set_attr "type"	"move")
+   (set_attr "mode"	"DI")])
+
+(define_insn "b_mflo1di2"
+  [(set (match_operand:DI 0 "register_operand" "=d")
+	(unspec:DI [(const_int 0)] 141))
+   (use (reg:DI 77))]
+  ""
+  "mflo1\\t%0"
+  [(set_attr "type"	"move")
+   (set_attr "mode"	"DI")])
+
+(define_insn "setunaligned"
+  [(set (match_operand:SI 0 "register_operand" "=&d")
+	(unspec_volatile:SI [(match_operand:SI 1 "nonimmediate_operand" "d")
+			     (match_operand:SI 2 "register_operand" "d")] 143))]
+  ""
+  "usw\\t%2,%a1"
+  [(set_attr "type"	"store")
+   (set_attr "mode"	"SI")
+   (set_attr "length"	"2")])
+
+(define_insn "getunaligned"
+  [(set (match_operand:SI 0 "register_operand" "=&d")
+	(unspec_volatile:SI [(match_operand:SI 1 "nonimmediate_operand" "d")]
+			    143))
+   (clobber (match_scratch:SI 2 "=d"))]
+  ""
+  "lwl\\t%2,3(%1)\\n\\tlwr\\t%2,0(%1)\\n\\tmove\\t%0,%2"
+  [(set_attr "mode"	"SI")
+   (set_attr "length"	"3")])

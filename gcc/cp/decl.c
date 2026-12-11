@@ -6870,8 +6870,22 @@ init_decl_processing ()
   builtin_function ("__builtin_cosl", ldouble_ftype_ldouble, 
 		    BUILT_IN_COS, "cosl");
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): read and write an int at any alignment.  */
+  builtin_function ("__builtin_getunaligned",
+		    build_function_type (integer_type_node,
+					 tree_cons (NULL_TREE, ptr_type_node,
+						    endlink)),
+		    BUILT_IN_GETUNALIGNED, NULL_PTR);
+  builtin_function ("__builtin_setunaligned",
+		    build_function_type (void_type_node,
+					 tree_cons (NULL_TREE, ptr_type_node,
+						    tree_cons (NULL_TREE,
+							       integer_type_node,
+							       endlink))),
+		    BUILT_IN_SETUNALIGNED, NULL_PTR);
+#else
   // SN-Phil: NGC builtins
-#ifndef SN_PS2_BUILD
   builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
 #endif
 
@@ -7199,6 +7213,25 @@ define_function (name, type, function_code, pfn, library_name)
     }
   return decl;
 }
+
+#ifdef SN_PS2_BUILD
+/* The back end declares its builtins (MD_INIT_BUILTINS, from c-common.c,
+   which cc1 and cc1plus share) with builtin_function, a function in the
+   C front end and a macro here.  */
+
+#undef builtin_function
+
+tree
+builtin_function (name, type, function_code, library_name)
+     const char *name;
+     tree type;
+     enum built_in_function function_code;
+     const char *library_name;
+{
+  return define_function (name, type, function_code,
+			  (void (*) PROTO((tree))) pushdecl, library_name);
+}
+#endif
 
 /* When we call finish_struct for an anonymous union, we create
    default copy constructors and such.  But, an anonymous union

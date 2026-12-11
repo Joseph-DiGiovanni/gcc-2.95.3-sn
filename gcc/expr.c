@@ -9846,6 +9846,36 @@ expand_builtin (exp, target, subtarget, mode, ignore)
     case BUILT_IN_SYNC:
         emit_insn(gen_sync()) ;
       return const0_rtx;
+#else
+    /* SN's PS2 compiler (v1.36): an int read or written at any alignment
+       (the getunaligned and setunaligned insns, lwl/lwr and usw).  The
+       pointer to store through is expanded twice, its side effects too,
+       as in SN's compiler.  */
+    case BUILT_IN_GETUNALIGNED:
+      {
+	rtx result = gen_reg_rtx (SImode);
+	rtx addr = expand_expr (TREE_VALUE (arglist), NULL_RTX, ptr_mode,
+				EXPAND_NORMAL);
+
+	addr = memory_address (BLKmode, addr);
+	emit_insn (gen_getunaligned (result, addr));
+	return result;
+      }
+
+    case BUILT_IN_SETUNALIGNED:
+      {
+	tree ptr = TREE_VALUE (arglist);
+	rtx scratch = gen_reg_rtx (SImode);
+	rtx value = expand_expr (TREE_VALUE (TREE_CHAIN (arglist)), NULL_RTX,
+				 VOIDmode, EXPAND_NORMAL);
+	rtx addr;
+
+	expand_expr (ptr, NULL_RTX, VOIDmode, EXPAND_NORMAL);
+	addr = expand_expr (ptr, NULL_RTX, ptr_mode, EXPAND_NORMAL);
+	addr = memory_address (BLKmode, addr);
+	emit_insn (gen_setunaligned (scratch, addr, value));
+	return NULL_RTX;
+      }
 #endif
 //
     case BUILT_IN_TRAP:

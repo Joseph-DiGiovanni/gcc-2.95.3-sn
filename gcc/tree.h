@@ -165,8 +165,15 @@ enum built_in_function
   BUILT_IN_DELETE,
   BUILT_IN_VEC_DELETE,
   
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): unaligned word load and store.  The
+     back end's builtins (MD_INIT_BUILTINS) follow END_BUILTINS.  */
+  BUILT_IN_GETUNALIGNED,
+  BUILT_IN_SETUNALIGNED,
+#else
   // SN-Phil: NGC specific
   BUILT_IN_SYNC,      // sync instruction
+#endif
 
   /* Upper bound on non-language-specific builtins. */
   END_BUILTINS

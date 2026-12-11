@@ -1,5 +1,31 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/mips/mips.md (type): Add mmi.
+	(mode): Add TI.
+	(b_pabshti2 ... b_qfsrvti3, b_div1si2 ... b_maddu1si2)
+	(b_mfhidi2, b_mfhi1di2, b_mflodi2, b_mflo1di2, setunaligned)
+	(getunaligned): New insns.
+	* config/mips/mips.c: Include c-tree.h.
+	(mips_init_builtins, mips_expand_builtin): New functions.
+	(mips_expand_builtin_1): New static function.
+	(mips_builtins_ti_void, mips_builtins_ti_ti, mips_builtins_ti_ti_ti)
+	(mips_builtins_si_si_si, mips_builtins_di_void)
+	(mips_builtin_groups): New tables.
+	* config/mips/sn-ee.h (MD_INIT_BUILTINS, MD_EXPAND_BUILTIN): Define.
+	* tree.h (enum built_in_function): Add BUILT_IN_GETUNALIGNED and
+	BUILT_IN_SETUNALIGNED for SN_PS2_BUILD.
+	* c-decl.c (void_ftype_ptr_int, int_ftype_ptr, void_list_node):
+	New variables.
+	(init_decl_processing): Set them; declare __builtin_getunaligned
+	and __builtin_setunaligned.
+	* c-tree.h (void_list_node): Declare.
+	* expr.c (expand_builtin): Expand BUILT_IN_GETUNALIGNED and
+	BUILT_IN_SETUNALIGNED.
+	* extend.texi (PS2 Builtins): New node.
+	* README.SN-PS2: Describe the builtins.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* flags.h (flag_abslineno, warn_missing_enum_case): Declare for
 	SN_PS2_BUILD.
 	* toplev.c (flag_abslineno, warn_missing_enum_case): New variables

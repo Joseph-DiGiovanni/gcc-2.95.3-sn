@@ -65,6 +65,8 @@ C++ Language}, for extensions that apply @emph{only} to C++.
 			 function.
 * Return Address::      Getting the return or frame address of a function.
 * Other Builtins::      Other built-in functions.
+* PS2 Builtins::        Built-in functions of SN Systems' PlayStation 2
+                         compiler.
 * Deprecated Features:: Things might disappear from g++.
 @end menu
 @end ifset
@@ -3153,6 +3155,98 @@ never return 1 when you call the inline function with a string constant
 or constructor expression (@pxref{Constructors}) and will not return 1
 when you pass a constant numeric value to the inline function unless you
 specify the @samp{-O} option.
+
+@node PS2 Builtins
+@section Built-in functions of the PlayStation 2 compiler
+@cindex PlayStation 2 built-in functions
+@cindex MMI built-in functions
+@cindex unaligned access built-in functions
+
+SN Systems' PlayStation 2 compiler (2.95.3 SN BUILD 1.36,
+@file{README.SN-PS2}) has these built-in functions; its SN BUILD 1.14
+has none of them.
+
+@findex __builtin_getunaligned
+@findex __builtin_setunaligned
+@smallexample
+int __builtin_getunaligned (void *@var{ptr});
+void __builtin_setunaligned (void *@var{ptr}, int @var{value});
+@end smallexample
+
+@noindent
+read and write the @code{int} at @var{ptr} whatever its alignment, with
+@code{lwl} and @code{lwr} (and a @code{move}), and with the assembler's
+@code{usw} macro.  @code{__builtin_setunaligned} evaluates @var{ptr}
+twice.  As in SN's compiler, a few uses stop the compiler: a constant
+@var{value} (an unrecognizable insn), and at @samp{-O0} a constant
+address such as @code{&array[1]} (an unrecognizable insn) and a
+@var{ptr} of @code{__builtin_setunaligned} that is just a variable (an
+internal compiler error).
+
+The other built-in functions emit one instruction of the R5900 each.
+@code{__int128_t} is the 128-bit integer type (@code{long long} on this
+target), @code{__int32_t} and @code{__int64_t} stand here for the
+32-bit and 64-bit integer types of modes @code{SImode} and
+@code{DImode}, which have no name in C.
+
+@smallexample
+__int128_t __builtin_@var{insn} (void);
+@end smallexample
+
+@noindent
+for @var{insn} one of @code{pmfhi}, @code{pmfhl_lh}, @code{pmfhl_lw},
+@code{pmfhl_sh}, @code{pmfhl_slw}, @code{pmfhl_uw} and @code{pmflo}
+(the instruction is @code{pmfhl.lh} and so on);
+
+@smallexample
+__int128_t __builtin_@var{insn} (__int128_t);
+@end smallexample
+
+@noindent
+for @var{insn} one of @code{pabsh}, @code{pabsw}, @code{pcpyh},
+@code{pdivbw}, @code{pdivuw}, @code{pdivw}, @code{pexch}, @code{pexcw},
+@code{pexeh}, @code{pexew}, @code{plzcw}, @code{ppac5}, @code{prevh},
+@code{prot3w}, and @code{pmthi}, @code{pmthl_lw} and @code{pmtlo}, which
+return no value (the value of the call is undefined);
+
+@smallexample
+__int128_t __builtin_@var{insn} (__int128_t, __int128_t);
+@end smallexample
+
+@noindent
+for @var{insn} one of @code{paddb}, @code{paddh}, @code{paddsb},
+@code{paddsh}, @code{paddsw}, @code{paddub}, @code{padduh},
+@code{padduw}, @code{paddw}, @code{padsbh}, @code{pand}, @code{pceqb},
+@code{pceqh}, @code{pceqw}, @code{pcgtb}, @code{pcgth}, @code{pcgtw},
+@code{pcpyld}, @code{pcpyud}, @code{pextlb}, @code{pextlh},
+@code{pextlw}, @code{pextub}, @code{pextuh}, @code{pextuw},
+@code{phmadh}, @code{phmsbh}, @code{pinteh}, @code{pinth},
+@code{pmaddh}, @code{pmadduw}, @code{pmaddw}, @code{pmaxh},
+@code{pmaxw}, @code{pminh}, @code{pminw}, @code{pmsubh}, @code{pmsubw},
+@code{pmulth}, @code{pmultuw}, @code{pmultw}, @code{pnor}, @code{por},
+@code{ppacb}, @code{ppach}, @code{ppacw}, @code{psllh}, @code{psllvw},
+@code{psllw}, @code{psrah}, @code{psravw}, @code{psraw}, @code{psrlh},
+@code{psrlvw}, @code{psrlw}, @code{psubb}, @code{psubh}, @code{psubsb},
+@code{psubsh}, @code{psubsw}, @code{psubub}, @code{psubuh},
+@code{psubuw}, @code{psubw}, @code{pxor} and @code{qfsrv};
+
+@smallexample
+__int32_t __builtin_@var{insn} (__int32_t, __int32_t);
+__int64_t __builtin_mfhi (void);
+@end smallexample
+
+@noindent
+for @var{insn} one of @code{div1}, @code{divu1}, @code{madd},
+@code{madd1}, @code{maddu} and @code{maddu1}.
+
+Every operand is copied to a register first.  The shift amount of
+@code{psllh}, @code{psllw}, @code{psrah}, @code{psraw}, @code{psrlh} and
+@code{psrlw} is an operand like the others: the instruction names the
+register that holds it where the assembler expects a constant.  As in
+SN's compiler, @code{__builtin_div1} and the other five two-operand
+built-in functions copy their operands to 64-bit registers and abort
+the compilation unless both operands are constants, and then unless
+the call's value is unused and the optimizer deletes it.
 
 @node Deprecated Features
 @section Deprecated Features

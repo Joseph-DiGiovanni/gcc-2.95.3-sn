@@ -295,6 +295,15 @@ tree ldouble_ftype_ldouble;
 /* Function type `void (void *, void *, int)' and similar ones */
 
 tree void_ftype_ptr_ptr_int, int_ftype_ptr_ptr_int, void_ftype_ptr_int_int;
+#ifdef SN_PS2_BUILD
+/* `void (void *, int)' and `int (void *)': SN's PS2 compiler (v1.36),
+   __builtin_setunaligned and __builtin_getunaligned.  */
+tree void_ftype_ptr_int, int_ftype_ptr;
+
+/* The end of a prototype's argument list, for the back end's builtins
+   (MD_INIT_BUILTINS); cp/decl.c has its own.  */
+tree void_list_node;
+#endif
 
 /* Function type `char *(char *, char *)' and similar ones */
 tree string_ftype_ptr_ptr, int_ftype_string_string;
@@ -3535,6 +3544,18 @@ init_decl_processing ()
 							    integer_type_node,
 							    endlink))));
 
+#ifdef SN_PS2_BUILD
+  void_ftype_ptr_int
+    = build_function_type (void_type_node,
+			   tree_cons (NULL_TREE, ptr_type_node,
+				      tree_cons (NULL_TREE, integer_type_node,
+						 endlink)));
+
+  int_ftype_ptr
+    = build_function_type (integer_type_node,
+			   tree_cons (NULL_TREE, ptr_type_node, endlink));
+
+#endif
   int_ftype_cptr_cptr_sizet
     = build_function_type (integer_type_node,
 			   tree_cons (NULL_TREE, const_ptr_type_node,
@@ -3775,8 +3796,14 @@ init_decl_processing ()
 		    build_function_type (void_type_node, endlink),
 		    BUILT_IN_TRAP, NULL_PTR);
 
+#ifdef SN_PS2_BUILD
+  /* SN's PS2 compiler (v1.36): read and write an int at any alignment.  */
+  builtin_function ("__builtin_getunaligned", int_ftype_ptr,
+		    BUILT_IN_GETUNALIGNED, NULL_PTR);
+  builtin_function ("__builtin_setunaligned", void_ftype_ptr_int,
+		    BUILT_IN_SETUNALIGNED, NULL_PTR);
+#else
   // SN-Phil: NGC builtins
-#ifndef SN_PS2_BUILD
   builtin_function ("__sync", default_function_type,BUILT_IN_SYNC,NULL_PTR);
 #endif
 
@@ -3844,6 +3871,9 @@ init_decl_processing ()
 		    NULL_PTR);
 #endif
 
+#ifdef SN_PS2_BUILD
+  void_list_node = build_tree_list (NULL_TREE, void_type_node);
+#endif
   // SN-Phil: SNAPS
   c_common_nodes_and_builtins ();
 

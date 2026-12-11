@@ -341,3 +341,15 @@ The following changes make the tree behave as SN's later PS2 compiler,
     -Wno-missing-enum-case, -Wswitch and -Wall no longer warn about the
     cases of a switch on an enumeration (enumeration values not handled,
     case values not in the enumeration).
+  - Built-in functions (extend.texi, "PS2 Builtins"), declared for C and
+    C++: __builtin_getunaligned and __builtin_setunaligned (an int read
+    with lwl/lwr or written with usw at any alignment), one for each
+    R5900 multimedia instruction on 128-bit operands (__builtin_paddw,
+    __builtin_pextlw, __builtin_pmfhi, __builtin_pmthi, __builtin_qfsrv
+    and 85 more), and __builtin_div1, divu1, madd, madd1, maddu, maddu1
+    and mfhi.  Each emits an insn of its own at the end of mips.md, with
+    SN's names (b_paddwti3 ...), unspec numbers and attributes: a type of
+    its own after the VU0 types (no function unit) and a TI mode.  As in
+    SN's compiler the operands are copied to new registers of the insn's
+    mode, so __builtin_div1 and the other two-operand ones abort unless
+    their operands are constants.

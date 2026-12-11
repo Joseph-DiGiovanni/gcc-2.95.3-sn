@@ -1,5 +1,11 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* decl.c (init_decl_processing): Declare __builtin_getunaligned and
+	__builtin_setunaligned.
+	(builtin_function): New function for SN_PS2_BUILD.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* cp-tree.h (flag_new_returns_null): Declare for SN_PS2_BUILD.
 	* decl2.c (flag_new_returns_null): New variable.
 	(lang_f_options): Add -fnew-returns-null.

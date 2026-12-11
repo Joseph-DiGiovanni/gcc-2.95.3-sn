@@ -46,6 +46,10 @@ Boston, MA 02111-1307, USA.  */
 #undef MIN
 
 #include "tree.h"
+#ifdef SN_PS2_BUILD
+/* builtin_function and the intXI_type_nodes, for the builtins.  */
+#include "c-tree.h"
+#endif
 #include "expr.h"
 #include "flags.h"
 #include "reload.h"
@@ -9631,3 +9635,286 @@ mips_expand_call_value (operands, sibcall)
 							 GP_REG_FIRST + 31)));
 }
 /* END CYGNUS LOCAL */
+
+#ifdef SN_PS2_BUILD
+/* SN's PS2 compiler (v1.36) has builtins for the R5900 multimedia
+   instructions and for the multiply/divide insns of pipeline 1, each of
+   which emits one insn (at the end of mips.md).  The builtins are
+   declared by MD_INIT_BUILTINS and expanded by MD_EXPAND_BUILTIN; their
+   function codes follow END_BUILTINS.  */
+
+/* The mode in which mips_expand_builtin_1 passes the operands and the
+   result to the insn: TImode, else DImode, else SImode.  */
+#define MMI_TI		1
+#define MMI_DI		4
+
+/* The insn has no result: mips_expand_builtin returns its TARGET.  */
+#define MMI_NO_RESULT	2
+
+struct mips_builtin
+{
+  enum insn_code icode;
+  const char *name;
+  int flags;
+};
+
+/* __int128_t f (void).  */
+static struct mips_builtin mips_builtins_ti_void[] =
+{
+  { CODE_FOR_b_pmfhiti1, "__builtin_pmfhi", MMI_TI },
+  { CODE_FOR_b_pmfhl_lhti1, "__builtin_pmfhl_lh", MMI_TI },
+  { CODE_FOR_b_pmfhl_lwti1, "__builtin_pmfhl_lw", MMI_TI },
+  { CODE_FOR_b_pmfhl_shti1, "__builtin_pmfhl_sh", MMI_TI },
+  { CODE_FOR_b_pmfhl_slwti1, "__builtin_pmfhl_slw", MMI_TI },
+  { CODE_FOR_b_pmfhl_uwti1, "__builtin_pmfhl_uw", MMI_TI },
+  { CODE_FOR_b_pmfloti1, "__builtin_pmflo", MMI_TI },
+};
+
+/* __int128_t f (__int128_t).  */
+static struct mips_builtin mips_builtins_ti_ti[] =
+{
+  { CODE_FOR_b_pabshti2, "__builtin_pabsh", MMI_TI },
+  { CODE_FOR_b_pabswti2, "__builtin_pabsw", MMI_TI },
+  { CODE_FOR_b_pcpyhti2, "__builtin_pcpyh", MMI_TI },
+  { CODE_FOR_b_pdivbwti2, "__builtin_pdivbw", MMI_TI },
+  { CODE_FOR_b_pdivuwti2, "__builtin_pdivuw", MMI_TI },
+  { CODE_FOR_b_pdivwti2, "__builtin_pdivw", MMI_TI },
+  { CODE_FOR_b_pexchti2, "__builtin_pexch", MMI_TI },
+  { CODE_FOR_b_pexcwti2, "__builtin_pexcw", MMI_TI },
+  { CODE_FOR_b_pexehti2, "__builtin_pexeh", MMI_TI },
+  { CODE_FOR_b_pexewti2, "__builtin_pexew", MMI_TI },
+  { CODE_FOR_b_plzcwti2, "__builtin_plzcw", MMI_TI },
+  { CODE_FOR_b_pmthiti2, "__builtin_pmthi", MMI_TI | MMI_NO_RESULT },
+  { CODE_FOR_b_pmthl_lwti2, "__builtin_pmthl_lw", MMI_TI | MMI_NO_RESULT },
+  { CODE_FOR_b_pmtloti2, "__builtin_pmtlo", MMI_TI | MMI_NO_RESULT },
+  { CODE_FOR_b_ppac5ti2, "__builtin_ppac5", MMI_TI },
+  { CODE_FOR_b_prevhti2, "__builtin_prevh", MMI_TI },
+  { CODE_FOR_b_prot3wti2, "__builtin_prot3w", MMI_TI },
+};
+
+/* __int128_t f (__int128_t, __int128_t).  The shift amounts of psllh,
+   psllw, psrah, psraw, psrlh and psrlw are __int128_t operands in a
+   register too: SN's compiler prints that register as the amount.  */
+static struct mips_builtin mips_builtins_ti_ti_ti[] =
+{
+  { CODE_FOR_b_paddbti3, "__builtin_paddb", MMI_TI },
+  { CODE_FOR_b_paddhti3, "__builtin_paddh", MMI_TI },
+  { CODE_FOR_b_paddsbti3, "__builtin_paddsb", MMI_TI },
+  { CODE_FOR_b_paddshti3, "__builtin_paddsh", MMI_TI },
+  { CODE_FOR_b_paddswti3, "__builtin_paddsw", MMI_TI },
+  { CODE_FOR_b_paddubti3, "__builtin_paddub", MMI_TI },
+  { CODE_FOR_b_padduhti3, "__builtin_padduh", MMI_TI },
+  { CODE_FOR_b_padduwti3, "__builtin_padduw", MMI_TI },
+  { CODE_FOR_b_paddwti3, "__builtin_paddw", MMI_TI },
+  { CODE_FOR_b_padsbhti3, "__builtin_padsbh", MMI_TI },
+  { CODE_FOR_b_pandti3, "__builtin_pand", MMI_TI },
+  { CODE_FOR_b_pceqbti3, "__builtin_pceqb", MMI_TI },
+  { CODE_FOR_b_pceqhti3, "__builtin_pceqh", MMI_TI },
+  { CODE_FOR_b_pceqwti3, "__builtin_pceqw", MMI_TI },
+  { CODE_FOR_b_pcgtbti3, "__builtin_pcgtb", MMI_TI },
+  { CODE_FOR_b_pcgthti3, "__builtin_pcgth", MMI_TI },
+  { CODE_FOR_b_pcgtwti3, "__builtin_pcgtw", MMI_TI },
+  { CODE_FOR_b_pcpyldti3, "__builtin_pcpyld", MMI_TI },
+  { CODE_FOR_b_pcpyudti3, "__builtin_pcpyud", MMI_TI },
+  { CODE_FOR_b_pextlbti3, "__builtin_pextlb", MMI_TI },
+  { CODE_FOR_b_pextlhti3, "__builtin_pextlh", MMI_TI },
+  { CODE_FOR_b_pextlwti3, "__builtin_pextlw", MMI_TI },
+  { CODE_FOR_b_pextubti3, "__builtin_pextub", MMI_TI },
+  { CODE_FOR_b_pextuhti3, "__builtin_pextuh", MMI_TI },
+  { CODE_FOR_b_pextuwti3, "__builtin_pextuw", MMI_TI },
+  { CODE_FOR_b_phmadhti3, "__builtin_phmadh", MMI_TI },
+  { CODE_FOR_b_phmsbhti3, "__builtin_phmsbh", MMI_TI },
+  { CODE_FOR_b_pintehti3, "__builtin_pinteh", MMI_TI },
+  { CODE_FOR_b_pinthti3, "__builtin_pinth", MMI_TI },
+  { CODE_FOR_b_pmaddhti3, "__builtin_pmaddh", MMI_TI },
+  { CODE_FOR_b_pmadduwti3, "__builtin_pmadduw", MMI_TI },
+  { CODE_FOR_b_pmaddwti3, "__builtin_pmaddw", MMI_TI },
+  { CODE_FOR_b_pmaxhti3, "__builtin_pmaxh", MMI_TI },
+  { CODE_FOR_b_pmaxwti3, "__builtin_pmaxw", MMI_TI },
+  { CODE_FOR_b_pminhti3, "__builtin_pminh", MMI_TI },
+  { CODE_FOR_b_pminwti3, "__builtin_pminw", MMI_TI },
+  { CODE_FOR_b_pmsubhti3, "__builtin_pmsubh", MMI_TI },
+  { CODE_FOR_b_pmsubwti3, "__builtin_pmsubw", MMI_TI },
+  { CODE_FOR_b_pmulthti3, "__builtin_pmulth", MMI_TI },
+  { CODE_FOR_b_pmultuwti3, "__builtin_pmultuw", MMI_TI },
+  { CODE_FOR_b_pmultwti3, "__builtin_pmultw", MMI_TI },
+  { CODE_FOR_b_pnorti3, "__builtin_pnor", MMI_TI },
+  { CODE_FOR_b_porti3, "__builtin_por", MMI_TI },
+  { CODE_FOR_b_ppacbti3, "__builtin_ppacb", MMI_TI },
+  { CODE_FOR_b_ppachti3, "__builtin_ppach", MMI_TI },
+  { CODE_FOR_b_ppacwti3, "__builtin_ppacw", MMI_TI },
+  { CODE_FOR_b_psllhti3, "__builtin_psllh", MMI_TI },
+  { CODE_FOR_b_psllvwti3, "__builtin_psllvw", MMI_TI },
+  { CODE_FOR_b_psllwti3, "__builtin_psllw", MMI_TI },
+  { CODE_FOR_b_psrahti3, "__builtin_psrah", MMI_TI },
+  { CODE_FOR_b_psravwti3, "__builtin_psravw", MMI_TI },
+  { CODE_FOR_b_psrawti3, "__builtin_psraw", MMI_TI },
+  { CODE_FOR_b_psrlhti3, "__builtin_psrlh", MMI_TI },
+  { CODE_FOR_b_psrlvwti3, "__builtin_psrlvw", MMI_TI },
+  { CODE_FOR_b_psrlwti3, "__builtin_psrlw", MMI_TI },
+  { CODE_FOR_b_psubbti3, "__builtin_psubb", MMI_TI },
+  { CODE_FOR_b_psubhti3, "__builtin_psubh", MMI_TI },
+  { CODE_FOR_b_psubsbti3, "__builtin_psubsb", MMI_TI },
+  { CODE_FOR_b_psubshti3, "__builtin_psubsh", MMI_TI },
+  { CODE_FOR_b_psubswti3, "__builtin_psubsw", MMI_TI },
+  { CODE_FOR_b_psububti3, "__builtin_psubub", MMI_TI },
+  { CODE_FOR_b_psubuhti3, "__builtin_psubuh", MMI_TI },
+  { CODE_FOR_b_psubuwti3, "__builtin_psubuw", MMI_TI },
+  { CODE_FOR_b_psubwti3, "__builtin_psubw", MMI_TI },
+  { CODE_FOR_b_pxorti3, "__builtin_pxor", MMI_TI },
+  { CODE_FOR_b_qfsrvti3, "__builtin_qfsrv", MMI_TI },
+};
+
+/* int32 f (int32, int32), int32 being SImode.  SN's compiler copies the
+   operands to DImode registers (MMI_DI) and so aborts on any operand but
+   a constant.  */
+static struct mips_builtin mips_builtins_si_si_si[] =
+{
+  { CODE_FOR_b_div1si2, "__builtin_div1", MMI_DI },
+  { CODE_FOR_b_divu1si2, "__builtin_divu1", MMI_DI },
+  { CODE_FOR_b_maddsi2, "__builtin_madd", MMI_DI },
+  { CODE_FOR_b_madd1si2, "__builtin_madd1", MMI_DI },
+  { CODE_FOR_b_maddusi2, "__builtin_maddu", MMI_DI },
+  { CODE_FOR_b_maddu1si2, "__builtin_maddu1", MMI_DI },
+};
+
+/* int64 f (void), int64 being DImode.  */
+static struct mips_builtin mips_builtins_di_void[] =
+{
+  { CODE_FOR_b_mfhidi2, "__builtin_mfhi", MMI_DI },
+};
+
+#define MIPS_BUILTIN_GROUP(TABLE, NARGS) \
+  { TABLE, sizeof (TABLE) / sizeof (TABLE[0]), NARGS }
+
+/* The tables in the order of their function codes, with the number of
+   arguments of their builtins.  */
+static struct
+{
+  struct mips_builtin *builtins;
+  int count;
+  int nargs;
+} mips_builtin_groups[] =
+{
+  MIPS_BUILTIN_GROUP (mips_builtins_ti_void, 0),
+  MIPS_BUILTIN_GROUP (mips_builtins_ti_ti, 1),
+  MIPS_BUILTIN_GROUP (mips_builtins_ti_ti_ti, 2),
+  MIPS_BUILTIN_GROUP (mips_builtins_si_si_si, 2),
+  MIPS_BUILTIN_GROUP (mips_builtins_di_void, 0)
+};
+
+#define MIPS_BUILTIN_GROUPS \
+  (sizeof (mips_builtin_groups) / sizeof (mips_builtin_groups[0]))
+
+/* Declare the builtins.  */
+
+void
+mips_init_builtins ()
+{
+  tree endlink = void_list_node;
+  tree types[MIPS_BUILTIN_GROUPS];
+  int group, i, code;
+
+  types[0] = build_function_type (intTI_type_node, endlink);
+  types[1] = build_function_type (intTI_type_node,
+				  tree_cons (NULL_TREE, intTI_type_node,
+					     endlink));
+  types[2] = build_function_type (intTI_type_node,
+				  tree_cons (NULL_TREE, intTI_type_node,
+					     tree_cons (NULL_TREE,
+							intTI_type_node,
+							endlink)));
+  types[3] = build_function_type (intSI_type_node,
+				  tree_cons (NULL_TREE, intSI_type_node,
+					     tree_cons (NULL_TREE,
+							intSI_type_node,
+							endlink)));
+  types[4] = build_function_type (intDI_type_node, endlink);
+
+  code = END_BUILTINS;
+  for (group = 0; group < MIPS_BUILTIN_GROUPS; group++)
+    for (i = 0; i < mips_builtin_groups[group].count; i++)
+      builtin_function (mips_builtin_groups[group].builtins[i].name,
+			types[group], (enum built_in_function) code++,
+			NULL_PTR);
+}
+
+/* Expand a call to a builtin of insn ICODE with NARGS arguments in
+   ARGLIST.  As in SN's compiler, the result goes to a new register, not
+   TARGET, made after the arguments are expanded and before they are
+   copied to new registers of the insn's mode.  */
+
+static rtx
+mips_expand_builtin_1 (icode, arglist, target, nargs, flags)
+     enum insn_code icode;
+     tree arglist;
+     rtx target;
+     int nargs;
+     int flags;
+{
+  enum machine_mode mode;
+  rtx op0 = 0, op1 = 0, pat;
+
+  mode = (flags & MMI_TI ? TImode : flags & MMI_DI ? DImode : SImode);
+
+  if (nargs > 0)
+    op0 = expand_expr (TREE_VALUE (arglist), NULL_RTX, VOIDmode, 0);
+  if (nargs > 1)
+    op1 = expand_expr (TREE_VALUE (TREE_CHAIN (arglist)), NULL_RTX,
+		       VOIDmode, 0);
+
+  if (! (flags & MMI_NO_RESULT))
+    target = gen_reg_rtx (mode);
+
+  if (nargs > 0)
+    op0 = copy_to_mode_reg (mode, op0);
+  if (nargs > 1)
+    op1 = copy_to_mode_reg (mode, op1);
+
+  if (flags & MMI_NO_RESULT)
+    pat = GEN_FCN (icode) (op0);
+  else if (nargs > 1)
+    pat = GEN_FCN (icode) (target, op0, op1);
+  else if (nargs > 0)
+    pat = GEN_FCN (icode) (target, op0);
+  else
+    pat = GEN_FCN (icode) (target);
+
+  if (! pat)
+    return 0;
+  emit_insn (pat);
+  return target;
+}
+
+/* Expand EXP, a call to one of the builtins of mips_init_builtins, with
+   the result in TARGET if that is convenient.  */
+
+rtx
+mips_expand_builtin (exp, target, subtarget, mode, ignore)
+     tree exp;
+     rtx target;
+     rtx subtarget ATTRIBUTE_UNUSED;
+     enum machine_mode mode ATTRIBUTE_UNUSED;
+     int ignore ATTRIBUTE_UNUSED;
+{
+  tree fndecl = TREE_OPERAND (TREE_OPERAND (exp, 0), 0);
+  int code = (int) DECL_FUNCTION_CODE (fndecl) - (int) END_BUILTINS;
+  int group;
+
+  for (group = 0; group < MIPS_BUILTIN_GROUPS; group++)
+    {
+      if (code < mips_builtin_groups[group].count)
+	{
+	  struct mips_builtin *d = &mips_builtin_groups[group].builtins[code];
+
+	  return mips_expand_builtin_1 (d->icode, TREE_OPERAND (exp, 1),
+					target,
+					mips_builtin_groups[group].nargs,
+					d->flags);
+	}
+      code -= mips_builtin_groups[group].count;
+    }
+
+  abort ();
+}
+#endif /* SN_PS2_BUILD */
