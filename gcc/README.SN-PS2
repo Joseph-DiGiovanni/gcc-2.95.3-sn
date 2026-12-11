@@ -192,6 +192,13 @@ patches:
     SN's NGC sources, sda, nosda, snda and noalias, do not exist in its
     PS2 compiler: they are ignored with the warning "`sda' attribute
     directive ignored", in C and C++, wherever they appear.
+  - Stabs (-g) as SN's PS2 compiler writes them: #@stabs after .file
+    and the file-in-function warning with GAS too, the function's line
+    between .ent and its label rather than after it (at -g1 too, which
+    has no other line numbers), type and variable stabs indented by one
+    space, octal type ranges printed at full width (from SN's
+    2.9-ee-991111b sources), and a variable in a VU0 register numbered
+    79 (vf0) to 110 (vf31).
   - Also left out of the PS2 build, as SN's PS2 compiler behaves: SN's
     NGC rule never to emit a switch dispatch table (GCC's
     CASE_VALUES_THRESHOLD test is back), -funroll-max=N and its

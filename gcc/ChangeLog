@@ -1,5 +1,23 @@
 2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Stabs output as in SN's PS2 compiler.
+	* dbxout.c (DBX_SN_INDENT): New.
+	(dbxout_symbol, dbxout_symbol_name): Indent the stabs of types and
+	variables by it.
+	(print_int_cst_octal): Print the high part at full width, as SN's
+	2.9-ee-991111b sources do.
+	* final.c (final_start_function): No line note for the function's
+	first line with stabs if SN_PS2_BUILD.
+	* config/mips/mips.c (override_options): Number the VU0
+	registers in stabs by their register numbers.
+	(function_prologue): Output the function's line between .ent and
+	its label with stabs.
+	(mips_output_filename): Emit #@stabs and the file-in-function
+	warning with GAS too.
+	* README.SN-PS2: Document it.
+
+2026-12-10  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/mips/sn-ee.h (ASM_OUTPUT_LABEL_AND_ADDR): Define.
 	* config/mips/mips.h (ENCODE_SECTION_INFO): No $gp-relative access
 	to a variable with the address attribute.

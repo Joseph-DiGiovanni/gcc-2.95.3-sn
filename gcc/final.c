@@ -1668,8 +1668,13 @@ final_start_function (first, file, optimize)
     else
 #endif	  
       /* But only output line number for other debug info types if -g2
-	 or better.  */
-      if (NOTE_LINE_NUMBER (first) != NOTE_INSN_DELETED)
+	 or better.  PS2 build: with stabs, SN's PS2 compiler puts the
+	 function's line in the prologue instead (mips.c).  */
+      if (NOTE_LINE_NUMBER (first) != NOTE_INSN_DELETED
+#ifdef SN_PS2_BUILD
+	  && write_symbols != DBX_DEBUG
+#endif
+	  )
 	output_source_line (file, first);
 
 #ifdef LEAF_REG_REMAP

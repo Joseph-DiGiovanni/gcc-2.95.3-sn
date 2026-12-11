@@ -115,6 +115,14 @@ Boston, MA 02111-1307, USA.  */
 #define ASM_STABS_OP ".stabs"
 #endif
 
+/* SN (PS2): SN's PS2 compiler indents the stabs of types and variables by
+   one space; those of functions and parameters are not indented.  */
+#ifdef SN_PS2_BUILD
+#define DBX_SN_INDENT " "
+#else
+#define DBX_SN_INDENT ""
+#endif
+
 #ifndef ASM_STABN_OP
 #define ASM_STABN_OP ".stabn"
 #endif
@@ -1652,7 +1660,10 @@ print_int_cst_octal (c)
 		  << (HOST_BITS_PER_WIDE_INT / 3 * 3))
 		 - 1);
 
-      fprintf (asmfile, "%o%01o", (int)beg, (int)middle);
+      /* SN (Dave): print the high part at its full width.  From SN's PS2
+	 sources of 2.9-ee-991111b; SN's 2.95.3 PS2 stabs agree.  */
+      print_octal (beg, HOST_BITS_PER_WIDE_INT / 3);
+      fprintf (asmfile, "%01o", (int)middle);
       print_octal (end, HOST_BITS_PER_WIDE_INT / 3);
     }
 }
@@ -1821,14 +1832,14 @@ dbxout_symbol (decl, local)
 		current_sym_addr = 0;
 		current_sym_nchars = 2 + IDENTIFIER_LENGTH (name);
 
-		fprintf (asmfile, "%s \"%s:T", ASM_STABS_OP,
+		fprintf (asmfile, "%s%s \"%s:T", DBX_SN_INDENT, ASM_STABS_OP,
 			 IDENTIFIER_POINTER (name));
 		dbxout_type (type, 1, 0);
 		dbxout_finish_symbol (NULL_TREE);
 	      }
 
 	    /* Output typedef name.  */
-	    fprintf (asmfile, "%s \"%s:", ASM_STABS_OP,
+	    fprintf (asmfile, "%s%s \"%s:", DBX_SN_INDENT, ASM_STABS_OP,
 		     IDENTIFIER_POINTER (DECL_NAME (decl)));
 
 	    /* Short cut way to output a tag also.  */
@@ -1882,7 +1893,7 @@ dbxout_symbol (decl, local)
 	    current_sym_addr = 0;
 	    current_sym_nchars = 2 + IDENTIFIER_LENGTH (name);
 
-	    fprintf (asmfile, "%s \"%s:T", ASM_STABS_OP,
+	    fprintf (asmfile, "%s%s \"%s:T", DBX_SN_INDENT, ASM_STABS_OP,
 		     IDENTIFIER_POINTER (name));
 	    dbxout_type (type, 1, 0);
 	    dbxout_finish_symbol (NULL_TREE);
@@ -1901,7 +1912,7 @@ dbxout_symbol (decl, local)
 
 	    /* Some debuggers fail when given NULL names, so give this a
 	       harmless name of ` '.  */
-	    fprintf (asmfile, "%s \" :T", ASM_STABS_OP);
+	    fprintf (asmfile, "%s%s \" :T", DBX_SN_INDENT, ASM_STABS_OP);
 	    dbxout_type (type, 1, 0);
 	    dbxout_finish_symbol (NULL_TREE);
 	  }
@@ -2208,7 +2219,7 @@ dbxout_symbol_name (decl, suffix, letter)
   char *name = IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (decl));
   if (name == 0)
     name = "(anon)";
-  fprintf (asmfile, "%s \"%s%s:", ASM_STABS_OP, name,
+  fprintf (asmfile, "%s%s \"%s%s:", DBX_SN_INDENT, ASM_STABS_OP, name,
 	   (suffix ? suffix : ""));
 
   if (letter) putc (letter, asmfile);

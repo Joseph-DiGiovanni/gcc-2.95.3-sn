@@ -4644,6 +4644,12 @@ override_options ()
   for (i = FP_REG_FIRST; i <= FP_REG_LAST; i++)
     mips_dbx_regno[i] = i + start;
 
+  /* SN's PS2 compiler numbers the VU0 registers in stabs by their GCC
+     register numbers.  */
+  if (TARGET_MIPS5900)
+    for (i = VU_REG_FIRST; i <= VU_REG_LAST; i++)
+      mips_dbx_regno[i] = i;
+
   /* Set up array giving whether a given register can hold a given mode.
      At present, restrict ints from being in FP registers, because reload
      is a little enthusiastic about storing extra values in FP registers,
@@ -5465,8 +5471,9 @@ mips_output_filename (stream, name)
       SET_FILE_NUMBER ();
       current_function_file = name;
       ASM_OUTPUT_FILENAME (stream, num_source_filenames, name);
-      /* This tells mips-tfile that stabs will follow.  */
-      if (!TARGET_GAS && write_symbols == DBX_DEBUG)
+      /* This tells mips-tfile that stabs will follow.  SN emits it with
+	 GAS too (Dave's TARGET_GAS removals in SN's mips.c).  */
+      if (write_symbols == DBX_DEBUG)
 	fprintf (stream, "\t#@stabs\n");
     }
 
@@ -5481,7 +5488,7 @@ mips_output_filename (stream, name)
   else if (name != current_function_file
       && strcmp (name, current_function_file) != 0)
     {
-      if (inside_function && !TARGET_GAS)
+      if (inside_function)
 	{
 	  if (!file_in_function_warning)
 	    {
@@ -6619,6 +6626,14 @@ function_prologue (file, size)
       assemble_name (file, fnname);
       fputs ("\n", file);
     }
+
+#ifdef SN_PS2_BUILD
+  /* SN: with stabs, the function's source line goes between .ent and
+     the label, as SN's PS2 compiler emits it (final_start_function
+     leaves it out), at -g1 too.  */
+  if (write_symbols == DBX_DEBUG)
+    ASM_OUTPUT_SOURCE_LINE (file, DECL_SOURCE_LINE (current_function_decl));
+#endif
 
   assemble_name (file, fnname);
   fputs (":\n", file);
